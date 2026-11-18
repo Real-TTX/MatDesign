@@ -1,6 +1,6 @@
 # MatDesktop
 
-The toolkit for the desktop programs of the Mat apps: what MatUi is for a web page, MatDesktop is for a program with windows, a tray and a setup, written with
+The toolkit for the desktop programs of the Mat apps: what MatUi is for a web page, MatDesktop is for a program with windows, a tray and a setup, or a document with a ribbon, written with
 Avalonia 11 (11.3.22) on .NET 10. It implements the rules `DESK`, `TRAY`, `SETUP` and `AGENT` of the rulebook; [docs/DESKTOP.md](../../docs/DESKTOP.md) says what each
 rule means in practice. It is not part of the site or its image: this folder is where it is built and tested (`tests/MatDesktop.Tests`), and programs copy it.
 
@@ -20,6 +20,9 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | The header and the footer of a dialog (Info, the setup, a program's own dialogs) | `Windows/MatDialogChrome.cs` | `SETUP-01`, `SETUP-07`, `AGENT-05` |
 | The setup window for Setup, Update and Uninstall, its steps as building blocks | `Setup/MatSetupWindow.cs`, `MatSetupStep.cs` | `SETUP-01`, `SETUP-02`, `SETUP-04`, `SETUP-07` |
 | One instance per user session (a named mutex and a named pipe; .NET makes them a lock file and a Unix socket on macOS and Linux) | `MatSingleInstance.cs` | `DESK-05` |
+| The definition of a ribbon, free of any user interface (tabs, groups, items, their state, the order in which groups shrink, the key tips): what a web app could draw too | `Ribbon/MatRibbonModel.cs` (only System) | `DESK-11` |
+| The ribbon of a document program, drawn from the definition; the quick access of the title bar | `Ribbon/MatRibbon.cs`, `MatRibbonViews.cs`, `MatQuickAccess.cs` | `DESK-11`, `DESK-07`, `COLOR-08` |
+| The backstage behind the file tab (the version at its foot opens About) and the status bar with the zoom | `Controls/MatBackstage.cs`, `MatStatusBar.cs` | `DESK-11`, `SETUP-07` |
 
 `Tokens/MatTokens.g.cs`, `Themes/MatIcons.axaml` and `Tokens/MatIconPaths.g.cs` are written by `node tools/desktop.js` from `src/MatUi/wwwroot/css/matui.tokens.css` and
 `src/MatUi/wwwroot/img/matui-icons.svg`; never edit them, change the CSS or the sprite and run the script (CI fails when they are stale). An icon the sprite lacks is
@@ -33,7 +36,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.2.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.3.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
@@ -55,10 +58,10 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 | --- | --- |
 | A brush per colour token (light and dark) | `--mat-surface-2` is `Mat.Surface2`, its colour `Mat.Surface2.Color`: `Mat.Bg`, `Mat.Bg2`, `Mat.Surface`, `Mat.Surface2`, `Mat.Surface3`, `Mat.Glass`, `Mat.NavBg`, `Mat.Overlay`, `Mat.Border`, `Mat.BorderStrong`, `Mat.Text`, `Mat.TextMuted`, `Mat.TextFaint`, `Mat.Danger`, `Mat.DangerBg`, `Mat.DangerText`, `Mat.OnDanger`, `Mat.Thumb`, `Mat.Success`, `Mat.SuccessBg`, `Mat.SuccessText`, `Mat.Warning`, `Mat.WarningBg`, `Mat.WarningText`, `Mat.Info`, `Mat.InfoBg`, `Mat.InfoText`, `Mat.ScrollThumb`, and of the accent `Mat.Accent`, `Mat.AccentHover`, `Mat.AccentActive`, `Mat.AccentSoft`, `Mat.AccentSoftStrong`, `Mat.AccentText`, `Mat.OnAccent`, `Mat.FocusRing`, `Mat.Selection` (`MatTheme.KeyOf(token)`) |
 | Derived by MatDesktop | `Mat.DangerLine` (the line of a danger button); `Mat.CaptionCloseHover` and `Mat.CaptionCloseHoverGlyph` (the red close button of Windows, the one literal colour, with its reason in `MatTitleBar`) |
-| Fluent's own | `SystemAccentColor` (by the palette), the `TextControl*`, `ComboBox*`, `ToggleSwitch*` and `CheckBox*` brushes, `ControlCornerRadius`, `TextControlThemeMinHeight` |
+| Fluent's own | `SystemAccentColor` (by the palette), the `TextControl*`, `ComboBox*`, `ToggleSwitch*` and `CheckBox*` brushes, the flyouts and menus (`FlyoutPresenterBackground`, `FlyoutBorderThemeBrush`, `MenuFlyoutPresenter*`, `MenuFlyoutItem*`: the surface with a hairline, an item tinted under the pointer), `ControlCornerRadius`, `TextControlThemeMinHeight` |
 | Sizes | `Mat.RadiusXs`, `Mat.RadiusSm`, `Mat.Radius`, `Mat.RadiusLg`, `Mat.RadiusXl`, `Mat.RadiusPill` (`CornerRadius`); `Mat.Space1` … `Mat.Space12` (numbers) and `Mat.Space4.All` (`Thickness`); `Mat.ControlHeight` (34), `Mat.ControlHeightSm`, `Mat.ControlHeightLg`; `Mat.FocusRingWidth` |
 | Type | `Mat.FontSize` (14), `Mat.FontSizeXs` … `Mat.FontSize3xl`; `Mat.Font` (Segoe UI Variable on Windows, the system font on macOS, the stack of the web elsewhere) and `Mat.Mono` (`FontFamily`) |
-| Control themes | the default `Button` (MatUi's secondary button), `MatButton.Primary`, `.Danger`, `.Warning` (a state that needs attention and the button that ends it: Resume while paused), `.Ghost`, `.Icon`, `.Link`, `.Caption`, `.CaptionClose`; `MatText.PageTitle`, `.SectionTitle`, `.Muted`, `.Faint`, `.FieldLabel`; `MatCard`, `MatKeyCap`, `MatBadge`, `MatBadge.Soft` (the tint of the accent, `mat-badge--soft`), `MatSearchBox`, `MatProgress`; `MatList` (a `ListBox` without a frame) with `MatChoiceRow` (a choice: chosen = the tint with the accent line all around, `COLOR-08`) or `MatCardRow` (a row as a card, chosen the same way) as its `ItemContainerTheme`; `TabControl` and `TabItem`; `MatNavItem`, `MatSettingRow`, `MatFormField` |
+| Control themes | the default `Button` (MatUi's secondary button), `MatButton.Primary`, `.Danger`, `.Warning` (a state that needs attention and the button that ends it: Resume while paused), `.Ghost`, `.Icon`, `.Link`, `.Caption`, `.CaptionClose`; `MatText.PageTitle`, `.SectionTitle`, `.Muted`, `.Faint`, `.FieldLabel`; `MatCard`, `MatKeyCap`, `MatBadge`, `MatBadge.Soft` (the tint of the accent, `mat-badge--soft`), `MatSearchBox`, `MatProgress`; `MatList` (a `ListBox` without a frame) with `MatChoiceRow` (a choice: chosen = the tint with the accent line all around, `COLOR-08`) or `MatCardRow` (a row as a card, chosen the same way) as its `ItemContainerTheme`; `TabControl` and `TabItem`; `MatNavItem`, `MatSettingRow`, `MatFormField`; for a document program `MatRibbon.FileTab` (the file tab, filled with the accent), `MatRibbon.Tab` (a tab, class `context` for a contextual one), `MatRibbon.Item` (a command, class `open` while its menu is), `MatRibbon.Toggle` (checked: the tint of the accent), `MatRibbon.GalleryEntry`, `MatRibbon.Swatch` (a colour of a palette, class `chosen`), `MatRibbon.ComboBox`, `MatKeyTip`, `MatButton.Quick` (28 square, for the quick access of a title bar), `MatButton.Status` (a text of the status bar that acts) |
 | Icons | `MatIcon.<name>` for every symbol of the sprite (`MatIcon.<name>.Fill` where the sprite fills a part); draw them with `<mat:MatIcon Icon="search" Size="16"/>` (the property is `Icon`: `Name` is the name of an element in Avalonia), filled with `IsFilled="True"` (a chosen star, a pinned pin: the same geometry) |
 
 ### The main window (DESK-03, DESK-04)
@@ -80,6 +83,82 @@ window.UseOwnTitleBar();                                           // in the con
 ```
 
 The menu is 248 px wide, 210 px in a window narrower than 900 px and 68 px folded; a long version (`Version local-20261115 · local`) is trimmed with an ellipsis and its tooltip has all of it; the title bar is 68 px high, its caption buttons 46 × 32 in the shape of Windows 11.
+
+### A document program: the ribbon, the backstage, the status bar (DESK-11)
+
+A program that edits a document has a ribbon instead of `MatNav`. The ribbon is described by a definition that knows nothing of Avalonia (`Ribbon/MatRibbonModel.cs`, only System:
+a web app could draw the same one) and drawn by `MatRibbon`:
+
+```csharp
+var ribbon = new MatRibbonDefinition();
+var bold = new MatRibbonToggle("bold", "Fett", "bold", on => editor.SetBold(on)) { Shortcut = "Strg+Umschalt+F", KeyTip = "1" };
+ribbon.Add(
+    new MatRibbonTab("start", "Start").Add(
+        new MatRibbonGroup("clipboard", "Zwischenablage") { Icon = "paste", Launcher = ShowClipboard }.Add(
+            new MatRibbonSplitButton("paste", "Einfügen", "paste", editor.Paste,
+                new MatRibbonButton("paste-text", "Nur den Text übernehmen", "type", editor.PasteText))
+            { Size = MatRibbonSize.Large, MinSize = MatRibbonSize.Large, Shortcut = "Strg+V" },
+            new MatRibbonButton("cut", "Ausschneiden", "cut", editor.Cut) { Shortcut = "Strg+X" },
+            new MatRibbonButton("copy", "Kopieren", "copy", editor.Copy) { Shortcut = "Strg+C" }),
+        new MatRibbonGroup("font", "Schriftart") { Icon = "type", ShrinkOrder = 3 }.Add(
+            new MatRibbonStack("font-rows",
+                new MatRibbonRow("font-row-1",
+                    new MatRibbonComboBox("font-name", "Schriftart", fonts, editor.SetFont) { IsEditable = true, Width = 132 },
+                    new MatRibbonComboBox("font-size", "Schriftgrad", sizes, editor.SetSize) { IsEditable = true, Width = 64 }),
+                new MatRibbonRow("font-row-2",
+                    bold,
+                    new MatRibbonToggle("italic", "Kursiv", "italic", editor.SetItalic) { Shortcut = "Strg+Umschalt+K" },
+                    new MatRibbonColorPicker("font-color", "Schriftfarbe", "font-colour", documentColours) { AutomaticLabel = "Automatisch" }))),
+        new MatRibbonGroup("paragraph", "Absatz") { Icon = "align-left" }.Add(
+            new MatRibbonToggle("align-left", "Linksbündig", "align-left") { GroupName = "align", IsChecked = true },
+            new MatRibbonToggle("align-center", "Zentriert", "align-center") { GroupName = "align" })),
+    new MatRibbonTab("table-layout", "Tabelle") { Context = "table" }.Add(/* … */));
+
+var view = new MatRibbon(ribbon) { IsCollapsed = settings.RibbonCollapsed };
+view.CollapsedChanged += (_, collapsed) => settings.RibbonCollapsed = collapsed;   // remembered (Ctrl+F1, a double click on a tab, the chevron)
+view.FileRequested += (_, _) => backstage.Open();                                  // the file tab "Datei"
+
+// on every change of the selection: only the controls whose state changes are touched, nothing is built again
+ribbon.SetChecked("bold", selection.IsBold);
+ribbon.SetText("font-size", selection.FontSize);
+ribbon.SetEnabled("cut", !selection.IsEmpty);
+if (selection.InTable) ribbon.ShowContext("table"); else ribbon.HideContext("table");
+```
+
+- **Items**: `MatRibbonButton` (a command), `MatRibbonToggle` (stays pressed; one `GroupName` is one choice), `MatRibbonMenuButton` (a menu of items), `MatRibbonSplitButton` (a command and a
+  menu), `MatRibbonColorPicker` (applies its colour, the arrow opens the palette; the colours are the document's, `#rrggbb`, given by the program), `MatRibbonComboBox` (editable or not),
+  `MatRibbonNumber` (a number with its unit and two arrows), `MatRibbonGallery` (a row of entries in the ribbon, all of them in a flyout; `MatRibbon.GalleryEntryContent` draws an entry of
+  the program's own), `MatRibbonSeparator`, `MatRibbonStack` (up to three rows in a column), `MatRibbonRow` (small icons side by side) and `MatRibbonCustom` (a control of the program's
+  own, from `MatRibbon.CustomContent`). Every item has an id, a label, an icon of the sprite, a tooltip (`ToolTip`) and its shortcut (`Shortcut`, shown as `Fett (Strg+Umschalt+F)`), a key
+  tip, `IsEnabled` and `IsVisible`. A program acts on the callbacks of its items or on `MatRibbonDefinition.Invoked` (every use, by id).
+- **Sizes**: an item is drawn `Large` (the icon over the label, the full height), `Medium` (the icon and the label in one row, three rows in a column) or `Small` (the icon alone);
+  `Size` is the largest, `MinSize` the smallest. In a narrow window the groups shrink in rounds, `ShrinkOrder` lower first and the same order from the right: every item one size smaller,
+  then the smallest, then the group is one button that opens it in a flyout (`MatRibbonLayout.Fit`, pure; `MatRibbon.GroupState(id)`).
+- **Keyboard**: Alt (or F10) shows the key tips of the tabs (`D` for Datei, `F` in English), the letter of a tab those of its commands (`MatRibbonKeyTips.Assign`: the given ones, a free
+  letter of the label, then two letters), Escape goes back a step; Alt and a letter goes to a tab at once; the arrow keys walk the tabs and the commands, Escape from the commands goes to
+  the tab; the wheel over the tabs changes the tab; Ctrl+F1 (⌥⌘R on macOS) folds the ribbon. `HandlesWindowKeys = false` leaves the keys of the window to the program.
+- The ribbon is 139 px high (a strip of tabs of 34, the commands 76 and their labels 18), 34 folded.
+
+```csharp
+var backstage = new MatBackstage { AppName = "Writer", Version = "1.0.0", Channel = MatVersion.Release };
+backstage.AddPage(new MatNavItem("file-new", "Neu", "Strg+N"), newPage);
+backstage.AddPage(new MatNavItem("folder-open", "Öffnen", "Strg+O"), openPage);
+backstage.AddCommand(new MatNavItem("save", "Speichern", "Strg+S"), Save);                // runs and closes the backstage
+backstage.AddPage(new MatNavItem("settings", "Optionen"), optionsPage, lower: true);      // below the line
+backstage.AboutRequested += (_, _) => ShowAbout();                                         // the version at its foot (SETUP-07)
+// put it into the window over everything below the title bar (Grid.Row 1, RowSpan the rest); Escape and the arrow back close it
+
+var status = new MatStatusBar();
+status.Left.Add(MatStatusBar.Text("Seite 2 von 5"));
+status.Left.Add(MatStatusBar.Action("1.204 Wörter", ShowWordCount));
+status.ZoomChanged += (_, zoom) => editor.Zoom = zoom;                                     // minus, slider (10–100 % left, 100–500 % right), plus
+status.ZoomLevelRequested += (_, _) => ShowZoomDialog();                                   // the percent
+
+var quick = new MatQuickAccess(ribbon);                                                    // in the title bar, beside the name of the document
+quick.Add(new MatRibbonButton("save", "Speichern", "save", Save) { Shortcut = "Strg+S" });
+quick.Add(undo);                                                                           // an item the editor turns on and off: the button follows
+bar.Center = new StackPanel { Orientation = Orientation.Horizontal, Children = { quick, documentName } };
+```
 
 ### The tray (TRAY-01 … TRAY-04)
 
@@ -135,7 +214,8 @@ var line = palette.Border.Over(palette.Surface);                   // WinForms h
 ```
 
 `node tools/matdesktop-copy.js <folder> --winforms` copies every file that needs nothing but System: the three of the tokens, `Tokens/MatIconPaths.g.cs`, `MatText`, `MatVersion`,
-`MatState`, `MatDesktopInfo`, `MatSingleInstance` and `Tray/MatTrayMenu.cs` (a WinForms tray builds its `ContextMenuStrip` from `MatTrayMenu.Build()`).
+`MatState`, `MatDesktopInfo`, `MatSingleInstance`, `Tray/MatTrayMenu.cs` (a WinForms tray builds its `ContextMenuStrip` from `MatTrayMenu.Build()`) and `Ribbon/MatRibbonModel.cs` (the
+definition of a ribbon needs nothing but System either).
 
 **The icons without Avalonia** (`DESK-09`): `MatIconPaths.Find(name)` is an icon of the sprite as segments on the grid of 24 (`MoveTo`, `LineTo`, `CubicTo`, `Close`; the generator turns
 arcs and quadratic curves into cubic curves, and every figure starts with a `MoveTo`), `Stroke` to stroke with a line of 2 and round ends, `Fill` to fill. A test holds them to the
@@ -180,12 +260,29 @@ static void DrawIcon(Graphics g, string name, RectangleF box, Color colour)
 ## Pictures
 
 `MATDESKTOP_SHOTS=<folder> dotnet test tests/MatDesktop.Tests --filter GalleryTests` draws every window of this library without a screen from fixed sample data (the sample
-program "Matmon Agent", the computer `ANNA-PC`, version 1.4.2), in light and dark: the site shows them on the pages of Desktop and services (`matdesktop-*.png`).
+program "Matmon Agent", the computer `ANNA-PC`, version 1.4.2), in light and dark: the site shows them on the pages of Desktop and services (`matdesktop-*.png`). The window of a
+document program is the sample word processor "Writer" in German: `matdesktop-ribbon`, `-ribbon-narrow` (the groups shrunk), `-ribbon-keytips`, `-ribbon-insert` (with the contextual tab),
+`-ribbon-collapsed` and `matdesktop-backstage`, each `-light` and `-dark`.
 
 ## Versions
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.3.0
+
+Document programs (2026-11-18, for the office programs ThixWrite, ThixCalc and ThixShow; `DESK-11`):
+
+- `MatRibbonDefinition` and its items (`Ribbon/MatRibbonModel.cs`, only System, also copied by `--winforms`): tabs, groups, the items listed above, contextual tabs, the state as properties
+  that tell when they change, `Invoke`/`ChooseColor`/`Choose`/`Commit`/`ChangeValue` and `Invoked`, `Problems()`, `MatRibbonLayout.Fit`, `MatRibbonKeyTips.Assign`.
+- `MatRibbon`: the file tab (`FileRequested`), the tabs, the groups that shrink, folding (`IsCollapsed`, `CollapsedChanged`, Ctrl+F1, a double click, the chevron; folded, a tab shows its
+  commands over the document), key tips and the arrow keys, `ViewOf(id)`, `GroupState(id)`, `TrailingContent`.
+- `MatBackstage` (pages and commands, a lower group, `Foot`, the version that opens About, Escape), `MatStatusBar` (items left and right, the zoom), `MatQuickAccess`.
+- Control themes `MatRibbon.*`, `MatKeyTip`, `MatButton.Quick`, `MatButton.Status`; Fluent's flyouts and menus in the colours of the tokens.
+- Texts `ribbon.*`, `backstage.back`, `status.*`.
+- The sprite has the icons of office documents (73: `bold` … `animation`, the list in `CHANGELOG.md` of MatUi).
+
+Nothing to change in a program that takes 0.3.0 but copying it: no public name of 0.2.0 changed. A menu or a flyout of Fluent now has the surface of the tokens with a hairline.
 
 ## 0.2.0
 

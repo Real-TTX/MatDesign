@@ -12,7 +12,8 @@ the window chrome, the menu, the tray, the Info window, the setup window and the
 
 | Program | DESK | TRAY | SETUP | AGENT |
 | --- | --- | --- | --- | --- |
-| A desktop program (ThixClip, ThixCalendar) | all | when it has a tray | per user, no rights | no |
+| A desktop program (ThixClip, ThixCalendar) | all but `DESK-11` | when it has a tray | per user, no rights | no |
+| A document program (ThixWrite, ThixCalc, ThixShow) | all; `DESK-11` (the ribbon) instead of the menu of `DESK-04` | when it has a tray | per user, no rights | no |
 | An agent or a service (Matmon Agent, Matgate Agent, MatHub Agent) | its windows: tokens, icons, keyboard (`DESK-02`, `DESK-07`, `DESK-09`) | all | administrator rights once | all |
 
 Where the programs stand on 2026-11-16, and what they still have to change, is at the end of this file.
@@ -24,7 +25,7 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 
 - **Copy, do not reference** (`CODE-03`). `node tools/matdesktop-copy.js <folder of the program's project>` writes the files into `<folder>/MatDesktop/`, each with the line
   `// MatDesktop <version> – a copy from MatDesign, do not edit here` (an XML comment in `.axaml`), a manifest `matdesktop.version` with the SHA-256 of each file, and removes the files of an
-  older copy. The version is `MatDesktopVersion` (0.2.0; its README lists what each version brought).
+  older copy. The version is `MatDesktopVersion` (0.3.0; its README lists what each version brought).
 - **Generated from MatUi, never by hand.** `node tools/desktop.js` writes `Tokens/MatTokens.g.cs` from `matui.tokens.css` (the colours of light and dark, the sizes, the type, the motion and
   the rules by which the accent tokens are derived) and `Themes/MatIcons.axaml` from the sprite (every symbol as a geometry `MatIcon.<name>`), and the same icons as plain segments for WinForms (`Tokens/MatIconPaths.g.cs`: MoveTo, LineTo, CubicTo, Close; a test holds them to the geometries). CI runs it and fails on a difference.
   **A desktop window is used with a mouse, so the sizes are those of MatUi's compact density with a fine pointer**: controls 34 px, body type 14 px, the radii and the spacing of the tokens.
@@ -39,6 +40,8 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   macOS, drag and double click), `MatNav` and `MatNavItem` (`DESK-04`: the current item a tint, Settings below a line, the version at the foot that opens About, the fold to a rail of
   68 px; a place of the program's own at its foot, a link while an update waits, the fold shortcut in the tooltip), `MatIcon` (`DESK-09`, `IsFilled` for a chosen star), `MatStateDot` (a dot and a word), `MatSettingRow`, `MatFormField`, `MatFacts`, `MatCopyField`, `MatVersion` (`SETUP-07`), `MatText` (every text of the library
   in English and German, `DESK-08`), `MatSingleInstance` (`DESK-05`).
+- **Document programs** (`DESK-11`, section 2a): `MatRibbon` draws a `MatRibbonDefinition` (tabs, groups and items as plain C#, free of any user interface, so that a web app can draw
+  the same definition), `MatBackstage` is the view behind the file tab, `MatStatusBar` the bar under the document with the zoom, `MatQuickAccess` the small buttons of the title bar.
 - **The tray**: `MatTrayMenu` builds the menu of `TRAY-01` in its order whatever order a program adds its items in (and has no Uninstall), `MatTray` shows it with Avalonia's tray icon and
   handles the clicks of `TRAY-03`, `MatTrayIcons` draws the dot of the state (`TRAY-02`), `MatNotification` is the notification of `TRAY-04` and `MatInfoWindow` the Info window of `TRAY-05`; `MatDialogChrome` is the header and the footer of Info and the setup, for a program's own dialogs too.
 - **The setup**: `MatSetupWindow` is the one window of `SETUP-01` for Setup, Update and Uninstall, with the steps of `SETUP-02` as building blocks (`MatSetupStep.Welcome`, `Role`, `Connect`,
@@ -77,6 +80,43 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 - **Policies** (`DESK-10`, May). Windows: `HKLM\SOFTWARE\Policies\<Product>` (DWORD values), macOS: a configuration profile for the bundle id. Names say what they do: `LockConfiguration`,
   `DisableCloud`, `DisableUpdates`. A locked setting is shown, turned off, with "Von deiner Organisation festgelegt" / "Set by your organisation".
 
+- **A ribbon instead of the menu in a document program** (`DESK-11`, Should). A program whose main window edits one document (a text, a sheet, slides) shows its commands in a ribbon
+  under the title bar, not in the menu of `DESK-04`; section 2a says how.
+
+## 2a. Document programs (DESK-11)
+
+The office programs (ThixWrite, ThixCalc, ThixShow) edit one document in one place; people who come from an office program look for its functions in a ribbon. Their main window is, from the
+top (MatDesktop has every part):
+
+1. **The title bar** (`MatTitleBar`, `DESK-03`): logo and name, the **quick access** (`MatQuickAccess`: Speichern, Rückgängig, Wiederholen; small icon buttons `MatButton.Quick` that share
+   the state of the ribbon's items), the name of the document, in the middle the search ("Was möchten Sie tun?": commands and the document), the caption buttons. `BrandWidth` is the width of
+   the logo and the name (there is no menu to stand over).
+2. **The ribbon** (`MatRibbon`) **takes the place of the menu** of `DESK-04`: Datei | Start | Einfügen | Layout | … | Ansicht.
+   - **Datei** is the first tab, filled with the accent; it shows no commands but opens the **backstage**.
+   - A tab is groups with their **labels** under them (sentence case), the dialog of a group behind the small arrow at its label. A command is large (the icon over the label: the main
+     commands, Einfügen, Neue Folie), medium (the icon and the label in a row, three rows in a column) or small (the icon alone, in rows: Fett, Kursiv). Every command has a tooltip with its
+     label and its shortcut (`Fett (Strg+Umschalt+F)`, `DESK-07`) and its label as the name for a screen reader.
+   - **Contextual tabs** (Tabelle, Bild) show only while their object is selected, after the other tabs and a thin line, in the accent text on a tint of the accent.
+   - Checked is the **tint of the accent** behind the whole command (`COLOR-08`); one of a choice (the alignments) stays checked when it is pressed again. A gallery's chosen entry is the
+     tint with the accent line all around.
+   - **Folding**: Ctrl+F1 (⌥⌘R on macOS), a double click on a tab, the chevron at the bottom right; folded, a click on a tab shows its commands over the document until one is used, and the
+     pin puts the ribbon back. The program **remembers** the choice (`CollapsedChanged`).
+   - **A narrow window**: the groups shrink in rounds in an order the program gives (`ShrinkOrder`, lower first, the same order from the right): large commands become medium, medium ones
+     small, then a group becomes one button with its icon and label that opens the group in a flyout. Never a scroll bar.
+   - **Keyboard**: Alt (or F10) shows the **key tips** of the tabs (Datei is `D`, in English `F`), the letter of a tab those of its commands, Escape goes back a step and at last gives the
+     focus back to the document; Alt with the letter of a tab goes there at once. The arrow keys walk the tabs and the commands; the wheel over the tabs changes the tab.
+   - The commands of the ribbon are **described as data** (`MatRibbonDefinition`: plain C#, no Avalonia): the web apps of the office programs draw the same definition, and the editor pushes
+     the state of the selection into it (enabled, checked, a value) on every change without building anything again.
+3. **The document** on the background (`Mat.Bg`), its pages on the surface.
+4. **The status bar** (`MatStatusBar`): at the left what the document says (Seite 2 von 5, 1.204 Wörter; in a sheet the sum and the count of the selection), at the right the zoom: minus,
+   a slider (10–100 % on its left half, 100–500 % on its right half), plus, and the percent, which opens the zoom dialog.
+
+**The backstage** (`MatBackstage`) covers the window **below the title bar** (the window can still be moved and closed): a column at the left like the menu, the arrow back at its top,
+the entries Neu, Öffnen (Dieser PC, the cloud, Zuletzt verwendet), Speichern, Speichern unter, Drucken, Exportieren (PDF), below a line Konto and Optionen; **at its foot the version
+(`Version 1.0.0 · release`, `SETUP-07`), which opens About** as the version at the foot of the menu does in the other programs. At the right the page of the entry. Speichern runs and closes the
+backstage; Escape and the arrow close it. Lists inside it (Zuletzt verwendet, a dialog of the files of the drive) follow the rules of lists: the toolbar above, the actions under the list at
+the left, Delete apart (`LIST-03`).
+
 ### Window sizes
 
 Sizes in device-independent pixels.
@@ -86,6 +126,9 @@ Sizes in device-independent pixels.
 | Main window | 1180 × 760 at the first start, at least 760 × 460 | size and place remembered |
 | Title bar | 68 high | logo 32 |
 | Menu | 248 wide (210 under 900), rail 68 | |
+| Ribbon of a document program | 139 high (tabs 34, commands 76, their labels 18), 34 folded | `DESK-11`; rows of 24 |
+| Backstage | the window below the title bar; its column 248 | `DESK-11` |
+| Status bar | 28 high | `DESK-11` |
 | Setup | 600 × 560, fixed | `SETUP-01` |
 | Info window of a tray | about 630 × 500 | `TRAY-05` |
 | Notification of the program's own | 360 wide, 7 s | bottom right above the task bar, a click opens the program |
@@ -214,7 +257,8 @@ dark mode:
 
 - MatDesktop: its tests draw every window of the library with a sample agent (`Matmon Agent`, computer `ANNA-PC`, version 1.4.2) when `MATDESKTOP_SHOTS=<folder>` is set:
   `dotnet test tests/MatDesktop.Tests --filter GalleryTests` writes `matdesktop-{info,setup-welcome,setup-connect,setup-options,setup-progress,setup-finish,setup-uninstall,main-open,main-folded,notification}-{light,dark}.png`
-  and the tray icons `matdesktop-tray[-macos]-{running,waiting,stopped,notsetup}.png`.
+  and the tray icons `matdesktop-tray[-macos]-{running,waiting,stopped,notsetup}.png`; the window of a document program is a sample word processor in German ("Writer",
+  `Quartalsbericht.docx`): `matdesktop-{ribbon,ribbon-narrow,ribbon-keytips,ribbon-insert,ribbon-collapsed,backstage}-{light,dark}.png`.
 
 On this site the pictures are data: `src/MatDesign.Web/Services/DesktopFigures.cs` (page, file, alt text, caption, size, rules, the dark twin) and the files in
 `src/MatDesign.Web/wwwroot/img/desktop` (named `app-*` for the desktop program, `agent-*` for the agent, `matdesktop-*` for MatDesktop). A new picture is a line there and its files; `DesktopPagesTests` holds the list, the
@@ -223,7 +267,8 @@ material of the demo: on another template the pages show only their drawn specim
 
 ## 7. Where the programs stand (2026-11-16)
 
-- **MatDesktop** 0.2.0 (the toolkit, section 1a). ThixClip is on it.
+- **MatDesktop** 0.3.0 (the toolkit, section 1a). ThixClip is on 0.2.0; 0.3.0 brings the ribbon, the backstage and the status bar of document programs (`DESK-11`).
+- **ThixWrite, ThixCalc, ThixShow** (the repository ThixOffice, planned 2026-11-18): document programs on MatDesktop 0.3.0, a ribbon instead of the menu (`DESK-11`).
 - **ThixClip** is on MatDesktop (branch `feature/matdesktop`) and follows DESK, TRAY and SETUP. Left: German only (`DESK-08`); the DisplayVersion in Installed apps lacks the channel
   (`SETUP-07`); two notifications are for events the user caused (`TRAY-04`); macOS is not checked on a Mac.
 - **ThixTunnel** differs: dark only, the Fluent icon font, its own colours, separate windows, a tray icon drawn in code with a status dot. It needs the tokens (`DESK-02`), the sprite
