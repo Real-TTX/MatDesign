@@ -708,6 +708,13 @@ public static class RuleBook
             Why: "A company that installs a program on a hundred machines needs to switch off updates or a cloud and to know that nobody switches them on again. The registry key and the profile are where its tools write.",
             Do: "HKLM\\SOFTWARE\\Policies\\<Product>\\DisableUpdates = 1, and the switch for updates shown off with \"Set by your organisation\"",
             Dont: "a policy in the settings file of the user, a locked setting that is hidden without a word"),
+        new("DESK-11", "DESK", "A document program has a ribbon instead of the menu, and a backstage behind File",
+            "A program whose main window edits one document (a text, a sheet, slides) shows its commands in a ribbon under the title bar instead of the menu of DESK-04: tabs of groups with their labels, the first tab `File` (`Datei`) opening the backstage over the window below the title bar, contextual tabs (a table) only while their object is selected and marked in the accent. The ribbon folds to its tabs (Ctrl+F1, a double click on a tab) and the program remembers it; in a narrow window its groups shrink and then become one button each; Alt shows key tips and the shortcut of a command is in its tooltip (DESK-07). The backstage lists New, Open, Save, Save as, Print and Export, below a line Account and Options, and at its foot the version (`Version 1.4.2 · release`, SETUP-07), which opens About as the version at the foot of the menu does. Save, Undo and Redo are also in the title bar, and the status bar under the document carries the zoom. A list inside the program (the recent documents, a dialog of files) follows the rules of lists (LIST-03).",
+            RuleLevel.Should, Owner,
+            Why: "People who come from an office program look for its functions in a ribbon, and a menu of pages does not fit a document that is edited in one place. The version stays where the other programs have it, at the foot of the column at the left (decided by the owner on 2026-11-18, with the plan of the office programs).",
+            Do: "Datei | Start | Einfügen | Layout | Ansicht, and Tabelle while a table is selected; the backstage with Version 1.0.0 · release at its foot",
+            Dont: "a document program with the left menu of pages, a ribbon that cannot fold, the version only inside About",
+            Check: "Review (the main window wide and narrow, folded, with the key tips, and the backstage)"),
 
         // --------------------------------------------------------------------------------------------------- TRAY
         new("TRAY-01", "TRAY", "One menu, in one order, for every tray",

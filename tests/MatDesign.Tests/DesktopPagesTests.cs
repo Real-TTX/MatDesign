@@ -92,10 +92,10 @@ public sealed partial class DesktopPagesTests(WebApplicationFactory<Program> fac
                 Assert.DoesNotContain(MatWords.Find(text ?? string.Empty), f => f.Kind != MatWords.Toolkit);
             }
 
-            // added on the day the owner decided them; a later line only changes them
+            // added on the day the owner decided them (the areas on 2026-11-15, DESK-11 for the document programs on 2026-11-18); a later line only changes them
             var lines = RuleChanges.For(rule.Id);
             Assert.Equal(RuleChangeKind.Added, lines[0].Kind);
-            Assert.Equal("2026-11-15", lines[0].Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+            Assert.Equal(rule.Id == "DESK-11" ? "2026-11-18" : "2026-11-15", lines[0].Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
             Assert.All(lines.Skip(1), l => Assert.Equal(RuleChangeKind.Changed, l.Kind));
         }
     }
