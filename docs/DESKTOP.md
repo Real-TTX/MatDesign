@@ -25,7 +25,7 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 
 - **Copy, do not reference** (`CODE-03`). `node tools/matdesktop-copy.js <folder of the program's project>` writes the files into `<folder>/MatDesktop/`, each with the line
   `// MatDesktop <version> – a copy from MatDesign, do not edit here` (an XML comment in `.axaml`), a manifest `matdesktop.version` with the SHA-256 of each file, and removes the files of an
-  older copy. The version is `MatDesktopVersion` (0.3.0; its README lists what each version brought).
+  older copy. The version is `MatDesktopVersion` (0.3.1; its README lists what each version brought).
 - **Generated from MatUi, never by hand.** `node tools/desktop.js` writes `Tokens/MatTokens.g.cs` from `matui.tokens.css` (the colours of light and dark, the sizes, the type, the motion and
   the rules by which the accent tokens are derived) and `Themes/MatIcons.axaml` from the sprite (every symbol as a geometry `MatIcon.<name>`), and the same icons as plain segments for WinForms (`Tokens/MatIconPaths.g.cs`: MoveTo, LineTo, CubicTo, Close; a test holds them to the geometries). CI runs it and fails on a difference.
   **A desktop window is used with a mouse, so the sizes are those of MatUi's compact density with a fine pointer**: controls 34 px, body type 14 px, the radii and the spacing of the tokens.
@@ -105,16 +105,18 @@ top (MatDesktop has every part):
      small, then a group becomes one button with its icon and label that opens the group in a flyout. Never a scroll bar.
    - **Keyboard**: Alt (or F10) shows the **key tips** of the tabs (Datei is `D`, in English `F`), the letter of a tab those of its commands, Escape goes back a step and at last gives the
      focus back to the document; Alt with the letter of a tab goes there at once. The arrow keys walk the tabs and the commands; the wheel over the tabs changes the tab.
-   - The commands of the ribbon are **described as data** (`MatRibbonDefinition`: plain C#, no Avalonia): the web apps of the office programs draw the same definition, and the editor pushes
-     the state of the selection into it (enabled, checked, a value) on every change without building anything again.
+   - The commands of the ribbon are **described as data** (`MatRibbonDefinition`: plain C#, nothing but System, no language of its own): the web apps of the office programs draw the same
+     definition, and the editor pushes the state of the selection into it (enabled, checked, a value) on every change without building anything again; a state reaches every item of its id,
+     the ribbon's and the quick access's.
 3. **The document** on the background (`Mat.Bg`), its pages on the surface.
 4. **The status bar** (`MatStatusBar`): at the left what the document says (Seite 2 von 5, 1.204 Wörter; in a sheet the sum and the count of the selection), at the right the zoom: minus,
    a slider (10–100 % on its left half, 100–500 % on its right half), plus, and the percent, which opens the zoom dialog.
 
 **The backstage** (`MatBackstage`) covers the window **below the title bar** (the window can still be moved and closed): a column at the left like the menu, the arrow back at its top,
 the entries Neu, Öffnen (Dieser PC, the cloud, Zuletzt verwendet), Speichern, Speichern unter, Drucken, Exportieren (PDF), below a line Konto and Optionen; **at its foot the version
-(`Version 1.0.0 · release`, `SETUP-07`), which opens About** as the version at the foot of the menu does in the other programs. At the right the page of the entry. Speichern runs and closes the
-backstage; Escape and the arrow close it. Lists inside it (Zuletzt verwendet, a dialog of the files of the drive) follow the rules of lists: the toolbar above, the actions under the list at
+(`Version 1.0.0 · release`, `SETUP-07`), which opens About** as the version at the foot of the menu does in the other programs. At the right the page of the entry; About is a page without
+an entry (no entry is current while it shows). Speichern runs and closes the backstage; Escape and the arrow close it. Opened by the keyboard (Alt, D; Enter on Datei) the focus ring stands on
+the entry, opened by the mouse it does not (`DESK-07`: the ring shows where the keyboard is). Lists inside it (Zuletzt verwendet, a dialog of the files of the drive) follow the rules of lists: the toolbar above, the actions under the list at
 the left, Delete apart (`LIST-03`).
 
 ### Window sizes
@@ -267,8 +269,9 @@ material of the demo: on another template the pages show only their drawn specim
 
 ## 7. Where the programs stand (2026-11-16)
 
-- **MatDesktop** 0.3.0 (the toolkit, section 1a). ThixClip is on 0.2.0; 0.3.0 brings the ribbon, the backstage and the status bar of document programs (`DESK-11`).
-- **ThixWrite, ThixCalc, ThixShow** (the repository ThixOffice, planned 2026-11-18): document programs on MatDesktop 0.3.0, a ribbon instead of the menu (`DESK-11`).
+- **MatDesktop** 0.3.1 (the toolkit, section 1a). ThixClip is on 0.2.0; 0.3.0 brings the ribbon, the backstage and the status bar of document programs (`DESK-11`), 0.3.1 what the first
+  of them found (2026-11-19).
+- **ThixWrite, ThixCalc, ThixShow** (the repository ThixOffice, planned 2026-11-18): document programs on MatDesktop 0.3.x, a ribbon instead of the menu (`DESK-11`).
 - **ThixClip** is on MatDesktop (branch `feature/matdesktop`) and follows DESK, TRAY and SETUP. Left: German only (`DESK-08`); the DisplayVersion in Installed apps lacks the channel
   (`SETUP-07`); two notifications are for events the user caused (`TRAY-04`); macOS is not checked on a Mac.
 - **ThixTunnel** differs: dark only, the Fluent icon font, its own colours, separate windows, a tray icon drawn in code with a status dot. It needs the tokens (`DESK-02`), the sprite

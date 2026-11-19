@@ -36,7 +36,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.3.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.3.1 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
@@ -114,11 +114,12 @@ ribbon.Add(
             new MatRibbonToggle("align-center", "Zentriert", "align-center") { GroupName = "align" })),
     new MatRibbonTab("table-layout", "Tabelle") { Context = "table" }.Add(/* … */));
 
-var view = new MatRibbon(ribbon) { IsCollapsed = settings.RibbonCollapsed };
+var view = new MatRibbon(ribbon) { IsCollapsed = settings.RibbonCollapsed };          // the file tab says "Datei"/"File" (MatText) unless ribbon.FileLabel is set
 view.CollapsedChanged += (_, collapsed) => settings.RibbonCollapsed = collapsed;   // remembered (Ctrl+F1, a double click on a tab, the chevron)
-view.FileRequested += (_, _) => backstage.Open();                                  // the file tab "Datei"
+view.FileRequested += (_, e) => backstage.Open(byKeyboard: e.ByKeyboard);          // the file tab; the focus ring only after the keyboard
 
-// on every change of the selection: only the controls whose state changes are touched, nothing is built again
+// on every change of the selection: only the controls whose state changes are touched, nothing is built again;
+// a setter reaches every item of the id, the ribbon's and the quick access's
 ribbon.SetChecked("bold", selection.IsBold);
 ribbon.SetText("font-size", selection.FontSize);
 ribbon.SetEnabled("cut", !selection.IsEmpty);
@@ -136,7 +137,12 @@ if (selection.InTable) ribbon.ShowContext("table"); else ribbon.HideContext("tab
   then the smallest, then the group is one button that opens it in a flyout (`MatRibbonLayout.Fit`, pure; `MatRibbon.GroupState(id)`).
 - **Keyboard**: Alt (or F10) shows the key tips of the tabs (`D` for Datei, `F` in English), the letter of a tab those of its commands (`MatRibbonKeyTips.Assign`: the given ones, a free
   letter of the label, then two letters), Escape goes back a step; Alt and a letter goes to a tab at once; the arrow keys walk the tabs and the commands, Escape from the commands goes to
-  the tab; the wheel over the tabs changes the tab; Ctrl+F1 (⌥⌘R on macOS) folds the ribbon. `HandlesWindowKeys = false` leaves the keys of the window to the program.
+  the tab; the wheel over the tabs changes the tab; Ctrl+F1 (⌥⌘R on macOS) folds the ribbon. `HandlesCollapseKey = false` leaves only that key to the program (it calls
+  `ToggleCollapsed()`; Alt, F10 and the key tips stay the ribbon's); `HandlesWindowKeys = false` leaves all keys of the window to it.
+- **Ids**: an id is unique inside the ribbon (`Problems()` names one that is there twice); the quick access shares the ids of the ribbon on purpose (`QuickAccess`, filled by
+  `MatQuickAccess`). `SetEnabled`, `SetChecked`, `SetText` and `SetValue` set every item of the id, and a use (`Invoke`, `Commit` …) gives its new state to the others; `Find` and `Get<T>`
+  return the ribbon's item first (then the quick access's), `FindAll` every one.
+- **The definition knows no language** (only System): `FileLabel` and `FileKeyTip` are the program's words, or null for those of `MatRibbon` (`FileText`, `FileKeyTip`: Datei/D, File/F).
 - The ribbon is 139 px high (a strip of tabs of 34, the commands 76 and their labels 18), 34 folded.
 
 ```csharp
@@ -145,8 +151,9 @@ backstage.AddPage(new MatNavItem("file-new", "Neu", "Strg+N"), newPage);
 backstage.AddPage(new MatNavItem("folder-open", "Öffnen", "Strg+O"), openPage);
 backstage.AddCommand(new MatNavItem("save", "Speichern", "Strg+S"), Save);                // runs and closes the backstage
 backstage.AddPage(new MatNavItem("settings", "Optionen"), optionsPage, lower: true);      // below the line
-backstage.AboutRequested += (_, _) => ShowAbout();                                         // the version at its foot (SETUP-07)
+backstage.AboutRequested += (_, _) => backstage.ShowPage(aboutPage);                       // the version at its foot (SETUP-07): a page without an entry
 // put it into the window over everything below the title bar (Grid.Row 1, RowSpan the rest); Escape and the arrow back close it
+// Open(item, byKeyboard: true) when a key opened it (a shortcut of the program): only then the entry shows the focus ring
 
 var status = new MatStatusBar();
 status.Left.Add(MatStatusBar.Text("Seite 2 von 5"));
@@ -268,6 +275,23 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.3.1
+
+What the first document program found (2026-11-19, ThixOffice; `DESK-11`, `DESK-07`):
+
+- `Ribbon/MatRibbonModel.cs` needs nothing of MatDesktop any more (it named `MatText`): `MatRibbonDefinition.FileText` is gone, `MatRibbon.FileText` and `MatRibbon.FileKeyTip` give
+  `FileLabel`/`FileKeyTip` or the words of MatDesktop when they are null.
+- `MatRibbon.HandlesCollapseKey` (true): false leaves only Ctrl+F1 / ⌥⌘R to the program, the key tips stay; `HandlesWindowKeys = false` still gives up all keys.
+- `MatRibbon.FileRequested` is an `EventHandler<MatRibbonFileEventArgs>` with `ByKeyboard`; `MatBackstage.Open(item, byKeyboard)` shows the focus ring only when it is true (false by default:
+  opened by the mouse, the entry has the focus without the ring).
+- `MatBackstage.ShowPage(page, byKeyboard)`: a page without an entry (About from the version at the foot); no entry is current, the arrow and Escape close the backstage.
+- `MatRibbonDefinition.QuickAccess` (the items of `MatQuickAccess`, which adds them), `FindAll(id)`; `SetEnabled`, `SetChecked`, `SetText`, `SetValue` and a use reach every item of the id,
+  `Find`/`Get<T>` the ribbon's first; `Problems()` still names an id twice inside the ribbon, not the sharing of the quick access.
+
+To take it: copy again. A handler `(_, _) => backstage.Open()` still compiles (opened by the keyboard, it shows no ring then: pass `e.ByKeyboard`); a program that read
+`definition.FileText` reads `ribbon.FileText`; `HandlesWindowKeys = false` only to keep Ctrl+F1 becomes `HandlesCollapseKey = false`; an About entry of its own in the backstage becomes
+`ShowPage`.
 
 ## 0.3.0
 
