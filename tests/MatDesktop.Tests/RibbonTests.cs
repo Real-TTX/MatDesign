@@ -30,15 +30,15 @@ public sealed class RibbonTests
 
     private static void Press(Window window, Key key, RawInputModifiers modifiers = RawInputModifiers.None)
     {
-        window.KeyPress(key, modifiers);
-        window.KeyRelease(key, modifiers);
+        window.KeyPress(key, modifiers, PhysicalKey.None, null);
+        window.KeyRelease(key, modifiers, PhysicalKey.None, null);
         Ui.Settle(window);
     }
 
     private static void Alt(Window window)
     {
-        window.KeyPress(Key.LeftAlt, RawInputModifiers.Alt);
-        window.KeyRelease(Key.LeftAlt, RawInputModifiers.None);
+        window.KeyPress(Key.LeftAlt, RawInputModifiers.Alt, PhysicalKey.AltLeft, null);
+        window.KeyRelease(Key.LeftAlt, RawInputModifiers.None, PhysicalKey.AltLeft, null);
         Ui.Settle(window);
     }
 

@@ -234,7 +234,7 @@ internal static class RibbonSample
         Grid.SetRow(backstage, 1);
         Grid.SetRowSpan(backstage, 3);
         grid.Children.Add(backstage);
-        ribbon.FileRequested += (_, _) => backstage.Open();
+        ribbon.FileRequested += (_, e) => backstage.Open(byKeyboard: e.ByKeyboard);
         return (new MatWindow { Width = width, Height = height, Title = $"{Document} – {App}", Content = grid }, ribbon, backstage, status);
     }
 
