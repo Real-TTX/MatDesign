@@ -428,6 +428,9 @@ Optional for every app, on as soon as the environment names MatIdentity:
 - **The role:** per app the administrator chooses *Admin* (MatIdentity gives each person or group one of the app's `roles`; the claim `role` carries it and the
   app follows it at every sign-in) or *Managed by the app* (no claim `role`; the app gives rights itself, as before). An app reads `role` when it is there and keeps its
   own role management when it is not.
+- **Groups:** the administrator may switch on per app (off by default) that the tokens carry the claim `groups`: the names of all the person's groups at MatIdentity
+  (`["Family", "Work"]`), with the scope `roles` in the ID token, the access token and the user info, also when the app manages its roles. An app may map them to
+  its own groups; without the claim it keeps its own group management. A change of the person's groups reaches the app like a change of the role (back-channel logout).
 - **Sign-out** ends the session in the app and at MatIdentity (end-session endpoint).
 - **Back-channel logout** (OpenID Connect Back-Channel Logout 1.0): when a person signs out at MatIdentity, or an administrator ends their sessions there (a disabled account,
   a new password, "sign out everywhere"), MatIdentity posts a **logout token** to every app the person was signed in to, server to server, and the app ends its own sessions
