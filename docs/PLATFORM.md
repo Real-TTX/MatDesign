@@ -247,6 +247,7 @@ parameters a consumer may pass, the **values** of a binding (and whether each is
 | `web.route` | Matcad | a route to the app, with a certificate | `MAT_PUBLIC_URL` |
 | `office.edit` | MatOffice | a key for the host that opens its files in MatOffice (MatDrive) | `MAT_OFFICE_EDIT_URL`, `_INTERNAL_URL`, `_KEY` |
 | `people.scim` | MatIdentity | a key that reads the people of the consumer through SCIM 2.0 (see "People, permissions and quotas") | `MAT_PEOPLE_SCIM_URL`, `_INTERNAL_URL`, `_KEY` |
+| `cms.cloud` | MatCMS Cloud | a key for a MatCMS site, which joins the cloud with it (`POST /api/provides/cms.cloud/register`, see below) | `MAT_CMS_CLOUD_URL`, `_INTERNAL_URL`, `_KEY` |
 
 - **A key capability** is one that is not in this table with values of its own: a binding is the address of the provider and a key made for the consumer, as
   `MAT_<CAPABILITY>_URL` (public, for a browser), `_INTERNAL_URL` (on the shared network, for a server) and `_KEY` (dots become `_`, capitals). So a new capability between
@@ -290,6 +291,15 @@ consumer's, `managedBy` as the request says, the redirect addresses `<address><c
 else `consumer.url`), the back-channel logout `<consumer.internalUrl><backchannel>` (server to server, so never the public address), and the roles the consumer's `/api` names.
 A secret is made when the binding is new or renewed. **Values:** `MATIDENTITY_AUTHORITY` (MatIdentity's issuer: its public address), `MATIDENTITY_INTERNAL_URL` (the provider's
 internal address), `MATIDENTITY_CLIENT_ID`, `MATIDENTITY_CLIENT_SECRET` (a secret). The consumer reads them as before ("Sign-in with MatIdentity").
+
+### `cms.cloud` (version 1)
+
+MatCMS Cloud watches, notifies and configures MatCMS sites. A key capability: the site (the consumer; MatCMS says it in its catalog entry, it has no `/api`) gets
+`MAT_CMS_CLOUD_URL`, `MAT_CMS_CLOUD_INTERNAL_URL` and `MAT_CMS_CLOUD_KEY`. The one endpoint, with the key as the bearer token:
+
+- `POST /api/provides/cms.cloud/register`: the site enrols itself with the body and the answer of the cloud's own `/api/instances/register` (without a join code): its id
+  and its instance token, in the cloud's default profile under that profile's approval rule. After that the site speaks the cloud's instance protocol (heartbeats,
+  configuration) with the instance token; a site whose link the cloud no longer knows enrols again with the key.
 
 ### `web.route` (version 1, implicit)
 
