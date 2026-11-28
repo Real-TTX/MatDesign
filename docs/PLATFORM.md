@@ -252,7 +252,8 @@ parameters a consumer may pass, the **values** of a binding (and whether each is
   `MAT_<CAPABILITY>_URL` (public, for a browser), `_INTERNAL_URL` (on the shared network, for a server) and `_KEY` (dots become `_`, capitals). So a new capability between
   two apps needs no new variable names. `office.edit` and `people.scim` are two.
 - The engines' capabilities (`identity.oidc`, `mail.smtp`, `ai.openai`, `shell.embed`, `web.route`) are set with their variables only, never typed into the Connections area.
-  Since 2.1 Mattiverse binds `identity.oidc`, `mail.smtp`, `web.route` and `shell.embed` like any other capability (their sections below); `ai.openai` follows with MatAi.
+  Since 2.1 Mattiverse binds `identity.oidc`, `mail.smtp`, `web.route` and `shell.embed` like any other capability (their sections below); MatAi provides `ai.openai`
+  since 2026-11-28 (MatPlatform 2.4.0), which a broker binds the same way.
 - **Implicit capabilities:** an app does not name `web.route` and `shell.embed`. A broker binds them for every app with a web page: `web.route` when a domain is set and a
   provider is installed, `shell.embed` always (the broker is the shell).
 - **The DNS records** of the routes are not a capability: the DNS account, the zone and the list of records belong to the broker's domain (Mattiverse keeps one group of records in
@@ -290,6 +291,17 @@ consumer's, `managedBy` as the request says, the redirect addresses `<address><c
 else `consumer.url`), the back-channel logout `<consumer.internalUrl><backchannel>` (server to server, so never the public address), and the roles the consumer's `/api` names.
 A secret is made when the binding is new or renewed. **Values:** `MATIDENTITY_AUTHORITY` (MatIdentity's issuer: its public address), `MATIDENTITY_INTERNAL_URL` (the provider's
 internal address), `MATIDENTITY_CLIENT_ID`, `MATIDENTITY_CLIENT_SECRET` (a secret). The consumer reads them as before ("Sign-in with MatIdentity").
+
+### `ai.openai` (version 1)
+
+MatAi is the AI gateway of the family: an app calls it like OpenAI (`POST /v1/chat/completions` with streaming, tools and images, `GET /v1/models`,
+`POST /v1/embeddings`) and asks for a **virtual model** (`default`, `fast`, `smart`, `vision`, `embed`, or one of the administrator's), never for a provider.
+**Parameters:** `model`, the virtual model the consumer uses when it does not choose (default `default`). **A binding** is a **client** of the gateway: its id is the
+consumer id, its name the consumer's, `managedBy` as the request says; a new client may use every virtual model and has no limit, and the administrator narrows it in
+MatAi (models, budget, rate, tags, instructions), which a later bind keeps. A key is made when the binding is new or renewed. A client of the same id that was made in
+MatAi by hand, or by another broker, is not taken over (`409`). **Values:** `MATAI_URL` (the provider's internal address with `/v1`: the base address of the OpenAI
+SDKs, for the consumer's server), `MATAI_KEY` (a secret, sent as `Authorization: Bearer`), `MATAI_MODEL`. The OpenAI API is the protocol, so there is nothing under
+`/api/provides/ai.openai/`. A consumer may send `X-MatAi-Tags` with a request (the routing policies of MatAi can match them) and works without the variables.
 
 ### `web.route` (version 1, implicit)
 
