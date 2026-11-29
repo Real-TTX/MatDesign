@@ -243,6 +243,7 @@ parameters a consumer may pass, the **values** of a binding (and whether each is
 | `identity.oidc` | MatIdentity | an OpenID Connect client (see "Sign-in with MatIdentity") | `MATIDENTITY_AUTHORITY`, `_INTERNAL_URL`, `_CLIENT_ID`, `_CLIENT_SECRET` |
 | `mail.smtp` | MatSMTP | a relay user (see "Mail through MatSMTP") | `MATSMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TLS` |
 | `ai.openai` | MatAi | a client with its models and budget | `MATAI_URL`, `MATAI_KEY`, `MATAI_MODEL` |
+| `ai.tools` | MatAi | the consumer's MCP server in MatAi's vault, for the agents it is granted to | `MAT_AI_TOOLS_URL`, `_INTERNAL_URL`, `_KEY` |
 | `shell.embed` | Mattiverse | the right to show the app in its window (see "Shown inside another app") | `MAT_FRAME_ANCESTORS` |
 | `notify` | MatOS (the broker) | a token to hand notifications to the broker's notification center | `MATOS_NOTIFY_URL`, `MATOS_NOTIFY_TOKEN` |
 | `web.route` | Matcad | a route to the app, with a certificate | `MAT_PUBLIC_URL` |
@@ -251,7 +252,7 @@ parameters a consumer may pass, the **values** of a binding (and whether each is
 
 - **A key capability** is one that is not in this table with values of its own: a binding is the address of the provider and a key made for the consumer, as
   `MAT_<CAPABILITY>_URL` (public, for a browser), `_INTERNAL_URL` (on the shared network, for a server) and `_KEY` (dots become `_`, capitals). So a new capability between
-  two apps needs no new variable names. `office.edit` and `people.scim` are two.
+  two apps needs no new variable names. `office.edit`, `people.scim` and `ai.tools` are three.
 - The engines' capabilities (`identity.oidc`, `mail.smtp`, `ai.openai`, `shell.embed`, `web.route`, `notify`) are set with their variables only, never typed into the Connections area.
   Since 2.1 Mattiverse binds `identity.oidc`, `mail.smtp`, `web.route` and `shell.embed` like any other capability (their sections below); MatAi provides `ai.openai`
   since 2026-11-28 (MatPlatform 2.4.0), which a broker binds the same way.
@@ -303,6 +304,25 @@ MatAi (models, budget, rate, tags, instructions), which a later bind keeps. A ke
 MatAi by hand, or by another broker, is not taken over (`409`). **Values:** `MATAI_URL` (the provider's internal address with `/v1`: the base address of the OpenAI
 SDKs, for the consumer's server), `MATAI_KEY` (a secret, sent as `Authorization: Bearer`), `MATAI_MODEL`. The OpenAI API is the protocol, so there is nothing under
 `/api/provides/ai.openai/`. A consumer may send `X-MatAi-Tags` with a request (the routing policies of MatAi can match them) and works without the variables.
+
+### `ai.tools` (version 1)
+
+MatAi's agents use the tools of an app: the consumer has an **MCP server** (Streamable HTTP) and MatAi calls it. A key capability with the key the other way round: the
+provider makes the key and calls the consumer with it, so no person types a token. **Parameters:** `path`, where the MCP server answers on the consumer (default `/mcp`;
+starts with `/`). **A binding** is a credential *MCP server* in MatAi's vault: its name is the consumer id, its address `<consumer.internalUrl><path>` (the shared network;
+`consumer.url` when there is no internal address), its token the key, `managedBy` as the request says. A key is made when the binding is new or renewed. A credential of
+the same name that was made by hand, or by another broker, is not taken over (`409`). The binding gives no agent anything: an administrator of MatAi grants the credential
+to the agents that may use it (least privilege), and the address and the token stay fixed in the vault while the binding lasts. **Values:** `MAT_AI_TOOLS_URL` (MatAi's
+public address), `MAT_AI_TOOLS_INTERNAL_URL` (its internal one), `MAT_AI_TOOLS_KEY` (a secret): the consumer's MCP server accepts the key as `Authorization: Bearer` and
+knows the caller is MatAi.
+
+- **What the consumer may rely on:** MatAi runs a tool that says `readOnlyHint` when the agent has it, and asks a person before every tool that says `destructiveHint`
+  (an agent's list of allowed commands cannot change that). So the consumer needs no confirmation of its own for MatAi's calls (MatOS drops its `confirm: true`): the
+  annotations of its tools must say what they do.
+- The key acts as **one caller**, not as a person of the consumer: the consumer gives it the rights it chooses (MatOS: an administrator, the tools that need a person
+  refuse). The person behind a call is in MatAi's tool log.
+- **The broker itself** may consume `ai.tools` (MatOS's own MCP endpoint `/mcp`): it binds itself with its own id and addresses when a provider is installed, and keeps
+  only the SHA-256 of the key.
 
 ### `web.route` (version 1, implicit)
 
