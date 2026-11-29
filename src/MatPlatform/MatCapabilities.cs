@@ -33,6 +33,9 @@ public static partial class MatCapabilities
     public const string WebRoute = "web.route";
     public const string OfficeEdit = "office.edit";
 
+    /// <summary>The notifications of the broker (MatOS): the app hands them to its notification center (docs/PLATFORM.md "notify").</summary>
+    public const string Notify = "notify";
+
     /// <summary>The keys of the values of a key capability.</summary>
     public const string Url = "url";
     public const string InternalUrl = "internalUrl";
@@ -69,6 +72,11 @@ public static partial class MatCapabilities
         [WebRoute] = new(WebRoute, 1, "Erreichbar unter", "Reachable at",
         [
             new("publicUrl", MatPlatformSettings.PublicUrlVariable, "Öffentliche Adresse", "Public address", Type: "url"),
+        ], ByHand: false),
+        [Notify] = new(Notify, 1, "Benachrichtigt über", "Notifies through",
+        [
+            new("url", "MATOS_NOTIFY_URL", "Adresse", "Address", Type: "url"),
+            new("token", "MATOS_NOTIFY_TOKEN", "Token", "Token", Secret: true),
         ], ByHand: false),
         [OfficeEdit] = KeyStyle(OfficeEdit, "Bearbeitet Office-Dateien mit", "Edits office files with"),
     };
