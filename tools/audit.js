@@ -18,6 +18,7 @@ const apps = {
   matdock: { dir: 'MatDock/src/MatDock.Web' },
   matcad: { dir: 'Matcad/src/Matcad' },
   matddns: { dir: 'Matddns/src' },
+  matai: { dir: 'MatAi/src/MatAi.Web' },
   matgate: { dir: null, note: 'The repository has no UI of its own (Apache Guacamole and a browser farm).' },
   matsmtp: { dir: null, note: 'New app (2026-10-19), the mail relay: not scanned yet.' },
   matbu: { dir: 'MatBu', layoutFiles: ['wwwroot/index.html'] },
