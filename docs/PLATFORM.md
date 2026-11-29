@@ -244,6 +244,7 @@ parameters a consumer may pass, the **values** of a binding (and whether each is
 | `mail.smtp` | MatSMTP | a relay user (see "Mail through MatSMTP") | `MATSMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TLS` |
 | `ai.openai` | MatAi | a client with its models and budget | `MATAI_URL`, `MATAI_KEY`, `MATAI_MODEL` |
 | `shell.embed` | Mattiverse | the right to show the app in its window (see "Shown inside another app") | `MAT_FRAME_ANCESTORS` |
+| `notify` | MatOS (the broker) | a token to hand notifications to the broker's notification center | `MATOS_NOTIFY_URL`, `MATOS_NOTIFY_TOKEN` |
 | `web.route` | Matcad | a route to the app, with a certificate | `MAT_PUBLIC_URL` |
 | `office.edit` | MatOffice | a key for the host that opens its files in MatOffice (MatDrive) | `MAT_OFFICE_EDIT_URL`, `_INTERNAL_URL`, `_KEY` |
 | `people.scim` | MatIdentity | a key that reads the people of the consumer through SCIM 2.0 (see "People, permissions and quotas") | `MAT_PEOPLE_SCIM_URL`, `_INTERNAL_URL`, `_KEY` |
@@ -251,7 +252,7 @@ parameters a consumer may pass, the **values** of a binding (and whether each is
 - **A key capability** is one that is not in this table with values of its own: a binding is the address of the provider and a key made for the consumer, as
   `MAT_<CAPABILITY>_URL` (public, for a browser), `_INTERNAL_URL` (on the shared network, for a server) and `_KEY` (dots become `_`, capitals). So a new capability between
   two apps needs no new variable names. `office.edit` and `people.scim` are two.
-- The engines' capabilities (`identity.oidc`, `mail.smtp`, `ai.openai`, `shell.embed`, `web.route`) are set with their variables only, never typed into the Connections area.
+- The engines' capabilities (`identity.oidc`, `mail.smtp`, `ai.openai`, `shell.embed`, `web.route`, `notify`) are set with their variables only, never typed into the Connections area.
   Since 2.1 Mattiverse binds `identity.oidc`, `mail.smtp`, `web.route` and `shell.embed` like any other capability (their sections below); MatAi provides `ai.openai`
   since 2026-11-28 (MatPlatform 2.4.0), which a broker binds the same way.
 - **Implicit capabilities:** an app does not name `web.route` and `shell.embed`. A broker binds them for every app with a web page: `web.route` when a domain is set and a
@@ -318,6 +319,25 @@ port route `http://<publicHost>:<port>` (an IPv6 address in brackets), and empty
 
 Mattiverse shows an app in the window of its home screen. The broker is the provider: it needs no request to itself and hands every app with a web page **`MAT_FRAME_ANCESTORS`**,
 its own addresses (its route, this machine with the port it is published on, the addresses people signed in from), see "Shown inside another app".
+
+### `notify` (version 1)
+
+MatOS (the broker) brings an app's notifications to its people: the bell and the list of its home screen, a mail through MatSMTP, a push message to their browsers, as
+each person's rules say (the kinds and severities per channel, quiet hours). The broker is the provider, like `shell.embed`; unlike it, an app names `notify` in its
+`consumes` (the broker binds it without a request to any other app). **Parameters:** none. **A binding** is a token for the consumer, made by the broker; a new binding is
+a new token, and the token of an app that no longer consumes `notify` (or is removed) stops working. **Values:** `MATOS_NOTIFY_URL` (the broker's endpoint on the shared
+network, `http://<broker>:<port>/api/notify`; for an app on another machine its public address, or empty) and `MATOS_NOTIFY_TOKEN` (a secret, sent as
+`Authorization: Bearer`). The calls, for the consumer's server only:
+
+- `POST <MATOS_NOTIFY_URL>` with JSON `{title, text, severity, link, key, audience, to}`: `title` (required, at most 200 characters), `text` (at most 2000), `severity`
+  (`info`, the default, `success`, `warning`, `error`), `link` (an http(s) address of the app, or none), `key` (the dedupe key: a raise with the same key goes into the
+  open notification instead of making a new one, so "still full" every hour stays one; none: never merged), `audience` (`admins`, the default, `everyone`, or
+  `person` with `to`, the person's user name or e-mail address). Answers `202 {people, created, merged}`, `400 {error}` for bad input, `401` for any bad token, `429`
+  above 30 a minute.
+- `POST <MATOS_NOTIFY_URL>/resolve` with `{key}`: it is over (the disk has room again); the notification shows as resolved and the next raise of the key is a new one.
+
+The app keeps its own notifications as they are (its pages, its own mail): `notify` is how it reaches a person outside the app. It works without the variables and does
+nothing then. The broker never sends what the app hands over anywhere but to the people of its instance.
 
 ## Bindings
 
