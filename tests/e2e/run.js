@@ -4568,7 +4568,11 @@ function seenAt(page, selector) {
   }
   {
     const { ctx, page } = await open(phoneOptions, '/Components/slot-picker');
-    const days = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+    // The sheet opens on the month of today and the check taps its second free day: at the end of a month (29 November) that month has one or none.
+    // So the clock of the page is pinned to a Monday in the middle of March 2030, like the other checks that need a fixed day.
+    const today = new Date(2030, 2, 11, 8, 0);
+    await page.clock.setFixedTime(today);
+    const days = n => { const d = new Date(today); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     await check('on a phone the appointment picker is a full-screen sheet with an X, the month above the times, 44 px targets, and the page behind does not scroll', async () => {
       const data = {};
@@ -6921,7 +6925,9 @@ function seenAt(page, selector) {
           label: getComputedStyle(item, '::before').content,
           linePosition: getComputedStyle(item, '::before').position,
           after: getComputedStyle(item, '::after').content,
-          addAlign: getComputedStyle(add).justifyContent,
+          // measured, not read from justify-content: Chrome 158 serializes flex-start as its alias flow-start
+          addStart: (() => { const btn = add.querySelector('.mat-btn').getBoundingClientRect(), cell = add.getBoundingClientRect(), cs = getComputedStyle(add);
+            return Math.round(btn.left - (cell.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft))); })(),
           sideways: document.documentElement.scrollWidth > innerWidth,
         };
       });
@@ -6929,7 +6935,7 @@ function seenAt(page, selector) {
       expect(s.label, '"Host"', 'the first cell has its label');
       expect(s.linePosition, 'static', 'no line');
       expect(s.after, 'none', 'no branch');
-      expect(s.addAlign, 'flex-start', 'the add button at the start');
+      expect(s.addStart, 0, 'the add button at the start of its cell (px from the start)');
       expect(s.sideways, false, 'sideways scroll');
     });
     await phone.ctx.close();
