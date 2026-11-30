@@ -492,6 +492,9 @@ left. The labels go into the shell's bar as text (`textContent`), never as marku
 - **The shell takes a menu only from the frame of that window** (`event.source` is the frame's window) **and from the origin it opened there**: its own for its own pages, for an
   installed app the origin of the address the proxy serves for it (Matcad's route, or this machine with the app's port). A page that went elsewhere (a sign-in at MatIdentity)
   has no menus in the bar. Every `href` is resolved against that origin and kept only when it stays there.
+- **A shell may frame the app inside a page of its own** (MatOS: its page *Apps/Open*, the app framed below its bar). Then that page is the app's `window.parent`: it says the
+  hello to the app's origin, takes the menus only from the app's frame and origin, passes them on to the shell (its own links in place of the app's paths) and passes a
+  chosen command back. For the app nothing changes: its parent is of the shell's origin.
 - **The page answers only a shell it trusts**: the origins in `data-app-shell` (separated by spaces; the same list as `MAT_FRAME_ANCESTORS`, see "Shown inside another app"),
   and its own origin, also without the attribute. It sends to that origin only and takes `mat-app-command` only from `window.parent` and that origin. A page that may be framed
   by anyone still offers no more through a command than a click on the page itself would do.
