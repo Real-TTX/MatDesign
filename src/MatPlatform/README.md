@@ -5,7 +5,7 @@ builder for it, the endpoints (`/api`, `/api/health`, `/api/state[/{key}]`, `GET
 MatIdentity's tokens, the checks of the settings, a validator of a definition for the app's tests and the sign-in through MatIdentity (OpenID Connect).
 An app only **describes** itself and **supplies its values**.
 
-Version **2.4.0** (`MatPlatformVersion` in `MatPlatform.csproj`, the same as `MatPlatformInfo.Version`; semantic versioning: a change an app has to react to is a major).
+Version **2.5.0** (`MatPlatformVersion` in `MatPlatform.csproj`, the same as `MatPlatformInfo.Version`; semantic versioning: a change an app has to react to is a major).
 The first app on it is MatSplit (`src/MatSplit.Web/Platform/SplitPlatform.cs` there is the example to read).
 
 ## How an app gets it: a copy (CODE-03)
@@ -16,7 +16,7 @@ Like MatUi, an app **copies** the package; nothing is loaded from elsewhere and 
 node tools/matplatform-copy.js <folder of the app's web project>      # or: ./tools/matplatform-copy.ps1 -Target <folder>
 ```
 
-It writes every `.cs` file of `src/MatPlatform` to `<folder>/MatPlatform/` with the first line `// MatPlatform 2.4.0 – a copy from MatDesign, do not edit here`, and
+It writes every `.cs` file of `src/MatPlatform` to `<folder>/MatPlatform/` with the first line `// MatPlatform 2.5.0 – a copy from MatDesign, do not edit here`, and
 `matplatform.version` (the version, then the SHA-256 of each file as copied, with LF line ends). Copying again updates the files and removes the ones the package no longer has.
 **Never change the copy in the app**: change `src/MatPlatform` here (with a test in `tests/MatPlatform.Tests`), raise the version and copy it to the apps.
 
@@ -62,6 +62,9 @@ o.Permission(key, label, hint = null, params roles)                    // a righ
 o.Quota(key, label, unit, period = null, min = 0, max = null, hint = null) // a number per person: unit bytes|count|tokens|minutes|requests, period day|month
 o.Launcher(..., roles = null); new MatWidget(...) { Roles }             // shown only to people with one of these roles of the app (on top of audience)
 MatIdentityPerson.Permissions, .Quotas                                  // the claims entitlements and mat_quotas (null / empty without a role: the app decides)
+
+// 2.5.0: the menus of a page in a shell's bar (docs/PLATFORM.md "The menus of the window in front")
+<template data-app-menu>{...}</template>                               // MatAppMenuTagHelper adds data-app-shell = the origins of MAT_FRAME_ANCESTORS
 MatAccess            await access.HasAsync(subject, "share-public", fallback) // MatIdentity's answer when it decides the roles, else the app's own rule
                      await access.LimitAsync(subject, "storage", ownLimit)   // MatIdentity's value (null: no limit) when it set one, else ownLimit
                      IsFixedAsync(subject, key), IsDecidedAsync(subject), GetAsync(subject) -> MatPersonAccess, ForgetAsync(subject), MatAccess.Describe(language)
@@ -128,6 +131,14 @@ changes nothing. Without it the app sees `http`, the `redirect_uri` is `http://.
 browser drops them and the sign-in fails. **Only the scheme**: `RemoteIpAddress` (`X-Forwarded-For`, which guards the rate limits) and `Host` stay the app's own
 ForwardedHeaders policy, and that policy, before or after it, comes to the same scheme. `X-Forwarded-Prefix` is not read: Matcad serves every app at the root of its own
 address. `MatIdentitySignInOptions.TrustForwardedProto = false` turns it off.
+
+## The menus of a page in a shell: `data-app-shell` (2.5.0)
+
+A page that MatOS shows in a window may put its menus into MatOS's status bar (docs/PLATFORM.md "The menus of the window in front"): `<template data-app-menu>` with the
+JSON of the menus, and matui.js answers the shell's hello. A page answers only its own origin and the shells named in `data-app-shell`. **`MatAppMenuTagHelper` writes that
+attribute** on every `<template data-app-menu>` of the app: the origins of `MAT_FRAME_ANCESTORS` (`MatFrameAncestors.From`, the same list that may frame the app), so the menus
+reach MatOS without the app knowing its address. Nothing changes without origins, and a `data-app-shell` the page wrote itself stays. Like `<mat-connections />` it needs
+`@addTagHelper *, <the app's assembly>` in `_ViewImports.cshtml`.
 
 ## People, permissions and quotas (2.4.0)
 

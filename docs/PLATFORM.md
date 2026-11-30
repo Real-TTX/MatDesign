@@ -506,7 +506,8 @@ left. The labels go into the shell's bar as text (`textContent`), never as marku
   back. The page's own keys stay the page's (a key pressed inside the frame never reaches the shell).
 - In MatUi: `matui.js` does all of the page's side by itself when the page is in a frame (nothing to do but the template); outside a frame the template does nothing.
   A shell that does not know these messages is not disturbed: it never sends the hello, so the page never sends its menus.
-- In .NET apps MatPlatform could write `data-app-shell` from `MAT_FRAME_ANCESTORS` (not yet: until then an app writes the attribute itself, or it answers only a shell of its own origin).
+- In .NET apps **MatPlatform** (2.5.0, `MatAppMenuTagHelper`) writes `data-app-shell` from `MAT_FRAME_ANCESTORS` on every `<template data-app-menu>` (with `@addTagHelper *, <the app's assembly>`);
+  an app without it writes the attribute itself, or it answers only a shell of its own origin.
 
 ## The Connections area
 
@@ -718,7 +719,7 @@ or the `SAMEORIGIN` that ASP.NET Core's anti-forgery tokens add) cannot be shown
    `people.scim`.
 
 **Shared code.** For .NET apps the endpoints, the key check, the checks of the settings, the validation of the definition and the OIDC wiring come as one package,
-**MatPlatform** ([src/MatPlatform](../src/MatPlatform/README.md), version 2.4.0), so that an app only describes its pages and supplies its values:
+**MatPlatform** ([src/MatPlatform](../src/MatPlatform/README.md), version 2.5.0), so that an app only describes its pages and supplies its values:
 `builder.AddMatPlatform<AppPlatform>(AppPlatform.Describe)` (a description with `o.App(...)`, `o.Page(...)`, `o.Tile(...)`, `o.Field(...)`, `o.LinkAction(...)` / `o.PostAction(...)`,
 `o.Role(...)`), the values from the interfaces `IMatPlatformState`, `IMatPlatformConfiguration`, `IMatPlatformActions` and `IMatPlatformHealth`, `.AddMatIdentitySignIn<AppUsers>(...)` with
 `IMatIdentityUsers` for the local user (and `IMatIdentitySessions` for the back-channel logout), and `app.MapMatPlatform()`. Contract 2 (2.0.0) adds `o.Provides(...)` and
@@ -727,6 +728,7 @@ or the `SAMEORIGIN` that ASP.NET Core's anti-forgery tokens add) cannot be shown
 for its endpoints), the options `DataDirectory` (where the bindings are kept) and `ConnectionsAccess` (who may use the Connections area), and the tag helper `<mat-connections />`.
 2.4.0 adds the people: `o.Permission(...)` and `o.Quota(...)`, `MatIdentityPerson.Permissions` and `.Quotas` from the claims, `MatAccess` (the last values of every person:
 `Has`, `Limit`, `IsFixed`, `Describe`), `IMatPlatformQuotas` for `/api/quotas/{subject}`, `MatPeople` (the SCIM reader of `people.scim`) and `roles` on launchers and widgets.
+2.5.0 adds `MatAppMenuTagHelper`: `data-app-shell` from `MAT_FRAME_ANCESTORS` on the menus of a page ("The menus of the window in front").
 `MatPlatformValidator` checks a definition in the app's tests (keys of the sections, `showIf`, unique ids,
 kinds, icons of the sprite). Like MatUi it is **copied** (`CODE-03`): `node tools/matplatform-copy.js <web project of the app>` writes the files to `<app>/MatPlatform/` with a
 first line that names the version, and `matplatform.version`. The first app on it is MatSplit. The same types (`MatApiDefinition` and its records, `MatApiDefinition.Json`) read
