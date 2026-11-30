@@ -10076,7 +10076,7 @@ function seenAt(page, selector) {
     // ---- a desktop
     {
       const { ctx, page } = await open(desktopOptions, '/');
-      await check('every page has the field in its header bar after the breadcrumb: a combobox with a label, a magnifier and the hint of the key that focuses it', async () => {
+      await check('every page has the field in its header bar after the breadcrumb: a combobox with a label and a magnifier, and no key drawn in it (a plain search, SHELL-20)', async () => {
         const facts = await page.evaluate(() => {
           const input = document.querySelector('#site-search');
           const label = document.querySelector('label[for="site-search"]');
@@ -10084,15 +10084,15 @@ function seenAt(page, selector) {
           return {
             role: input.getAttribute('role'), expanded: input.getAttribute('aria-expanded'), auto: input.getAttribute('aria-autocomplete'), popup: input.getAttribute('aria-haspopup'), type: input.type, name: input.name,
             controls: !!document.getElementById(input.getAttribute('aria-controls')), label: label.textContent, labelHidden: getComputedStyle(label).position === 'absolute',
-            lens: !!document.querySelector('.mat-search__lens svg'), hint: document.querySelector('.mat-search__key').textContent, hintOn: getComputedStyle(document.querySelector('.mat-search__key')).display !== 'none',
+            lens: !!document.querySelector('.mat-search__lens svg'), badges: document.querySelectorAll('.mat-search__key, .mat-search kbd').length,
             shortcuts: input.getAttribute('aria-keyshortcuts'), crumbs: box(document.querySelector('.mat-crumbs')), field: box(document.querySelector('.mat-topbar__search')), bar: box(document.querySelector('.mat-topbar')),
             inForm: input.form && input.form.getAttribute('action'), role2: input.form && input.form.getAttribute('role'), ids: document.querySelectorAll('#site-search').length,
           };
         });
         expect([facts.role, facts.expanded, facts.auto, facts.popup, facts.type, facts.name], ['combobox', 'false', 'list', 'listbox', 'search', 'q'], 'the attributes of the field');
         expect([facts.controls, facts.label, facts.labelHidden, facts.lens, facts.inForm, facts.role2, facts.ids], [true, 'Search the site', true, true, '/Search', 'search', 1], 'the control around it');
-        expect([facts.hint, facts.hintOn], ['/', true], 'the hint of the key on a wide screen');
-        expectTrue(facts.shortcuts.includes('Control+K') && facts.shortcuts.includes('/'), 'aria-keyshortcuts: ' + facts.shortcuts);
+        expect(facts.badges, 0, 'no key badge in the field');
+        expect(facts.shortcuts, '/', 'aria-keyshortcuts names the / key only (no Control+K)');
         expectTrue(facts.field.l >= facts.crumbs.l && facts.field.t >= facts.bar.t && facts.field.b <= facts.bar.b, 'the field is inside the bar: ' + JSON.stringify(facts));
         expectTrue(facts.field.r - facts.field.l >= 200 && facts.field.r - facts.field.l <= 300, 'the width of the field comes from --mat-search-width (18rem): ' + (facts.field.r - facts.field.l));
         expectTrue(facts.field.r > facts.bar.r - 160, 'the field stands at the right end of the bar: ' + JSON.stringify(facts));
@@ -10212,35 +10212,42 @@ function seenAt(page, selector) {
     // ---- keys
     {
       const { ctx, page } = await open(desktopOptions, '/Shell');
-      await check('the / key and Ctrl+K focus the field, and neither takes the focus from another field', async () => {
+      await check('the / key focuses the field quietly, Ctrl+K does nothing, and / never takes the focus from another field', async () => {
         await page.evaluate(() => document.activeElement && document.activeElement.blur());
         await page.keyboard.press('/');
         expect((await state(page)).focused, true, '/ focuses it');
         expect((await state(page)).value, '', 'the key itself is not typed');
-        await page.evaluate(() => document.activeElement.blur());
-        await page.keyboard.press('Control+k');
-        expect((await state(page)).focused, true, 'Ctrl+K focuses it');
         await page.keyboard.press('Escape');
+        await page.evaluate(() => document.activeElement.blur());
+        const ctrlK = await page.evaluate(() => {
+          const e = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true });
+          document.body.dispatchEvent(e);
+          return { prevented: e.defaultPrevented, focused: document.activeElement && document.activeElement.id === 'site-search' };
+        });
+        expect(ctrlK, { prevented: false, focused: false }, 'Ctrl+K is not a key of the search (no command palette)');
+        const metaK = await page.evaluate(() => {
+          const e = new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true });
+          document.body.dispatchEvent(e);
+          return { prevented: e.defaultPrevented, focused: document.activeElement && document.activeElement.id === 'site-search' };
+        });
+        expect(metaK, { prevented: false, focused: false }, 'Cmd+K is not a key of the search either');
+        expect(await page.locator('.mat-search__key').count(), 0, 'no key badge after the keys either');
         await page.evaluate(() => { const i = document.createElement('input'); i.id = 'probe-other'; i.type = 'text'; document.querySelector('.mat-page').appendChild(i); i.focus(); });
         await page.keyboard.type('a/b');
         expect(await page.inputValue('#probe-other'), 'a/b', 'a / typed in another field stays there');
-        await page.keyboard.press('Control+k');
-        expect((await state(page)).focused, false, 'Ctrl+K does not take the focus from another field');
         await page.evaluate(() => document.getElementById('probe-other').remove());
       });
       await ctx.close();
     }
     {
-      // a list page has its own search on the / key: the search of the header bar leaves it that key and names Ctrl K
+      // a list page has its own search on the / key: the search of the header bar leaves it that key and names none
       const { ctx, page } = await open(desktopOptions, '/Rules');
-      await check('on a list page the / key stays the list\'s own, the hint of the header bar names Ctrl K, and Ctrl+K focuses the header search', async () => {
-        expectTrue(/^(Ctrl K|⌘K)$/.test(await page.locator('.mat-search__key').textContent()), 'the hint: ' + await page.locator('.mat-search__key').textContent());
+      await check('on a list page the / key stays the list\'s own, and the header search shows no key and claims none', async () => {
+        expect(await page.locator('.mat-search__key').count(), 0, 'no key badge');
+        expect(await page.evaluate(() => document.getElementById('site-search').getAttribute('aria-keyshortcuts')), null, 'the header search claims no key here');
         await page.evaluate(() => document.activeElement && document.activeElement.blur());
         await page.keyboard.press('/');
         expect(await page.evaluate(() => document.activeElement.id), 'rules-q', '/ goes to the search of the list');
-        await page.evaluate(() => document.activeElement.blur());
-        await page.keyboard.press('Control+k');
-        expect(await page.evaluate(() => document.activeElement.id), 'site-search', 'Ctrl+K goes to the search of the site');
       });
       await ctx.close();
     }

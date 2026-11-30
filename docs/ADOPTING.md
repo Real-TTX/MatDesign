@@ -350,7 +350,7 @@ and to the changelog, and a unit test fails for a script that sends one that is 
   The suggestions are asked from `data-search-url="/api/search"` (`GET ?q=text&limit=8`, the answer `{ "groups": [ { "name": "Components", "items": [ { "title": "Buttons", "text": "…", "href": "/Components/buttons", "icon": "play", "kind": "component", "id": "buttons" } ] } ] }`:
   the texts are put into the page as text, never as markup, and only http and https addresses are followed) or they are the page's own, `data-items='[…]'` or `MatUi.search.setItems(el, groups)`. `data-min`, `data-delay`
   (120 ms), `data-limit` (8), `data-results-url="/Search"` (the last row, All results for …) and `data-recent="key"` (the last five choices, kept in the browser per app and key) are optional;
-  `data-key="/,mod+k"` focuses the field with `/` and Ctrl or Cmd with K (a key that another element has as `data-shortcut` stays that element's). On a phone the focused field is a full-screen panel with an X.
+  `data-key="/"` focuses the field with `/`, quietly: plain keys only, no key is shown in the field and there is no Ctrl+K, it is a search and not a command palette (a key that another element has as `data-shortcut` stays that element's). On a phone the focused field is a full-screen panel with an X.
   Your server answers `/api/search` itself (the toolkit sends nothing else): the answer for the site is built by `SearchIndex` of this repository, which an app can read as an example. `mat:search-select` (cancelable) tells the page
   what was chosen; the texts are `data-sr-<name>` on `<html>` (section 3a); `--mat-search-radius`, `--mat-search-height` and `--mat-search-width` are the documented properties (section 4c):
 

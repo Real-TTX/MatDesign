@@ -71,7 +71,7 @@ internal static class SearchComponents
                 "Options: `data-min` (1), `data-delay` (120 ms), `data-limit` (8), `data-results-url` (the row All results goes to the address with `?q=text`) and `data-recent=\"key\"` (the last five choices, per app and key).",
                 "A late answer is dropped, a failed request shows a row (\"Search is not available\") and keeps typing possible, a slow one shows a loading row after 200 ms.",
                 "The matching part of a title is a `mark.mat-search__hit` made of DOM text nodes: a result called `<img onerror=...>` is shown as text. A suggestion is only followed when its address is http or https.",
-                "`data-key=\"/,mod+k\"` focuses the field with the `/` key and with Ctrl+K or Cmd+K, not while another field has the focus; a key that another element has as `data-shortcut` stays that element's, and the hint names the key that works here.",
+                "`data-key=\"/\"` focuses the field with the `/` key, quietly and not while another field has the focus; a key that another element has as `data-shortcut` stays that element's. It is a plain search: no key is shown in the field, and there is no Ctrl+K and no command palette.",
                 "On a phone the focused field is a full-screen panel with an X at the top right; in the header bar (`mat-topbar__search`) it is an icon button there. Targets are 44 px on a touch screen (MOBILE-04).",
                 "Events on the wrapper: `mat:search-select` (cancelable) and `mat:search-results`. API: `MatUi.search.init / setItems / open / close / clear / focus / value`; `MatUi.refresh(scope)` finds fields that were added later.",
                 "The texts are English and German (`SRCH_TEXT`); change one with `data-sr-<name>` on `<html>`. The shape follows `--mat-search-radius` and `--mat-search-height` (a floor: 44 px on a touch screen).",
@@ -99,7 +99,7 @@ internal static class SearchComponents
                         <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="Help" data-tip="Help">{I("help-circle")}</button>
                       </div>
                     </header>
-                    """, "The search is a field of its own width (`--mat-search-width`) between the breadcrumb and the icons, whatever the order of the markup; with `data-key=\"/,mod+k\"` it also shows the key that focuses it. Below 640 px it is one icon button that opens the full-screen panel. It is not one of the icons of SHELL-17.", Frame: "bar"),
+                    """, "The search is a field of its own width (`--mat-search-width`) between the breadcrumb and the icons, whatever the order of the markup; with `data-key=\"/\"` the `/` key focuses it, and no key is shown in the field. Below 640 px it is one icon button that opens the full-screen panel. It is not one of the icons of SHELL-17.", Frame: "bar"),
             ],
             [
                 "A search for the whole app is a field in the bar (`mat-topbar__search` around a `mat-search`, SHELL-20), not an icon that opens a page: it stays in reach on every page, left of the icons. It does not count against the four icons.",

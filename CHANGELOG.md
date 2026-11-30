@@ -20,6 +20,14 @@ A change that an app can see is written down under **Unreleased** in the pull re
 - The colour of a new app, MatCloud (the cloud of the Thix apps: clipboard, notes and settings on every device): `[data-app="matcloud"]` sets `--mat-app-accent: #0369a1` (white text on it, 5.9:1). Nothing to do for the other apps but copy the files.
 - The colour of a new app, MatAi (the AI gateway of the family): `[data-app="matai"]` sets `--mat-app-accent: #a21caf` (white text on it, 6.3:1, passes AA). MatAi sets it in its own `matai.css` until it copies this version and can drop that rule; nothing to do for the other apps but copy the files.
 
+### Changed
+
+- The search field (`FORM-23`, the header bar `SHELL-20`) is a plain search, not a command palette: `data-key` takes plain keys only (`data-key="/"` focuses the field quietly, `aria-keyshortcuts` still names it), and a key with a modifier in it (`mod+k`) is ignored, so there is no Ctrl+K or Cmd+K any more. A key that another element has as `data-shortcut` stays that element's, as before. An app with `data-key="/,mod+k"` keeps working with `/`; write `data-key="/"`.
+
+### Removed
+
+- The key badge in the search field: the script no longer draws `kbd.mat-search__key` (the `/` or Ctrl K at the right of an empty field), the CSS of `.mat-search__key` and the wider right padding for it are gone, and so is the text `hintKey` of `SRCH_TEXT` (`data-sr-hintkey` on `<html>` does nothing now). Nothing to do for an app but copy the files, unless it styled `.mat-search__key` itself.
+
 ### Fixed
 
 - With `prefers-reduced-motion: reduce` a long page with many controls was slow to start: the rule of `matui.base.css` set every transition to `.01ms`, which still starts a transition on each change, and the script that sets up sliders, ratings, schedules and carousels measured the page again with each of them (the components page of MatDesign on a phone was busy for 32 s, without reduced motion 5 s). Transitions are `0s` there now (6 s); animations stay at `.01ms`. Nothing to do for an app, unless its own script waits for `transitionend` while the user asks for reduced motion: that event no longer comes then (a transition of 0 s does not run).

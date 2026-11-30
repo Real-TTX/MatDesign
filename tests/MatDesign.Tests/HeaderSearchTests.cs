@@ -33,7 +33,7 @@ public sealed partial class HeaderSearchTests(WebApplicationFactory<Program> fac
 
         Assert.Single(Regex.Matches(html, "id=\"site-search\""));
         Assert.Matches(@"<form role=""search"" action=""/Search"" method=""get"">\s*<label class=""mat-sr-only"" for=""site-search"">", bar);
-        Assert.Matches(@"<div class=""mat-search"" data-autocomplete data-search-url=""/api/search"" data-results-url=""/Search"" data-recent=""site"" data-key=""/,mod\+k"">", bar);
+        Assert.Matches(@"<div class=""mat-search"" data-autocomplete data-search-url=""/api/search"" data-results-url=""/Search"" data-recent=""site"" data-key=""/"">", bar);
         Assert.Matches(@"<input class=""mat-search__input"" type=""search"" id=""site-search"" name=""q"" placeholder=""Search""", bar);
         Assert.DoesNotContain(" style=", bar);
     }

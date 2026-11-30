@@ -129,8 +129,8 @@
                                             data-search-url="/api/search" (GET ?q=text&limit=8, the answer { groups: [ { name, items: [ { title, text, href, icon, kind, id } ] } ] }) or
                                             data-items='[...]' (the same as local data), data-min (the least number of characters, 1), data-delay (ms before a question is sent, 120),
                                             data-limit (8), data-results-url="/Search" (the last row "All results for ..." goes to <url>?q=text), data-recent="key" (the last five choices are
-                                            remembered per app and key and shown while the field is empty and focused), data-key="/,mod+k" (keys that focus the field; mod is Ctrl or Cmd; a plain key
-                                            that another element has as data-shortcut stays that element's). In the header bar (.mat-topbar__search, SHELL-20) a phone gets an icon button; on a phone
+                                            remembered per app and key and shown while the field is empty and focused), data-key="/" (plain keys that focus the field, quietly: no key is drawn in it,
+                                            no Ctrl or Cmd; a key that another element has as data-shortcut stays that element's). In the header bar (.mat-topbar__search, SHELL-20) a phone gets an icon button; on a phone
                                             the focused field is a full-screen panel with an X. Events: mat:search-select (cancelable), mat:search-results. API: MatUi.search.init / setItems /
                                             open / close / clear / focus / value. The texts: data-sr-<name> on <html>
      data-wizard                            an assistant that leads through steps in one page (FORM-26): <form class="mat-form mat-wizard" data-wizard novalidate> of several .mat-wizard__step, the bar
@@ -7521,7 +7521,8 @@
   // text, href, icon, kind, id } ] } ] }) or from local data (data-items, MatUi.search.setItems): an answer that arrives late is dropped (a counter and an AbortController), a failed request shows
   // a row and typing goes on, a slow one shows a loading row after 200 ms. The part of a title that matches the text is wrapped in mark.mat-search__hit made of DOM text nodes, never markup, and a
   // link is only followed when it is an http or https address. data-recent="key" keeps the last five choices in localStorage (per app and key) and shows them while the field is focused and empty.
-  // data-key="/,mod+k" focuses the field: a plain key that another element of the page has as data-shortcut stays that element's, mod is Ctrl or Cmd. On a phone the focused field is a
+  // data-key="/" focuses the field quietly (plain keys only, no badge in the field, no Ctrl+K: it is a search, not a command palette); a key that another element of the page has as
+  // data-shortcut stays that element's. On a phone the focused field is a
   // full-screen panel with the field on top and an X at the top right; in the header bar (.mat-topbar__search) it is an icon button there. Events on the wrapper: mat:search-select (cancelable;
   // detail.item, group, query, source) and mat:search-results (detail.query, count, source). API: MatUi.search.init / setItems / open / close / clear / focus / value.
   var SRCH_TEXT = {
@@ -7529,13 +7530,13 @@
       label: 'Search', clear: 'Clear the search', close: 'Close the search', open: 'Search',
       suggestions: 'Suggestions', recentList: 'Recent searches', recent: 'Recent searches', clearRecent: 'Clear recent', recentCleared: 'Recent searches cleared',
       count: '{0} suggestions', countOne: '1 suggestion', none: 'No results for “{0}”', noneShort: 'No results', loading: 'Searching …',
-      error: 'Search is not available', errorHint: 'You can still press Enter to search.', all: 'All results for “{0}”', hintKey: 'Press {0} to search'
+      error: 'Search is not available', errorHint: 'You can still press Enter to search.', all: 'All results for “{0}”'
     },
     de: {
       label: 'Suchen', clear: 'Suche leeren', close: 'Suche schließen', open: 'Suchen',
       suggestions: 'Vorschläge', recentList: 'Letzte Suchen', recent: 'Letzte Suchen', clearRecent: 'Verlauf löschen', recentCleared: 'Letzte Suchen gelöscht',
       count: '{0} Vorschläge', countOne: '1 Vorschlag', none: 'Keine Treffer für „{0}“', noneShort: 'Keine Treffer', loading: 'Suche läuft …',
-      error: 'Die Suche ist nicht verfügbar', errorHint: 'Mit der Eingabetaste lässt sich trotzdem suchen.', all: 'Alle Treffer für „{0}“', hintKey: '{0} drücken, um zu suchen'
+      error: 'Die Suche ist nicht verfügbar', errorHint: 'Mit der Eingabetaste lässt sich trotzdem suchen.', all: 'Alle Treffer für „{0}“'
     }
   };
 
@@ -7934,23 +7935,17 @@
     if (s.input.select) { s.input.select(); }
   }
 
-  // ---- the keys that focus a field (data-key="/,mod+k") and the hint that says which one works here
+  // ---- the plain keys that focus a field (data-key="/"): nothing is drawn for them, and a key with a modifier is not one
   function srKeyList(s) {
-    return (s.wrap.getAttribute('data-key') || '').split(',').map(function (part) {
-      var p = part.trim().toLowerCase(), mod = /^(mod|ctrl|cmd)\+/.test(p);
-      return { mod: mod, key: mod ? p.replace(/^[a-z]+\+/, '') : p };
-    }).filter(function (k) { return k.key.length > 0; });
+    return (s.wrap.getAttribute('data-key') || '').split(',').map(function (part) { return part.trim().toLowerCase(); })
+      .filter(function (k) { return k.length > 0 && !/.\+./.test(k); });
   }
   function srKeyTaken(s, key) {
     return $$('[data-shortcut]').some(function (el) { return el.getAttribute('data-shortcut') === key && !s.wrap.contains(el); });
   }
   function srKeysSync(s) {
-    var mac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || '');
-    var keys = srKeyList(s).filter(function (k) { return k.mod || !srKeyTaken(s, k.key); });
-    s.hint.hidden = !keys.length;
-    s.hint.textContent = keys.length ? (keys[0].mod ? (mac ? '⌘' : 'Ctrl ') + keys[0].key.toUpperCase() : keys[0].key) : '';
-    var shortcuts = keys.map(function (k) { return k.mod ? 'Control+' + k.key.toUpperCase() + ' Meta+' + k.key.toUpperCase() : k.key; });
-    if (shortcuts.length) { s.input.setAttribute('aria-keyshortcuts', shortcuts.join(' ')); } else { s.input.removeAttribute('aria-keyshortcuts'); }
+    var keys = srKeyList(s).filter(function (k) { return !srKeyTaken(s, k); });
+    if (keys.length) { s.input.setAttribute('aria-keyshortcuts', keys.join(' ')); } else { s.input.removeAttribute('aria-keyshortcuts'); }
   }
   function srShortcut(e) {
     if (e.defaultPrevented || e.repeat || !e.key) { return; }
@@ -7959,8 +7954,8 @@
     var key = e.key.toLowerCase();
     var found = $$('.mat-search[data-key]').filter(function (w) {
       var s = w._matSearch;
-      return s && !s.input.disabled && w.getClientRects().length > 0 && srKeyList(s).some(function (k) {
-        return k.key === key && (k.mod ? (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey : !e.ctrlKey && !e.metaKey && !e.altKey && !srKeyTaken(s, k.key));
+      return s && !s.input.disabled && w.getClientRects().length > 0 && !e.ctrlKey && !e.metaKey && !e.altKey && srKeyList(s).some(function (k) {
+        return k === key && !srKeyTaken(s, k);
       });
     })[0];
     if (found) { e.preventDefault(); srFocus(found._matSearch); }
@@ -7995,9 +7990,6 @@
     s.clear.title = srText('clear');
     s.clear.innerHTML = icon('x');
     s.clear.hidden = true;
-    s.hint = srEl('kbd', 'mat-search__key');
-    s.hint.setAttribute('aria-hidden', 'true');
-    s.hint.hidden = true;
     s.close = srEl('button', 'mat-btn mat-btn--ghost mat-btn--icon mat-search__close');
     s.close.type = 'button';
     s.close.setAttribute('aria-label', srText('close'));
@@ -8008,7 +8000,6 @@
     s.field.appendChild(s.lens);
     s.field.appendChild(input);
     s.field.appendChild(s.clear);
-    s.field.appendChild(s.hint);
     s.bar.appendChild(s.close);
     // in the header bar a phone gets an icon button instead of the field
     if (s.hdr) {

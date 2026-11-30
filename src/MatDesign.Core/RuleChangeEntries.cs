@@ -234,5 +234,8 @@ public static partial class RuleChanges
         Chg("2026-11-19", "SETUP-05", "18e42e9b", "A desktop program installs, updates and configures itself without a window with the install options; a wrong option ends with exit code 2 and installs nothing."),
         Chg("2026-11-19", "SETUP-06", "21333fb4", "The update manifest carries the install options of the program as installer."),
         Add("2026-11-19", "SETUP-08", "a2d077ef", "A program names its install options and their defaults in installer.json; the setup, a launcher and an installer ask them; file types per user."),
+
+        // ---- the search in the header bar is a plain search (the owner): no key in the field, no Ctrl+K
+        Chg("2026-11-30", "SHELL-20", "359f9995", "A plain search: no key is shown in the field and there is no Ctrl+K or Cmd+K, it is not a command palette; the / key may focus it quietly."),
     ];
 }

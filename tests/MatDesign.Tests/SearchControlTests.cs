@@ -202,7 +202,8 @@ public partial class SearchControlTests
             Assert.Matches(@"none: '[^']*\{0\}[^']*'", language);
             Assert.Matches(@"all: '[^']*\{0\}[^']*'", language);
             Assert.Matches(@"count: '\{0\}[^']*'", language);
-            Assert.Matches(@"hintKey: '[^']*\{0\}[^']*'", language);
+            // the key badge is gone: no text for it either
+            Assert.DoesNotContain("hintKey", language);
         }
 
         Assert.Contains("Search is not available", match.Groups[1].Value);
@@ -382,21 +383,45 @@ public partial class SearchControlTests
     }
 
     [Fact]
-    public void The_keys_that_focus_the_field_leave_the_keys_of_the_page_alone_and_the_hint_names_the_one_that_works()
+    public void The_keys_that_focus_the_field_are_plain_keys_and_leave_the_keys_of_the_page_alone()
     {
         Assert.Contains("function srKeyTaken(s, key)", Section);
         Assert.Contains("el.getAttribute('data-shortcut') === key && !s.wrap.contains(el)", Section);
-        Assert.Contains("s.hint.textContent = keys.length", Section);
         Assert.Contains("aria-keyshortcuts", Section);
-        Assert.Contains("'Control+' + k.key.toUpperCase() + ' Meta+' + k.key.toUpperCase()", Section);
-        // not while typing in a field
+        // a key with a modifier in data-key is not a key of the field
+        Assert.Contains("!/.\\+./.test(k)", Section);
+        // not while typing in a field, and never with Ctrl, Cmd or Alt
         var shortcut = Section[Section.IndexOf("function srShortcut(", StringComparison.Ordinal)..];
         shortcut = shortcut[..shortcut.IndexOf("// ---- state of the control", StringComparison.Ordinal)];
         Assert.Contains("tag === 'input' || tag === 'textarea' || tag === 'select'", shortcut);
         Assert.Contains("isContentEditable", shortcut);
-        Assert.Contains("(e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey", shortcut);
+        Assert.Contains("!e.ctrlKey && !e.metaKey && !e.altKey", shortcut);
         // the field of the header bar and the examples never take the generic data-shortcut: they have their own attribute
         Assert.DoesNotContain("data-shortcut=\"/\"", Section);
+    }
+
+    [Fact]
+    public void The_field_is_a_plain_search_with_no_key_badge_and_no_ctrl_k()
+    {
+        // SHELL-20 (the owner): a plain search, not a command palette
+        foreach (var part in new[] { "mat-search__key", "s.hint", "hintKey", "'kbd'" })
+        {
+            Assert.DoesNotContain(part, Section);
+        }
+
+        foreach (var part in new[] { "mod+", "mod|ctrl|cmd", "'Control+'", "'Meta+'", "'⌘'", "'Ctrl '" })
+        {
+            Assert.DoesNotContain(part, Js);
+        }
+
+        Assert.DoesNotContain("mat-search__key", Css);
+        Assert.DoesNotContain("mat-search__key", ShellCss);
+        // the docs of the toolkit, the site's own header search and the rule say the same
+        Assert.DoesNotContain("mod+k", Js);
+        Assert.DoesNotContain("mod+k", File.ReadAllText(TestPaths.Web(Path.Combine("Pages", "Shared", "_Layout.cshtml"))));
+        var rule = RuleBook.All.Single(r => r.Id == "SHELL-20");
+        Assert.DoesNotContain("mod+k", rule.Do ?? string.Empty);
+        Assert.Contains("command palette", rule.Dont ?? string.Empty);
     }
 
     [Fact]
@@ -526,15 +551,13 @@ public partial class SearchControlTests
     }
 
     [Fact]
-    public void Hidden_parts_have_their_own_rule_the_key_hint_goes_on_a_small_screen_and_the_native_clear_button_is_not_drawn()
+    public void Hidden_parts_have_their_own_rule_and_the_native_clear_button_is_not_drawn()
     {
-        foreach (var selector in new[] { ".mat-search__panel[hidden]", ".mat-search__clear[hidden]", ".mat-search__key[hidden]", ".mat-search__note[hidden]" })
+        foreach (var selector in new[] { ".mat-search__panel[hidden]", ".mat-search__clear[hidden]", ".mat-search__note[hidden]" })
         {
             Assert.Contains(selector + " { display: none; }", Style);
         }
 
-        Assert.Contains("@media (max-width: 900px) { .mat-search__key { display: none; } }", Style);
-        Assert.Contains(".mat-search.is-filled .mat-search__key, .mat-search:focus-within .mat-search__key { display: none; }", Style);
         Assert.Contains("::-webkit-search-cancel-button", Style);
         Assert.Contains("@media (forced-colors: active)", Style);
         Assert.Contains("outline: 2px solid Highlight;", Style);
