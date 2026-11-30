@@ -133,6 +133,9 @@
                                             no Ctrl or Cmd; a key that another element has as data-shortcut stays that element's). In the header bar (.mat-topbar__search, SHELL-20) a phone gets an icon button; on a phone
                                             the focused field is a full-screen panel with an X. Events: mat:search-select (cancelable), mat:search-results. API: MatUi.search.init / setItems /
                                             open / close / clear / focus / value. The texts: data-sr-<name> on <html>
+     data-app-menu                      on a <template> with JSON inside: the menus a shell (MatOS) shows in its bar while the page is in its window in front (docs/PLATFORM.md "The menus of the
+                                            window in front"). data-app-shell="origins" names the shells it answers besides its own origin. A command item clicks [data-app-command="command"],
+                                            data-app-command-when="changed" keeps it disabled until its form changed. Event: mat:app-command. API: MatUi.appMenu.set / item / update
      data-wizard                            an assistant that leads through steps in one page (FORM-26): <form class="mat-form mat-wizard" data-wizard novalidate> of several .mat-wizard__step, the bar
                                             .mat-steps, [data-wizard-status] ("Step 3 of 5: Contact") and the buttons [data-wizard-next], [data-wizard-back], [data-wizard-skip] and [data-wizard-submit]. The script shows
                                             one step, checks it before Continue (FORM-05), marks the bar, moves the focus to the title of the step and says the step in a live region. data-optional on a step offers
@@ -166,6 +169,7 @@
      mat:search-results   .mat-search      { query, count, source }: suggestions were drawn (source: local, server or error)
      mat:search-select    .mat-search      { item, group, query, source }: an option was chosen (source: result, recent or all); cancelable: preventDefault means the app takes over, nothing is followed
      mat:wizard-step      .mat-wizard      { wizard, from, to, direction }: another step is about to be shown (steps count from 1, direction: forward or back); cancelable: preventDefault keeps the wizard on its step
+     mat:app-command      the template { command }: the shell (MatOS) passed on a chosen item of the menus of data-app-menu; sent on <body> when the menus came from MatUi.appMenu.set
    ========================================================================== */
 (function () {
   'use strict';
@@ -8337,6 +8341,96 @@
   }, true);
   var wizard = { init: initWizards, go: wzGo, next: wzNext, back: wzBack, current: function (ref) { var w = wzOf(ref); return w ? w.index + 1 : 0; } };
 
+  // ------------------------------------------------------------------------------- the menus of a page in a shell's bar
+  // docs/PLATFORM.md "The menus of the window in front": a page that a shell (MatOS) shows in a frame declares its menus in <template data-app-menu> (JSON). When the frame
+  // has loaded, the shell says hello (mat-shell-hello); the page answers with its menus (mat-app-menu), only to a shell it trusts (its own origin or one of data-app-shell),
+  // and takes a chosen command (mat-app-command) only from window.parent and that origin: the event mat:app-command, and a click on [data-app-command="<command>"].
+  // data-app-command-when="changed" keeps such an item disabled until its form has changed. Outside a frame nothing happens. API: MatUi.appMenu.set / item / update.
+  var AM_COMMAND = /^[A-Za-z0-9._:-]{1,64}$/;
+  var am = { origin: null, menus: null, sent: false, changed: [] };
+  function amTemplate() { return $('template[data-app-menu]'); }
+  function amTrusts(origin) {
+    if (origin === location.origin) { return true; }
+    var t = amTemplate();
+    return !!t && (t.getAttribute('data-app-shell') || '').split(/\s+/).indexOf(origin) >= 0;
+  }
+  function amRead() {
+    var t = amTemplate();
+    if (!t) { return null; }
+    try {
+      var data = JSON.parse((t.content || t).textContent || '');
+      return data && Array.isArray(data.menus) ? data.menus : [];
+    } catch (e) { return []; }
+  }
+  function amTarget(command) { return AM_COMMAND.test(command) ? $('[data-app-command="' + command + '"]') : null; }
+  function amWaits(el) {
+    if (el.disabled || el.getAttribute('aria-disabled') === 'true') { return true; }
+    return el.getAttribute('data-app-command-when') === 'changed' && am.changed.indexOf(el.form || el.closest('form')) < 0;
+  }
+  // a copy of the menus with the state of their elements: an item of a command whose element waits (disabled, or its form unchanged) is disabled, unless the page said otherwise
+  function amState(items) {
+    return items.map(function (it) {
+      if (!it || typeof it !== 'object') { return it; }
+      var copy = {};
+      Object.keys(it).forEach(function (k) { copy[k] = it[k]; });
+      if (Array.isArray(it.items)) { copy.items = amState(it.items); }
+      var el = typeof it.command === 'string' && it.disabled === undefined ? amTarget(it.command) : null;
+      if (el) { copy.disabled = amWaits(el); }
+      return copy;
+    });
+  }
+  function amMenus() { return am.menus || amRead(); }
+  function amSend() {
+    var menus = amMenus();
+    if (!am.origin || (!menus && !am.sent)) { return; }
+    am.sent = true;
+    window.parent.postMessage({ type: 'mat-app-menu', version: 1, menus: amState(menus || []) }, am.origin);
+  }
+  function amHas(items, command) {
+    return items.some(function (it) { return it && !it.hidden && !it.disabled && (it.command === command || (Array.isArray(it.items) && amHas(it.items, command))); });
+  }
+  function amRun(command) {
+    var menus = amMenus();
+    if (!menus || !AM_COMMAND.test(command) || !amHas(amState(menus), command)) { return; }
+    (amTemplate() || doc.body).dispatchEvent(new CustomEvent('mat:app-command', { bubbles: true, detail: { command: command } }));
+    var el = amTarget(command);
+    if (el && !amWaits(el)) { el.click(); }
+  }
+  if (window.parent !== window) {
+    window.addEventListener('message', function (e) {
+      if (e.source !== window.parent || !e.data || typeof e.data !== 'object') { return; }
+      if (e.data.type === 'mat-shell-hello' && amTrusts(e.origin)) { am.origin = e.origin; amSend(); return; }
+      if (e.data.type === 'mat-app-command' && am.origin && e.origin === am.origin && typeof e.data.command === 'string') { amRun(e.data.command); }
+    });
+    // a form with an element that waits for a change: the first change offers its item
+    var amChange = function (e) {
+      var form = e.target && e.target.form;
+      if (!form || am.changed.indexOf(form) >= 0 || !$('[data-app-command-when="changed"]', form)) { return; }
+      am.changed.push(form);
+      amSend();
+    };
+    doc.addEventListener('input', amChange, true);
+    doc.addEventListener('change', amChange, true);
+  }
+  function amFind(items, command, fn) {
+    items.forEach(function (it) {
+      if (!it || typeof it !== 'object') { return; }
+      if (it.command === command) { fn(it); }
+      if (Array.isArray(it.items)) { amFind(it.items, command, fn); }
+    });
+  }
+  var appMenu = {
+    set: function (menus) { am.menus = Array.isArray(menus) ? menus : null; amSend(); },
+    item: function (command, props) {
+      if (!am.menus) { am.menus = amRead() || []; }
+      amFind(am.menus, command, function (it) {
+        ['disabled', 'checked', 'hidden', 'label'].forEach(function (k) { if (props && Object.prototype.hasOwnProperty.call(props, k)) { it[k] = props[k]; } });
+      });
+      amSend();
+    },
+    update: function () { am.menus = null; amSend(); }
+  };
+
   // ------------------------------------------------------------------------------------------------------- init
   // a meter is filled by data: <div class="mat-meter__fill" data-value="63"> (no inline style in the markup)
   function fillMeters(scope) {
@@ -8427,6 +8521,7 @@
     upload: { init: initUploads, files: upFiles, add: upAddFiles, remove: upRemoveFile, clear: upClearFiles, setProgress: upSetProgress, setError: upSetError },
     search: search,
     wizard: wizard,
+    appMenu: appMenu,
     refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); initWizards(scope); restoreGroups(scope); }
   };
 })();

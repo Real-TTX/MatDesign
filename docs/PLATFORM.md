@@ -438,6 +438,76 @@ What an app adds to a shell (the home screen of Mattiverse): the shell draws it 
 - The browser never sees an app's key: the shell's server asks for the values (`/api/state`, `/api/widgets/{id}`) and keeps them a few seconds.
 - Not in this version: a widget made of the app's own HTML, and a search across the apps.
 
+### The menus of the window in front (`mat-app-menu`, proposal of 2026-11-30)
+
+A shell that shows an app's page in a window (MatOS: an iframe on its home screen) puts **the menus of that page into its own bar**, the way the menu bar of a Mac shows the
+menus of the app in front: the app's name, then *File*, *View*, *Help* and so on. The menus change when another window comes to the front and are gone when the desktop is in front.
+Unlike the members above they are not in `/api`: they belong to the **page** that is open, so the page declares them in its HTML and the shell learns them in the browser.
+
+**The declaration** is a `<template data-app-menu>` anywhere in the page with JSON inside (a template is never run, so it is neither an inline script (`CODE-02`) nor shown):
+
+```html
+<template data-app-menu data-app-shell="https://matos.example.com http://nas.local:8030">
+{ "menus": [
+  { "label": "File", "items": [
+    { "label": "New volume", "href": "/Volumes/Edit" },
+    { "label": "Save", "command": "save", "shortcut": "Ctrl+S" },
+    { "separator": true },
+    { "label": "Sort by", "items": [
+      { "label": "Name", "command": "sort-name", "checked": true },
+      { "label": "Size", "command": "sort-size", "checked": false } ] } ] },
+  { "label": "View", "items": [ { "label": "General", "href": "/Settings", "checked": true }, { "label": "Address", "href": "/Settings/Address", "checked": false } ] }
+] }
+</template>
+```
+
+| Field | Meaning |
+|---|---|
+| `menus[]` | the menus, in this order: `label` and `items` |
+| `label` | plain text, never HTML; trimmed, at most 40 characters for a menu and 60 for an item |
+| `href` | a link: a **path of the app** (starts with one `/`; no `//`, no backslash, no control character), opened in the same window |
+| `command` | a command the page handles itself: `A-Z a-z 0-9 . _ : -`, at most 64 characters (see "Commands") |
+| `items` | a submenu (one level: an item of a submenu has no `items`) |
+| `separator` | `true`: a line between groups (no other field) |
+| `disabled` | `true`: shown, not chosen |
+| `checked` | `true` or `false`: a check item (`menuitemcheckbox`); left out: a plain item |
+| `hidden` | `true`: not shown (a page keeps the item and shows it later) |
+| `shortcut` | text shown at the right of the item (`Ctrl+S`), at most 20 characters; only shown, the page handles its keys itself |
+
+An item is one of `href`, `command`, `items` or `separator`: a `separator` is a line whatever else it has, else the first of `href`, `command` and `items` counts.
+**The first menu is the app's own** (About, its settings, like the menu of the app on a Mac): a shell shows it in bold where it named the window before.
+
+**Limits.** The shell checks everything again and cuts rather than refuses: at most **8 menus**, **40 entries** in a menu, **20** in a submenu, one level of submenus, texts
+cut to their length; an item without a label or with a wrong `href`/`command` is left out, so are separators at the start, at the end or twice in a row, and a menu that has nothing
+left. The labels go into the shell's bar as text (`textContent`), never as markup.
+
+**The messages** (`window.postMessage`, never with the target `*`):
+
+| Message | From → to | Body |
+|---|---|---|
+| `mat-shell-hello` | shell → the frame, each time the frame has loaded a page | `{"type": "mat-shell-hello", "version": 1}`, sent to the origin the shell expects in that frame |
+| `mat-app-menu` | the page → the shell (`window.parent`) | `{"type": "mat-app-menu", "version": 1, "menus": [...]}`: the answer to the hello and every later change; `"menus": []` takes them away |
+| `mat-app-command` | shell → the frame | `{"type": "mat-app-command", "version": 1, "command": "save"}`: a person chose an item with a `command` |
+
+- **The shell takes a menu only from the frame of that window** (`event.source` is the frame's window) **and from the origin it opened there**: its own for its own pages, for an
+  installed app the origin of the address the proxy serves for it (Matcad's route, or this machine with the app's port). A page that went elsewhere (a sign-in at MatIdentity)
+  has no menus in the bar. Every `href` is resolved against that origin and kept only when it stays there.
+- **The page answers only a shell it trusts**: the origins in `data-app-shell` (separated by spaces; the same list as `MAT_FRAME_ANCESTORS`, see "Shown inside another app"),
+  and its own origin, also without the attribute. It sends to that origin only and takes `mat-app-command` only from `window.parent` and that origin. A page that may be framed
+  by anyone still offers no more through a command than a click on the page itself would do.
+- The shell clears the menus of a window when its frame loads a page and asks again with the hello, so a page without a declaration has none.
+- **Commands:** the page gets the event **`mat:app-command`** on `document` (`detail.command`). Without a script of its own, an element with **`data-app-command="<command>"`**
+  (a button, a link) is clicked. `data-app-command-when="changed"` on that element: the item stays disabled until the form around it has changed (an `input` or `change`
+  event), the *Save* that is only offered when there is something to save.
+- **At runtime** a page changes its menus with `MatUi.appMenu.set(menus)` (all of them) or `MatUi.appMenu.item(command, {disabled, checked, hidden, label})` (every item
+  with that command); `MatUi.appMenu.update()` reads the template again (after the page changed it). Each sends the whole menus again; the shell redraws an open menu in place.
+- **On a phone** a shell has no menu bar: MatOS shows a menu button in the bar of the window that opens the same menus as one list.
+- **Keyboard:** the shell's menus open with a click, `Enter`, `Space` or the down arrow; the arrows move (left and right between the menus), `Escape` closes and gives the focus
+  back. The page's own keys stay the page's (a key pressed inside the frame never reaches the shell).
+- In MatUi: `matui.js` does all of the page's side by itself when the page is in a frame (nothing to do but the template); outside a frame the template does nothing.
+  A shell that does not know these messages is not disturbed: it never sends the hello, so the page never sends its menus.
+- In .NET apps MatPlatform could write `data-app-shell` from `MAT_FRAME_ANCESTORS` (not yet: until then an app writes the attribute itself, or it answers only a shell of its own origin).
+
 ## The Connections area
 
 Every app has the same admin page: what it **uses** (each capability it consumes: what for, connected to what, set by the variables / entered here / not connected, and, when no

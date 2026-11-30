@@ -10971,6 +10971,62 @@ function seenAt(page, selector) {
     await ctx.close();
   }
 
+  // ---------------------------------------------------------------------------------------------------- the menus of a page in a shell's bar
+  // docs/PLATFORM.md "The menus of the window in front": a shell of the same origin frames a page with <template data-app-menu>; the page answers its hello with the menus,
+  // with the state of its elements, and a chosen command becomes mat:app-command and a click. Both pages are served by the browser (page.route), the script is the site's own.
+  console.log('\nThe menus of a page in a shell');
+  {
+    const ctx = await browser.newContext(desktopOptions);
+    const page = await ctx.newPage();
+    page.on('pageerror', e => consoleErrors.push('app-menu: ' + e.message));
+    const frameHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Frame</title></head><body>'
+      + '<template data-app-menu>{ "menus": [ { "label": "File", "items": [ { "label": "Save", "command": "save" }, { "label": "New", "href": "/new" } ] },'
+      + ' { "label": "View", "items": [ { "label": "Grid", "command": "grid", "checked": true } ] } ] }</template>'
+      + '<form><input name="a" id="a"><button type="button" id="save" data-app-command="save" data-app-command-when="changed">Save</button></form>'
+      + '<button type="button" id="grid" data-app-command="grid">Grid</button><output id="out"></output>'
+      + '<script src="/ui/matui.js"></script><script src="/e2e-app-menu-frame.js"></script></body></html>';
+    // the page's own listener (not inline: a script of its own) counts what it hears
+    const frameJs = "window.heard = []; document.addEventListener('mat:app-command', function (e) { window.heard.push(e.detail.command); });"
+      + "document.getElementById('save').addEventListener('click', function () { window.heard.push('clicked save'); });";
+    const shellHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Shell</title></head><body><iframe id="f" src="/e2e-app-menu-frame"></iframe>'
+      + '<script src="/e2e-app-menu-shell.js"></script></body></html>';
+    const shellJs = "window.menus = []; var f = document.getElementById('f');"
+      + "window.addEventListener('message', function (e) { if (e.source === f.contentWindow && e.data && e.data.type === 'mat-app-menu') { window.menus.push(e.data.menus); } });"
+      + "f.addEventListener('load', function () { f.contentWindow.postMessage({ type: 'mat-shell-hello', version: 1 }, location.origin); });";
+    await page.route('**/e2e-app-menu-frame', route => route.fulfill({ status: 200, contentType: 'text/html', body: frameHtml }));
+    await page.route('**/e2e-app-menu-frame.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: frameJs }));
+    await page.route('**/e2e-app-menu-shell', route => route.fulfill({ status: 200, contentType: 'text/html', body: shellHtml }));
+    await page.route('**/e2e-app-menu-shell.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: shellJs }));
+    await page.goto(BASE + '/e2e-app-menu-shell', { waitUntil: 'load' });
+    await check('a page in a frame answers the hello of its shell with its menus, the Save of an unchanged form disabled', async () => {
+      await page.waitForFunction(() => window.menus.length > 0, null, { timeout: 5000 });
+      const menus = await page.evaluate(() => window.menus[window.menus.length - 1]);
+      expect(menus.map(m => m.label), ['File', 'View'], 'the menus');
+      expect(menus[0].items[0].disabled, true, 'Save before a change');
+      expect(menus[1].items[0].disabled, false, 'Grid, its button is enabled');
+    });
+    const frame = page.frame({ url: /e2e-app-menu-frame$/ });
+    await check('a command of a disabled item is not run, a change of the form offers Save, and a chosen command is an event and a click', async () => {
+      await page.evaluate(() => document.getElementById('f').contentWindow.postMessage({ type: 'mat-app-command', version: 1, command: 'save' }, location.origin));
+      await page.waitForTimeout(200);
+      expect(await frame.evaluate(() => window.heard), [], 'what the page heard while Save was disabled');
+      const before = await page.evaluate(() => window.menus.length);
+      await frame.fill('#a', 'x');
+      await page.waitForFunction(n => window.menus.length > n, before, { timeout: 5000 });
+      expect(await page.evaluate(() => window.menus[window.menus.length - 1][0].items[0].disabled), false, 'Save after a change');
+      await page.evaluate(() => document.getElementById('f').contentWindow.postMessage({ type: 'mat-app-command', version: 1, command: 'save' }, location.origin));
+      await frame.waitForFunction(() => window.heard.length >= 2, null, { timeout: 5000 });
+      expect(await frame.evaluate(() => window.heard), ['save', 'clicked save'], 'what the page heard');
+    });
+    await check('MatUi.appMenu.item changes an item and sends the menus again', async () => {
+      const before = await page.evaluate(() => window.menus.length);
+      await frame.evaluate(() => window.MatUi.appMenu.item('grid', { checked: false }));
+      await page.waitForFunction(n => window.menus.length > n, before, { timeout: 5000 });
+      expect(await page.evaluate(() => window.menus[window.menus.length - 1][1].items[0].checked), false, 'Grid after the change');
+    });
+    await ctx.close();
+  }
+
   // ---------------------------------------------------------------------------------------------------- the end
   console.log('');
   await check('no script error and no error in the console on any page above', async () => {
