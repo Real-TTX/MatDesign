@@ -23,6 +23,7 @@ A change that an app can see is written down under **Unreleased** in the pull re
 
 ### Changed
 
+- Matcad is rust now: `[data-app="matcad"]` sets `--mat-app-accent: #9a3412` (white text on it, 7.3:1, passes AA in light and dark) instead of the blue `#2f6feb`, which was 0.31 from MatCMS and Matstat (`#2563eb`, below the 0.45 of `IDENT-04`) and one more blue next to Matddns; its new logo is a tile in that accent (`IDENT-03`). Nothing to do for the other apps but copy the files.
 - The search field (`FORM-23`, the header bar `SHELL-20`) is a plain search, not a command palette: `data-key` takes plain keys only (`data-key="/"` focuses the field quietly, `aria-keyshortcuts` still names it), and a key with a modifier in it (`mod+k`) is ignored, so there is no Ctrl+K or Cmd+K any more. A key that another element has as `data-shortcut` stays that element's, as before. An app with `data-key="/,mod+k"` keeps working with `/`; write `data-key="/"`.
 
 ### Removed

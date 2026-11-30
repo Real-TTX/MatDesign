@@ -80,8 +80,8 @@ public static class AppRegistry
 
         new("matdock", "MatDock", "Advanced Docker management", Infrastructure, "#1d78be", "whale", "MatDock",
             FoundAccent: "#2496ed", LogoColor: "#2496ed", Port: 4455, CssPrefix: "mat-", TokenScheme: "--accent, --bg, --surface"),
-        new("matcad", "Matcad", "Reverse proxy with automatic HTTPS", Infrastructure, "#2f6feb", "route", "Matcad",
-            FoundAccent: "#2f6feb", LogoColor: "#2f6feb", Port: 4433, CssPrefix: "(none)", TokenScheme: "--primary, --bg, --surface"),
+        new("matcad", "Matcad", "Reverse proxy with automatic HTTPS", Infrastructure, "#9a3412", "route", "Matcad",
+            FoundAccent: "#2f6feb", LogoColor: "#9a3412", Port: 4433, CssPrefix: "(none)", TokenScheme: "--primary, --bg, --surface"),
         new("matddns", "Matddns", "DynDNS client with failover", Infrastructure, "#204db6", "globe", "Matddns",
             FoundAccent: "#4f8cff", LogoColor: "#4f8cff", Port: 4060, CssPrefix: "dt-", TokenScheme: "--accent, --panel"),
         new("matsmtp", "MatSMTP", "SMTP relay", Infrastructure, "#f5b800", "mail", "MatSMTP",
