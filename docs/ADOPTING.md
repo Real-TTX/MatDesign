@@ -184,6 +184,7 @@ and to the changelog, and a unit test fails for a script that sends one that is 
 | `mat:search-results` | the `.mat-search` | Suggestions were drawn, or the question failed | `query`, `count`, `source`: `local`, `server` or `error` | yes | no |
 | `mat:search-select` | the `.mat-search` | An option was chosen (a click, Enter): `preventDefault()` means the app takes over and nothing is followed | `item`: its title, text, link, icon, kind and id (`null` for All results and for a recent query), `group`, `query`, `source`: `result`, `recent` or `all` | yes | yes |
 | `mat:wizard-step` | the `.mat-wizard` | Another step is about to be shown: Continue, Back, Skip, `MatUi.wizard.go`, or the send of the form from the last step that shows an earlier step with a wrong field. `preventDefault()` keeps the wizard on its step | `wizard`: the element, `from` and `to`: the steps (they count from 1), `direction`: `forward` or `back` | yes | yes |
+| `mat:app-command` | the `template[data-app-menu]`, else `<body>` | A person chose an item with a `command` in the menus a shell (MatOS) shows for the page in its bar (docs/PLATFORM.md "The menus of the window in front"); after it an element with `data-app-command` of that command is clicked | `command`: the command of the item | yes | no |
 
 ## 4. Lists and forms (`LIST-*`, `FORM-*`)
 
