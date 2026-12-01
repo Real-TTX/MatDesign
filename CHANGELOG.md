@@ -20,6 +20,8 @@ A change that an app can see is written down under **Unreleased** in the pull re
 - Two icons in the sprite for a picture in a viewer: `zoom-in` (to the original size) and `zoom-out` (back to fit), Lucide shapes like the others. A desktop program drew a magnifier for it until now (`DESK-09`). Nothing to do for an app but copy the files.
 - The colour of a new app, MatCloud (the cloud of the Thix apps: clipboard, notes and settings on every device): `[data-app="matcloud"]` sets `--mat-app-accent: #0369a1` (white text on it, 5.9:1). Nothing to do for the other apps but copy the files.
 - The colour of a new app, MatAi (the AI gateway of the family): `[data-app="matai"]` sets `--mat-app-accent: #a21caf` (white text on it, 6.3:1, passes AA). MatAi sets it in its own `matai.css` until it copies this version and can drop that rule; nothing to do for the other apps but copy the files.
+- The colour of a new app, MatVote (polls, surveys and random draws through an anonymous link): `[data-app="matvote"]` sets `--mat-app-accent: #c2189b` (white text on it, 5.4:1, passes AA in light and dark). MatVote sets it in its own `app.css` until it copies this version and can drop that rule; nothing to do for the other apps but copy the files.
+- A new icon in the sprite, `vote` (a ballot box with a card in its slot and a check on the card): the glyph of the logo of MatVote (`IDENT-03`, one glyph per app logo, like `list-checks` for MatDo). `<svg class="mat-icon"><use href="#mat-i-vote"></use></svg>`. Nothing to do for an app but copy the files.
 
 ### Changed
 
