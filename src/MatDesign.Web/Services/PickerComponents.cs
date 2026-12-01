@@ -529,6 +529,7 @@ internal static class PickerComponents
                 "`data-min` and `data-max` take a date, `today`, `tomorrow` or a distance (`+2d`); nothing before today is ever offered. `data-min-notice` (`2h`, `30m`, `1d`) hides what starts sooner than now plus the notice.",
                 "`data-group` groups the times into morning, afternoon and evening; `data-duration` shows the length of an appointment; `data-clearable` adds Clear.",
                 "Next free appointment looks from the first day that may be booked, asks for the following months when they are not known (for a year, or up to `data-max`) and chooses the first free time.",
+                "Without a value the panel opens on the month of the first free appointment, found like Next free appointment but not chosen: on the last day of a month that is the next month. Months that are asked for are asked one by one; the first button pressed ends that. A value keeps its month.",
                 "Keyboard: the arrow keys walk the days of the month, Enter chooses a day and moves the focus to its times, the arrow keys walk the times like a grid, Escape closes the panel.",
                 "On a wide screen the month and the times sit side by side; on a phone the panel is a full-screen sheet with an X (DIALOG-03), the month above the times.",
             ]),

@@ -25,6 +25,7 @@ A change that an app can see is written down under **Unreleased** in the pull re
 
 - Matcad is rust now: `[data-app="matcad"]` sets `--mat-app-accent: #9a3412` (white text on it, 7.3:1, passes AA in light and dark) instead of the blue `#2f6feb`, which was 0.31 from MatCMS and Matstat (`#2563eb`, below the 0.45 of `IDENT-04`) and one more blue next to Matddns; its new logo is a tile in that accent (`IDENT-03`). Nothing to do for the other apps but copy the files.
 - The search field (`FORM-23`, the header bar `SHELL-20`) is a plain search, not a command palette: `data-key` takes plain keys only (`data-key="/"` focuses the field quietly, `aria-keyshortcuts` still names it), and a key with a modifier in it (`mod+k`) is ignored, so there is no Ctrl+K or Cmd+K any more. A key that another element has as `data-shortcut` stays that element's, as before. An app with `data-key="/,mod+k"` keeps working with `/`; write `data-key="/"`.
+- The appointment picker (`data-picker="slot"`, `FORM-18`) opens, without a value, on the month of the first free appointment instead of always on the month of today: on the last day of a month, or when nothing is free before a later month, a person no longer sees a month in which every day is struck through. It looks as far as Next free appointment (to `data-max`, or twelve months). Availability that is loaded per month (`mat:slots-needed`) is asked for one month after the other until a month has a free day, as Next free appointment does, with "Loading the free appointments …" under the month; a month that cannot be loaded stops it there, shown with Try again, and the first button the person presses in the panel ends it. With a value the panel opens on the month of the value, as before. Nothing to do for an app but copy the files; a page that answers `mat:slots-needed` may now be asked for a later month as soon as the panel opens, when the month of today has nothing free.
 
 ### Removed
 
@@ -33,6 +34,7 @@ A change that an app can see is written down under **Unreleased** in the pull re
 ### Fixed
 
 - With `prefers-reduced-motion: reduce` a long page with many controls was slow to start: the rule of `matui.base.css` set every transition to `.01ms`, which still starts a transition on each change, and the script that sets up sliders, ratings, schedules and carousels measured the page again with each of them (the components page of MatDesign on a phone was busy for 32 s, without reduced motion 5 s). Transitions are `0s` there now (6 s); animations stay at `.01ms`. Nothing to do for an app, unless its own script waits for `transitionend` while the user asks for reduced motion: that event no longer comes then (a transition of 0 s does not run).
+- Next free appointment of the appointment picker (`FORM-18`) stops at a later month that could not be loaded (`MatUi.picker.slotsFailed`) and shows it, with its message and Try again; it stopped on the month that was shown before, without a word. Nothing to do for an app but copy the files.
 
 ## [0.12.0] - 2026-11-01
 ### Added

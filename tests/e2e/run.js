@@ -68,8 +68,10 @@ function seenAt(page, selector) {
   const desktopOptions = { viewport: { width: 1360, height: 900 } };
   const consoleErrors = [];
 
-  async function open(options, url) {
+  // now: a Date the clock of the page is pinned to (Playwright's clock.setFixedTime: Date stands still, timers run), for the checks of days
+  async function open(options, url, now) {
     const ctx = await browser.newContext(options);
+    if (now) { await ctx.clock.setFixedTime(now); }
     const page = await ctx.newPage();
     page.on('pageerror', e => consoleErrors.push(url + ': ' + e.message));
     page.on('console', m => { if (m.type() === 'error') { consoleErrors.push(url + ': ' + m.text()); } });
@@ -3839,12 +3841,17 @@ function seenAt(page, selector) {
   }
 
   // ---------------------------------------------------------------------------------------------------- calendar (FORM-18)
-  // The checks do not depend on the day they run: what is about today is computed from the clock of the machine, the rest happens in March 2030.
+  // The checks do not depend on the day they run: what is about today is computed from one moment, the rest happens in March 2030. That moment is now, or E2E_NOW
+  // (a local time such as 2026-11-30T23:28:00, or with Z in UTC), and the pages of the calendar and of the appointment picker get it as a fixed clock, so the browser and
+  // the checks see the same day, also in a run that crosses midnight. To see them hold at the end of a month, a week or a year: E2E_NOW=2026-12-31T23:30:00 node run.js.
   console.log('\nCalendar');
+  const calNow = process.env.E2E_NOW ? new Date(process.env.E2E_NOW) : new Date();
+  if (Number.isNaN(calNow.getTime())) { throw new Error('E2E_NOW is not a time: ' + process.env.E2E_NOW); }
+  if (process.env.E2E_NOW) { console.log('  (the pages of days are at ' + calNow.toString() + ')'); }
   const calPad = n => String(n).padStart(2, '0');
   const calIso = d => `${d.getFullYear()}-${calPad(d.getMonth() + 1)}-${calPad(d.getDate())}`;
   const calDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-  const calPlus = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+  const calPlus = n => { const d = new Date(calNow); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
   // puts markup into the page (below the examples) and wires it, like an app that adds a calendar later
   const calPut = (page, html) => page.evaluate(h => {
     let box = document.getElementById('e2e-box');
@@ -3873,7 +3880,7 @@ function seenAt(page, selector) {
   const calTitle = (page, root) => page.$eval(`${root} .mat-cal__title`, el => el.textContent.trim());
   const calActive = page => page.evaluate(() => document.activeElement.getAttribute('data-date') || document.activeElement.getAttribute('data-cal-month') || document.activeElement.getAttribute('data-cal-year') || document.activeElement.className);
   {
-    const { ctx, page } = await open(desktopOptions, '/Components/calendar');
+    const { ctx, page } = await open(desktopOptions, '/Components/calendar', calNow);
     const calRoot = '#e2e-box .mat-calendar';
 
     await check('a calendar names itself after its label, shows one month from Monday with today marked, and posts nothing before a choice', async () => {
@@ -4169,7 +4176,7 @@ function seenAt(page, selector) {
     await ctx.close();
   }
   {
-    const { ctx, page } = await open(phoneOptions, '/Components/calendar');
+    const { ctx, page } = await open(phoneOptions, '/Components/calendar', calNow);
     const calRoot = '#e2e-box .mat-calendar';
     await check('on a phone a calendar fits the screen, its days are 44 px high, two months are one above the other and a click works with a touch', async () => {
       await calPut(page, calField('e2e-p1', 'data-mode="range" data-months="2"') + calField('e2e-p2', 'data-agenda data-week-numbers'));
@@ -4199,8 +4206,9 @@ function seenAt(page, selector) {
   // ---------------------------------------------------------------------------------------------------- appointment picker (FORM-18)
   console.log('\nAppointment picker');
   {
-    const { ctx, page } = await open(desktopOptions, '/Components/slot-picker');
+    const { ctx, page } = await open(desktopOptions, '/Components/slot-picker', calNow);
     // the availability of the checks: from tomorrow on, a free time in the morning and the afternoon, two taken ones, a day now and then fully booked or closed
+    // (so the first free appointment is tomorrow: in the month of today, or on the last day of a month in the next one)
     const slotData = (from, to) => {
       const data = {};
       for (let n = from; n <= to; n += 1) {
@@ -4227,7 +4235,7 @@ function seenAt(page, selector) {
     };
     const dayOf = async (id, n) => { const d = calPlus(n); await gotoDay(id, d); return d; };
 
-    await check('the appointment picker shows a month: days with a free time are enabled and have a dot, the others are disabled and struck through, the past is not offered', async () => {
+    await check('the appointment picker opens on the month of the first free appointment: days with a free time are enabled and have a dot, the others are disabled and struck through, the past is not offered', async () => {
       const data = slotData(1, 60);
       await slotPut('data-min="today" data-duration="15"', data);
       expect(await shown(), 'Choose an appointment', 'the placeholder');
@@ -4235,8 +4243,14 @@ function seenAt(page, selector) {
       expectTrue(await page.locator(panel()).isVisible(), 'the panel is not shown');
       const wrong = [];
       const firstMonth = await monthDays();
-      expectTrue(/free appointments?/.test(firstMonth.find(d => d.marks === 1).label), 'the name of a free day says it: ' + firstMonth.find(d => d.marks === 1).label);
-      expectTrue(/no free appointment/.test(firstMonth.find(d => d.off && /is-unavailable/.test(d.cls)).label), 'the name of a day without one says it');
+      expect(firstMonth[0].date.slice(0, 7), calIso(calPlus(1)).slice(0, 7), 'the month the panel opens on (the one of tomorrow)');
+      expect(await page.evaluate(() => document.activeElement.getAttribute('data-date')), calIso(calPlus(1)), 'the focus is on the first free day');
+      // today (no times) or, on the last day of a month, a closed day of the next one: a day without a free time in the month that is shown
+      const free = firstMonth.find(d => d.marks === 1), none = firstMonth.find(d => d.off && /is-unavailable/.test(d.cls));
+      expectTrue(free && /free appointments?/.test(free.label), 'the name of a free day says it: ' + (free && free.label));
+      expectTrue(none && /no free appointment/.test(none.label), 'the name of a day without one says it: ' + (none && none.label));
+      // from the month of today (on the last day of a month one back) through three months
+      await gotoDay('e2e-s1', calPlus(0));
       for (let step = 0; step < 3; step += 1) {
         (await monthDays()).forEach(d => {
           const free = !!data[d.date] && data[d.date].free.length > 0;
@@ -4379,34 +4393,39 @@ function seenAt(page, selector) {
         }
         return null;
       };
-      const before = first(Date.now());
+      // the clock of the page stands at calNow, so the first time is known to the minute (after 21:30 it is tomorrow, in the next month on its last day)
+      const want = first(calNow.getTime());
       await page.click('#e2e-s1-trigger');
       await page.click(`${panel()} [data-slots-next]`);
-      const after = first(Date.now());
       const chosen = await page.evaluate(sel => { const day = document.querySelector(sel + ' .mat-cal__day[aria-selected="true"]'); const slot = document.querySelector(sel + ' .mat-slot[aria-pressed="true"]'); return day && slot ? day.getAttribute('data-date') + 'T' + slot.getAttribute('data-time') : null; }, panel());
-      expectTrue(chosen === before || chosen === after, `the first free time is ${before}, the picker chose ${chosen}`);
+      expect(chosen, want, 'the first free time');
       expect(await page.evaluate(() => document.activeElement.classList.contains('mat-slot')), true, 'the focus is on the chosen time');
       // the times of the day that was chosen: none before the notice (for today: before now plus two hours)
       const day = chosen.slice(0, 10);
       const listed = await page.$$eval(`${panel()} .mat-slot`, els => els.map(b => b.getAttribute('data-time')));
-      const earliestMs = Date.now() + 2 * 3600000;
-      expectTrue(listed.every(t => { const d = calDate(day); d.setHours(+t.slice(0, 2), +t.slice(3)); return d.getTime() >= earliestMs - 5000; }), 'a time before the notice is listed: ' + listed.join(','));
+      const earliestMs = calNow.getTime() + 2 * 3600000;
+      expectTrue(listed.every(t => { const d = calDate(day); d.setHours(+t.slice(0, 2), +t.slice(3)); return d.getTime() >= earliestMs; }), 'a time before the notice is listed: ' + listed.join(','));
       if (day === calIso(calPlus(0))) { expectTrue(listed.length < 48, 'today shows fewer times than a whole day'); }
       await page.click(`${panel()} [data-picker-action="apply"]`);
       expect(await valueOf(), chosen, 'Apply books it');
     });
 
-    await check('Next free appointment goes to a later month and says so when there is nothing', async () => {
+    await check('the panel opens on a later month when the first free appointment is there, Next free appointment chooses it, and says so when there is nothing', async () => {
       const far = calPlus(75);
+      const monthOf = d => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(d);
       await slotPut('data-min="today"', { [calIso(far)]: ['11:15', '11:30'] });
       await page.click('#e2e-s1-trigger');
+      expect(await calTitle(page, panel()), monthOf(far), 'the month it opens on');
+      expect(await page.$$eval(`${panel()} .mat-cal__day[aria-selected="true"]`, els => els.length), 0, 'opening chooses nothing');
       await page.click(`${panel()} [data-slots-next]`);
       expect(await page.$$eval(`${panel()} .mat-cal__day[aria-selected="true"]`, els => els.map(e => e.getAttribute('data-date'))), [calIso(far)], 'the day in a later month');
       expect(await page.$$eval(`${panel()} .mat-slot[aria-pressed="true"]`, els => els.map(e => e.getAttribute('data-time'))), ['11:15'], 'the first time of it');
-      expect((await page.textContent(`${panel()} .mat-picker__title, ${panel()} .mat-cal__title`)).trim(), new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(far), 'the month is shown');
+      expect(await calTitle(page, panel()), monthOf(far), 'the month is shown');
       await page.keyboard.press('Escape');
       await slotPut('data-min="today"', {});
       await page.click('#e2e-s1-trigger');
+      expect(await calTitle(page, panel()), monthOf(calPlus(0)), 'nothing is free: the month of today');
+      expect((await page.textContent(`${panel()} .mat-slots__status`)).trim(), '', 'and no message before it is asked for');
       await page.click(`${panel()} [data-slots-next]`);
       expect((await page.textContent(`${panel()} .mat-slots__status`)).trim(), 'No free appointment found', 'the message');
       expect(await page.locator(`${panel()} [data-picker-action="apply"]`).isDisabled(), true, 'nothing to apply');
@@ -4455,23 +4474,22 @@ function seenAt(page, selector) {
     });
 
     await check('the availability can be asked for per month: mat:slots-needed carries the month and the picker, the panel says it is loading, setSlots answers and the days appear', async () => {
-      await slotPut('data-min="today" data-duration="30"', null);
+      // in March 2030 (data-min), so that the month that is asked for has days to answer with on any day the check runs (the last day of a month has none left)
+      await slotPut('data-min="2030-03-01" data-duration="30"', null);
       await page.evaluate(() => {
         window.__asked = [];
         document.querySelector('#e2e-s1').closest('.mat-picker').addEventListener('mat:slots-needed', e => { e.stopPropagation(); window.__asked.push({ month: e.detail.month, from: e.detail.from, to: e.detail.to, own: e.detail.picker === document.querySelector('#e2e-s1').closest('.mat-picker') }); });
       });
       await page.click('#e2e-s1-trigger');
-      const month = calIso(calPlus(0)).slice(0, 7);
-      const lastDay = calPad(new Date(calPlus(0).getFullYear(), calPlus(0).getMonth() + 1, 0).getDate());
-      expect(await page.evaluate(() => window.__asked), [{ month, from: month + '-01', to: `${month}-${lastDay}`, own: true }], 'the question');
+      const month = '2030-03';
+      expect(await page.evaluate(() => window.__asked), [{ month, from: '2030-03-01', to: '2030-03-31', own: true }], 'the question');
       expect((await page.textContent(`${panel()} .mat-slots__status`)).trim(), 'Loading the free appointments …', 'the loading state');
       expect(await page.getAttribute(`${panel()} .mat-slots`, 'aria-busy'), 'true', 'aria-busy');
       expect((await monthDays()).every(d => d.off), true, 'no day can be chosen while it loads');
       expect((await monthDays()).every(d => !/is-unavailable/.test(d.cls)), true, 'and none is struck through before it is known');
       expect(await page.locator(`${panel()} [data-slots-next]`).count(), 1, 'the shortcut is there');
-      // the answer: three days of this month (or, at the end of the month, the days that are left)
-      const days = [];
-      for (let n = 1; n <= 6 && days.length < 3; n += 1) { if (calIso(calPlus(n)).slice(0, 7) === month) { days.push(calIso(calPlus(n))); } }
+      // the answer: three days of the month, so the panel stays on it (an empty answer would make it ask for the next one: the check of the end of a month)
+      const days = ['2030-03-12', '2030-03-13', '2030-03-15'];
       await page.evaluate(([m, d]) => window.MatUi.picker.setSlots(document.querySelector('#e2e-s1').closest('.mat-picker'), Object.fromEntries(d.map(x => [x, ['09:00', '09:30']])), m), [month, days]);
       expect(await page.evaluate(() => window.__asked.length), 1, 'the month is asked for once');
       expect((await page.textContent(`${panel()} .mat-slots__status`)).trim(), '', 'the loading state is gone');
@@ -4479,7 +4497,7 @@ function seenAt(page, selector) {
       expect((await monthDays()).filter(d => !d.off).map(d => d.date), days, 'the days with a free time');
       // the next month is asked for when it is shown, and an empty answer for it ends the loading as well
       await page.click(`${panel()} [data-cal-nav="1"]`);
-      const next = calIso(new Date(calPlus(0).getFullYear(), calPlus(0).getMonth() + 1, 1)).slice(0, 7);
+      const next = '2030-04';
       expect((await page.evaluate(() => window.__asked)).map(a => a.month), [month, next], 'the second question');
       await page.evaluate(m => window.MatUi.picker.setSlots(document.querySelector('#e2e-s1').closest('.mat-picker'), {}, m), next);
       expect((await page.textContent(`${panel()} .mat-slots__status`)).trim(), '', 'an empty answer ends the loading');
@@ -4568,8 +4586,8 @@ function seenAt(page, selector) {
   }
   {
     const { ctx, page } = await open(phoneOptions, '/Components/slot-picker');
-    // The sheet opens on the month of today and the check taps its second free day: at the end of a month (29 November) that month has one or none.
-    // So the clock of the page is pinned to a Monday in the middle of March 2030, like the other checks that need a fixed day.
+    // The check taps the second free day of the month the sheet opens on and looks at where the times are then: the clock of the page is pinned to a Monday
+    // in the middle of March 2030, like the other checks that need a fixed day, so the place of that day in the grid is always the same.
     const today = new Date(2030, 2, 11, 8, 0);
     await page.clock.setFixedTime(today);
     const days = n => { const d = new Date(today); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
@@ -4612,8 +4630,116 @@ function seenAt(page, selector) {
     await ctx.close();
   }
   {
+    // The month the panel opens on at the end of a month and at the end of a year: the clock of the page is pinned to those days, whatever day the checks run.
+    const { ctx, page } = await open(desktopOptions, '/Components/slot-picker', new Date(2030, 3, 30, 18, 0));
+    const put = (id, data, extra = '') => calPut(page, `<div class="mat-field"><label class="mat-label" for="${id}">Appointment</label><div class="mat-picker" data-picker="slot" data-min="today" ${data === null ? '' : `data-slots='${JSON.stringify(data)}'`}><input class="mat-picker__input" id="${id}" name="${id}" ${extra} /></div></div>`);
+    const pnl = id => `#${id}-trigger ~ .mat-picker__panel`;
+    const status = async id => (await page.textContent(`${pnl(id)} .mat-slots__status`)).trim();
+    const asked = () => page.evaluate(() => window.__asked);
+
+    await check('on the last day of a month the appointment picker opens on the next month, where the first free appointment is, and on the month of its value when it has one', async () => {
+      // 30 April 2030, 18:00: the morning of today has gone, so nothing in April can be chosen any more
+      const data = { '2030-04-30': { free: ['09:00'], taken: ['18:30'] }, '2030-05-02': ['10:00'], '2030-06-04': ['10:00'] };
+      await put('e2e-m1', data);
+      await page.click('#e2e-m1-trigger');
+      expect(await calTitle(page, pnl('e2e-m1')), 'May 2030', 'the month it opens on');
+      expect(await page.evaluate(() => document.activeElement.getAttribute('data-date')), '2030-05-02', 'the focus is on the first free day');
+      expect(await status('e2e-m1'), '', 'no message');
+      expect(await page.$$eval(`${pnl('e2e-m1')} .mat-cal__day[aria-selected="true"]`, els => els.length), 0, 'nothing is chosen');
+      await page.click(`${pnl('e2e-m1')} [data-cal-nav="-1"]`);
+      expect((await calDays(page, pnl('e2e-m1'))).filter(d => !d.off).length, 0, 'April has no day to choose');
+      await page.keyboard.press('Escape');
+      await put('e2e-m1', data, 'value="2030-06-04T10:00"');
+      await page.click('#e2e-m1-trigger');
+      expect(await calTitle(page, pnl('e2e-m1')), 'June 2030', 'a value keeps its month');
+      await page.keyboard.press('Escape');
+    });
+
+    await check('on the last day of a year it opens on January; availability loaded per month is asked for one month after the other until one has a free day, and a button pressed first ends that', async () => {
+      await page.clock.setFixedTime(new Date(2030, 11, 31, 18, 0));
+      await put('e2e-m2', { '2031-01-02': ['09:00'] });
+      await page.click('#e2e-m2-trigger');
+      expect(await calTitle(page, pnl('e2e-m2')), 'January 2031', 'the month after the last day of a year');
+      await page.keyboard.press('Escape');
+      // loaded per month: December and January have nothing, February has a day
+      await put('e2e-m2', null);
+      await page.evaluate(() => {
+        window.__asked = [];
+        const wrap = document.querySelector('#e2e-m2').closest('.mat-picker');
+        wrap.addEventListener('mat:slots-needed', e => {
+          e.stopPropagation();
+          window.__asked.push(e.detail.month);
+          setTimeout(() => window.MatUi.picker.setSlots(wrap, e.detail.month === '2031-02' ? { '2031-02-03': ['09:00'] } : {}, e.detail.month), 20);
+        });
+      });
+      await page.click('#e2e-m2-trigger');
+      await page.waitForFunction(sel => document.querySelector(sel + ' .mat-cal__title').textContent.trim() === 'February 2031' && document.querySelector(sel + ' .mat-slots').getAttribute('aria-busy') === 'false', pnl('e2e-m2'), { timeout: 5000 });
+      expect(await asked(), ['2030-12', '2031-01', '2031-02'], 'the months that were asked for');
+      expect(await status('e2e-m2'), '', 'no message');
+      expect(await page.$$eval(`${pnl('e2e-m2')} .mat-cal__day[aria-selected="true"]`, els => els.length), 0, 'nothing is chosen');
+      await page.keyboard.press('Escape');
+      // the person comes first: the answers wait for the check, and a press on the arrow ends the walk
+      await put('e2e-m3', null);
+      await page.evaluate(() => {
+        window.__asked = [];
+        document.querySelector('#e2e-m3').closest('.mat-picker').addEventListener('mat:slots-needed', e => { e.stopPropagation(); window.__asked.push(e.detail.month); });
+      });
+      const answer = (month, data) => page.evaluate(([m, d]) => window.MatUi.picker.setSlots(document.querySelector('#e2e-m3').closest('.mat-picker'), d, m), [month, data]);
+      await page.click('#e2e-m3-trigger');
+      expect(await asked(), ['2030-12'], 'the month of today first');
+      await answer('2030-12', {});
+      expect(await asked(), ['2030-12', '2031-01'], 'nothing free in it: the next one');
+      expect(await calTitle(page, pnl('e2e-m3')), 'December 2030', 'the month stays until one has a free day');
+      expect(await status('e2e-m3'), 'Loading the free appointments …', 'while it looks further');
+      await page.click(`${pnl('e2e-m3')} [data-cal-nav="1"]`);
+      await answer('2031-01', {});
+      expect(await calTitle(page, pnl('e2e-m3')), 'January 2031', 'the month the person went to');
+      expect(await asked(), ['2030-12', '2031-01'], 'no further question after the press');
+      expect(await status('e2e-m3'), '', 'the loading is over');
+      await page.keyboard.press('Escape');
+    });
+
+    await check('a later month that cannot be loaded stops the search where the panel opens and the one of Next free appointment, and is shown with Try again', async () => {
+      // still 31 December 2030; the answers wait for the check
+      const lazy = async id => {
+        await put(id, null);
+        await page.evaluate(i => {
+          window.__asked = [];
+          document.querySelector('#' + i).closest('.mat-picker').addEventListener('mat:slots-needed', e => { e.stopPropagation(); window.__asked.push(e.detail.month); });
+        }, id);
+      };
+      const answer = (id, month, data) => page.evaluate(([i, m, d]) => window.MatUi.picker.setSlots(document.querySelector('#' + i).closest('.mat-picker'), d, m), [id, month, data]);
+      const fail = (id, month) => page.evaluate(([i, m]) => window.MatUi.picker.slotsFailed(document.querySelector('#' + i).closest('.mat-picker'), m), [id, month]);
+      // where the panel opens: December is empty, January fails
+      await lazy('e2e-m4');
+      await page.click('#e2e-m4-trigger');
+      await answer('e2e-m4', '2030-12', {});
+      await fail('e2e-m4', '2031-01');
+      expect(await calTitle(page, pnl('e2e-m4')), 'January 2031', 'the month that failed is shown');
+      expectTrue((await status('e2e-m4')).includes('The appointments could not be loaded.'), 'its message: ' + await status('e2e-m4'));
+      expect(await asked(), ['2030-12', '2031-01'], 'nothing is asked for after it');
+      await page.keyboard.press('Escape');
+      // Next free appointment, pressed while December loads
+      await lazy('e2e-m5');
+      await page.click('#e2e-m5-trigger');
+      await page.click(`${pnl('e2e-m5')} [data-slots-next]`);
+      await answer('e2e-m5', '2030-12', {});
+      expect(await status('e2e-m5'), 'Looking for the next free appointment …', 'the shortcut looks on');
+      await fail('e2e-m5', '2031-01');
+      expect(await calTitle(page, pnl('e2e-m5')), 'January 2031', 'the shortcut stops at the month that failed');
+      await page.click(`${pnl('e2e-m5')} [data-slots-retry]`);
+      expect(await asked(), ['2030-12', '2031-01', '2031-01'], 'Try again asks for it again');
+      await answer('e2e-m5', '2031-01', { '2031-01-07': ['10:00'] });
+      expect((await calDays(page, pnl('e2e-m5'))).filter(d => !d.off).map(d => d.date), ['2031-01-07'], 'the day of the answer');
+      expect(await status('e2e-m5'), '', 'no message');
+      await page.keyboard.press('Escape');
+    });
+    await ctx.close();
+  }
+  {
     // the language of the page: the texts and the names of the months come in German when the page says lang="de"
     const ctx = await browser.newContext({ ...desktopOptions, locale: 'de-DE' });
+    await ctx.clock.setFixedTime(calNow);
     const page = await ctx.newPage();
     page.on('pageerror', e => consoleErrors.push('/Components/calendar (de): ' + e.message));
     await page.route('**/Components/calendar', async route => {
