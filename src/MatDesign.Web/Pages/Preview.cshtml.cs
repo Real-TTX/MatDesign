@@ -102,6 +102,11 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
             parts.Add($"scheme={scheme}");
         }
 
+        if (Looks.Normalize(Request.Query["look"].ToString()) is { } look)
+        {
+            parts.Add($"look={look}");
+        }
+
         if (Place != SwitcherPlace.Top)
         {
             parts.Add($"switcher={Place.ToString().ToLowerInvariant()}");
@@ -182,6 +187,7 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
             Tagline = App.Tagline,
             Theme = theme,
             Scheme = ColorSchemes.Normalize(Request.Query["scheme"].ToString()),
+            Look = Looks.Normalize(Request.Query["look"].ToString()),
             CustomAccent = customAccent,
             PreviewQuery = Base(),
             ActiveHref = active,
@@ -266,6 +272,7 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
             ["theme"] = Request.Query["theme"].ToString(),
             ["accent"] = Request.Query["accent"].ToString(),
             ["scheme"] = ColorSchemes.Normalize(Request.Query["scheme"].ToString()) ?? string.Empty,
+            ["look"] = Looks.Normalize(Request.Query["look"].ToString()) ?? string.Empty,
             ["switcher"] = Place == SwitcherPlace.Top ? null : Place.ToString().ToLowerInvariant(),
             ["menus"] = Tree ? "tree" : null,
             ["tenants"] = Tenants ? "1" : null,

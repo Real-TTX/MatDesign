@@ -131,6 +131,9 @@ public sealed class ShellModel
     /// <summary>A colour scheme (a preview or the builder, a known id of <see cref="ColorSchemes"/>); null is the standard look, or the user's own choice.</summary>
     public string? Scheme { get; init; }
 
+    /// <summary>A look (a preview, a known id of <see cref="Looks"/>); null is the flat standard look.</summary>
+    public string? Look { get; init; }
+
     /// <summary>A custom accent (a preview or the builder); null uses the app's own colour.</summary>
     public string? CustomAccent { get; init; }
 
@@ -156,6 +159,11 @@ public sealed class ShellModel
             if (ColorSchemes.Normalize(Scheme) is { } scheme)
             {
                 sb.Append(" data-scheme=\"").Append(scheme).Append('"');
+            }
+
+            if (Looks.Normalize(Look) is { } look)
+            {
+                sb.Append(" data-look=\"").Append(look).Append('"');
             }
 
             if (CustomAccent is not null)

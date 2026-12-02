@@ -251,7 +251,7 @@ public sealed class StudioBrandTests : IClassFixture<WebApplicationFactory<Progr
         await _studio.SignIn();
         await SaveOk(Form(Radius("10px")));
         await SaveOk(Form(Radius("12px"), tagline: "A second tagline"));
-        await SaveOk(Form(new() { ["--mat-radius"] = "14px", ["--mat-bg"] = "#fafafa" }));
+        await SaveOk(Form(new() { ["--mat-radius"] = "14px", ["--mat-bg"] = "#fdfcfa" }));
 
         var history = await _studio.Get("/Studio/History?kind=brand&id=brand");
         Assert.Contains("History of Acme", history);
@@ -267,7 +267,7 @@ public sealed class StudioBrandTests : IClassFixture<WebApplicationFactory<Progr
         Assert.Equal("10px", _studio.Design.Brand.Light["--mat-radius"]);
         Assert.Equal("Anvils for everyone", _studio.Design.Brand.Tagline);
         Assert.Contains("--mat-radius: 10px;", await _studio.Get("/ui/matui.css"));
-        Assert.DoesNotContain("#fafafa", await _studio.Get("/ui/matui.css"));
+        Assert.DoesNotContain("#fdfcfa", await _studio.Get("/ui/matui.css"));
         Assert.StartsWith("Restored", _studio.Store.Current("brand", "brand")!.Note);
 
         var activity = await _studio.Get("/Studio/Activity?kind=brand");

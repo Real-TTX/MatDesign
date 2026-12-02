@@ -20,6 +20,9 @@ public partial class ToolkitCssTests
     [GeneratedRegex(@"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(")]
     private static partial Regex LiteralColourRegex();
 
+    [GeneratedRegex(@"--mat-canvas:\s*radial-gradient\([^;]*;")]
+    private static partial Regex CanvasRegex();
+
     [Theory]
     [MemberData(nameof(Parts))]
     public void A_stylesheet_has_no_stray_comment_terminator(string part)
@@ -86,7 +89,8 @@ public partial class ToolkitCssTests
     {
         // COLOR-06, SPACE-03: no glow or gradient background, no blur, nothing that lifts on hover, no brand gradient token.
         // A linear gradient is allowed where it is data (colour ramps, a range track, the arrow of a select, the skeleton).
-        var css = WithoutComments(Css(part));
+        // The one radial gradient is the glow of the look airy (COLOR-12): the token --mat-canvas, which LooksTests holds to its blocks.
+        var css = CanvasRegex().Replace(WithoutComments(Css(part)), string.Empty);
         Assert.DoesNotContain("radial-gradient", css);
         Assert.DoesNotContain("backdrop-filter", css);
         Assert.DoesNotContain("--mat-accent-grad", css);
