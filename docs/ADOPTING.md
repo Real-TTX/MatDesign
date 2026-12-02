@@ -101,6 +101,9 @@ a toolbar, a table or an empty list, and fields filled instead of outlined). One
   work as always.
 - **Nothing to do in the markup.** The look comes from the tokens and from a few rules at the end of `matui.dialogs.css`, each inside `:where()`, so the states of every control (hover, focus, invalid,
   disabled, selected) still win. The sample app shows both: `/Preview?look=depth` and `/Preview?look=airy`.
+- **The status bar follows (from 0.13.1).** Under a look the script writes the colour of the header bar into `<meta name="theme-color">` (every one of them, or a new one where the page has none), so the
+  status bar of an installed app on a phone and the bar of a browser have the colour of the page, also after a change of the theme or the scheme. The metas of the app stay as the colour of the first
+  paint; they need no change. On a phone (900 px and narrower) and in an installed app (`display-mode: standalone`) `airy` has no glow, because the bar above it can show only one colour.
 
 ## 2b. Colours a user chooses (`COLOR-10`)
 

@@ -17,6 +17,11 @@ A change that an app can see is written down under **Unreleased** in the pull re
 - The colour of a new app, MatGit (the Git server of the family): `[data-app="matgit"]` sets `--mat-app-accent: #7c5a00` (white text on it, 6.3:1, passes AA in light and dark). MatGit sets it in its own `app.css` until it copies this version and can drop that rule; nothing to do for the other apps but copy the files.
 - A new icon in the sprite, `commit-graph` (a line with two commits and a branch with a commit of its own that merges back into it): the glyph of the MatGit logo (`IDENT-03`, one glyph per app logo, like `whale` for MatDock). `<svg class="mat-icon"><use href="#mat-i-commit-graph"></use></svg>`. Nothing to do for an app but copy the files; `git` stays.
 
+## [0.13.1] - 2026-12-02
+### Fixed
+
+- The status bar of an installed app on a phone (iOS) had another colour than the page under a look: it is painted in the colour of `<meta name="theme-color">`, which every app wrote for the flat look, while `airy` tints the page with the accent and lays a glow on its corner. Under a look (`data-look` on `<html>`) the script now writes the colour the header bar has into every theme-color meta (or a new one), at the start and after a change of the theme, the scheme, the accent or the colours of the system; on a phone (900 px and narrower) and in an installed app (`display-mode: standalone`) `airy` has no glow, so the bar and the page meet without a seam. A page without a look is unchanged. Nothing to do for an app but copy the files.
+
 ## [0.13.0] - 2026-12-02
 ### Added
 

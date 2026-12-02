@@ -206,7 +206,9 @@ review of the whole book (what was found, what was added, what the owner has to 
 - Looks (`COLOR-12`): `data-look="depth|airy"` on `<html>`, opt-in, the app's choice (not the user's): tokens in `matui.tokens.css` section "Looks" (before the schemes, `:root:where([data-look=...])`
   so a brand and a scheme win, the dark set twice), the rules tokens cannot do at the END of `matui.dialogs.css` (the last part with controls), each with the look inside `:where()` so every state wins, and
   none under `contrast`. Tokens only a look has: `--mat-shadow-primary`, `--mat-shadow-logo`, `--mat-shadow-field`, `--mat-canvas` (airy's glow, the one radial gradient). `Looks` (Core) and
-  `/Preview?look=`; `LooksTests`. The standard look stays flat: never move a look's rule into the base classes.
+  `/Preview?look=`; `LooksTests`. The standard look stays flat: never move a look's rule into the base classes. Under a look the script writes the colour of the header bar into every
+  `meta[name=theme-color]` (`syncBarColour`: at the start, on `mat:theme`/`mat:scheme`/`mat:accent` and a change of the system, again after 400 ms so an app's own theme-color script loses), and
+  airy has no glow at 900 px and narrower or in `display-mode: standalone` (the status bar of an installed app on iOS is one colour); the block "The status bar under a look" of `run.js` checks it.
 - Touch targets (`MOBILE-04`): the **hit area** is 44 px on `(pointer: coarse)`, never the drawn mark. A small mark (check, switch, the X of a chip, a dot) sits in a label with `min-height: 44px` and padding, or a centred `::before` of
   44 px, or the script forwards the tap; everything of it is written inside `@media (pointer: coarse)` so a mouse sees no change, and it never reads `--mat-check-size` or `--mat-switch-*`. Only `--sm` and `--compact` variants stay at 36 px.
   A new control: run `node tests/e2e/touch-audit.js <url>` (0 findings outside its allowlist, each exception with a reason) and add it to the "Touch targets" block of `run.js`; `TouchTargetTests` holds the rules of the CSS.
