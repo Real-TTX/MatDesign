@@ -412,6 +412,54 @@ function seenAt(page, selector) {
     await ctx.close();
   }
 
+  // ---------------------------------------------------------------------------------------------------- the status bar under a look (COLOR-12)
+  console.log('\nThe status bar under a look');
+  {
+    const bar = (page) => page.evaluate(() => {
+      const hex = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 1, 1); const p = x.getImageData(0, 0, 1, 1).data; return '#' + [p[0], p[1], p[2]].map(n => n.toString(16).padStart(2, '0')).join(''); };
+      return {
+        metas: [...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.getAttribute('content')),
+        topbar: hex(getComputedStyle(document.querySelector('.mat-topbar')).backgroundColor),
+        glow: getComputedStyle(document.body).backgroundImage
+      };
+    });
+    const { ctx, page } = await open(phoneOptions, '/Preview?app=matmail&view=list&look=airy');
+    await check('on a phone airy has no glow and every theme-color meta has the colour of the header bar', async () => {
+      const b = await bar(page);
+      expect(b.glow, 'none', 'the glow on a phone');
+      expectTrue(b.metas.length > 0 && b.metas.every(m => m === b.topbar), `theme-color ${JSON.stringify(b.metas)} is not the header bar ${b.topbar}`);
+    });
+    await check('the theme-color meta follows a change to dark and back', async () => {
+      await page.evaluate(() => MatUi.theme.set('dark'));
+      await page.waitForTimeout(500);
+      const dark = await bar(page);
+      expectTrue(dark.metas.every(m => m === dark.topbar), `dark: theme-color ${JSON.stringify(dark.metas)} is not the header bar ${dark.topbar}`);
+      await page.evaluate(() => MatUi.theme.set('light'));
+      await page.waitForTimeout(500);
+      const light = await bar(page);
+      expectTrue(light.topbar !== dark.topbar && light.metas.every(m => m === light.topbar), `light: theme-color ${JSON.stringify(light.metas)}, header bar ${light.topbar}`);
+      await page.evaluate(() => MatUi.theme.set('system'));
+    });
+    await ctx.close();
+    const wide = await open(desktopOptions, '/Preview?app=matmail&view=list&look=airy');
+    await check('on a wide screen airy keeps its glow', async () => {
+      const b = await bar(wide.page);
+      expectTrue(b.glow.includes('radial-gradient'), 'the glow is missing on a wide screen: ' + b.glow);
+    });
+    await wide.ctx.close();
+    const flat = await open(phoneOptions, '/Preview?app=matmail&view=list');
+    await check('a page without a look keeps the theme-color of its app', async () => {
+      // what the server wrote, against what is in the page after the script ran
+      const served = await flat.page.evaluate(async () => {
+        const html = await (await fetch(location.href)).text();
+        return [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('meta[name="theme-color"]')].map(m => m.getAttribute('content'));
+      });
+      const b = await bar(flat.page);
+      expect(b.metas, served, 'the metas without a look');
+    });
+    await flat.ctx.close();
+  }
+
   // ---------------------------------------------------------------------------------------------------- the phone drawer
   console.log('\nThe menu on a phone');
   {

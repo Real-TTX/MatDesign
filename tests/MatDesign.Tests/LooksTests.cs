@@ -93,6 +93,40 @@ public class LooksTests
     }
 
     [Fact]
+    public void A_phone_and_an_installed_app_show_airy_without_the_glow()
+    {
+        // The status bar above the header bar has one colour (theme-color): a glow under it would meet it with a seam.
+        var off = LookBlocks("dialogs").Where(b => b.Media is not null && Has(b, "airy")).ToList();
+        Assert.Contains(off, b => b.Media!.Contains("max-width: 900px", StringComparison.Ordinal)
+            && b.Media.Contains("display-mode: standalone", StringComparison.Ordinal)
+            && b.Selector.Contains(":is(body, .mat-app, .mat-topbar)", StringComparison.Ordinal));
+        // the declarations of a plain property are not read by CssTokens (it reads tokens): the text of the media block
+        var css = Css("dialogs");
+        var start = css.IndexOf("@media (max-width: 900px), (display-mode: standalone)", StringComparison.Ordinal);
+        Assert.True(start > 0, "the media block of the phone and the installed app is missing");
+        var block = css[start..css.IndexOf("\n}", start, StringComparison.Ordinal)];
+        Assert.Contains("background-image: none;", block);
+        // it comes after the rule that draws the glow, with the same weight, so it wins
+        Assert.True(css.IndexOf("background-image: var(--mat-canvas)", StringComparison.Ordinal) < start, "the rule without the glow must come after the one with it");
+    }
+
+    [Fact]
+    public void Under_a_look_the_script_writes_the_colour_of_the_header_bar_into_theme_color()
+    {
+        var script = TestPaths.ReadToolkit("js/matui.js");
+        var start = script.IndexOf("function syncBarColour()", StringComparison.Ordinal);
+        Assert.True(start > 0, "syncBarColour is missing");
+        var body = script[start..script.IndexOf("function syncBarColourSoon()", start, StringComparison.Ordinal)];
+        Assert.Contains("root.hasAttribute('data-look')", body);
+        Assert.Contains("meta[name=\"theme-color\"]", body);
+        Assert.Contains("$('.mat-topbar')", body);
+        foreach (var name in new[] { "mat:theme", "mat:scheme", "mat:accent" })
+        {
+            Assert.Contains($"'{name}'", script[script.IndexOf("function syncBarColourSoon()", StringComparison.Ordinal)..]);
+        }
+    }
+
+    [Fact]
     public void A_look_never_sets_an_accent_token()
     {
         var accent = LookBlocks("tokens").SelectMany(b => b.Declarations).Where(d => d.Name.StartsWith("--mat-accent", StringComparison.Ordinal) || d.Name == "--mat-app-accent" || d.Name == "--mat-on-accent").ToList();
