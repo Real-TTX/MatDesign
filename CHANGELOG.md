@@ -12,6 +12,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+
+## [0.13.0] - 2026-12-02
 ### Added
 
 - The menus of a page in a shell's bar (docs/PLATFORM.md "The menus of the window in front", a proposal): a page that MatOS shows in a window declares its menus in `<template data-app-menu>` (JSON: `menus` of `label` and `items`, an item a `href` of the app, a `command`, a submenu or a separator; `disabled`, `checked`, `hidden`, `shortcut`), and MatOS shows them in its status bar while that window is in front, like the menu bar of a Mac. The script answers the shell's `mat-shell-hello` with the menus (`mat-app-menu`) only for its own origin or one of `data-app-shell`, and a chosen command (`mat-app-command`) sends the new event `mat:app-command` (`detail.command`) and clicks `[data-app-command="<command>"]`; `data-app-command-when="changed"` keeps that item disabled until its form changed. API `MatUi.appMenu.set(menus)`, `.item(command, props)`, `.update()`. Outside a frame nothing happens. Nothing to do for an app but copy the files; an app that wants menus adds the template.

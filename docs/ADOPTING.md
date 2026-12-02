@@ -96,6 +96,7 @@ a toolbar, a table or an empty list, and fields filled instead of outlined). One
 
 - **The app's choice.** Write `data-look` from the server on every page (the shell and the pages without it, such as the sign-in). Without it, with `standard` or with any other value the
   app is flat as before. A look is not a setting of the user's (that is the colour scheme, 2a): an app keeps it in its own settings, for example a setting of the installation that an administrator changes.
+- **The apps of the family take `airy`** (the owner, 2026-12-02, from MatUi 0.13.0): every layout of the app writes `data-look="airy"`, unless the app offers the choice itself (MatDo has it on its admin page System).
 - **What wins.** A brand (`COLOR-11`) and its component properties win over a look; a colour scheme wins over both, and under `contrast` a look keeps only its radii. Light, dark and the system
   work as always.
 - **Nothing to do in the markup.** The look comes from the tokens and from a few rules at the end of `matui.dialogs.css`, each inside `:where()`, so the states of every control (hover, focus, invalid,
