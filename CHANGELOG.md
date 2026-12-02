@@ -12,6 +12,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+
+## [0.13.2] - 2026-12-02
 ### Added
 
 - The colour of a new app, MatGit (the Git server of the family): `[data-app="matgit"]` sets `--mat-app-accent: #7c5a00` (white text on it, 6.3:1, passes AA in light and dark). MatGit sets it in its own `app.css` until it copies this version and can drop that rule; nothing to do for the other apps but copy the files.
