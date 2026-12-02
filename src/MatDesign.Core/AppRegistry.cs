@@ -123,6 +123,9 @@ public static class AppRegistry
         new("matcms", "MatCMS", "Block-based CMS for websites", Productivity, "#2563eb", "template", "MatCMS",
             FoundAccent: "#2563eb", LogoColor: "#3b82f6", Port: 9101, CssPrefix: "el-, le-, admin-", TokenScheme: "--accent, --bg, --surface",
             Notes: "MatCMS Cloud (9100) shares the admin shell."),
+        new("matgit", "MatGit", "Git server: repositories, issues, pull requests and organizations", Productivity, "#7c5a00", "commit-graph", "MatGit",
+            FoundAccent: "#7c5a00", LogoColor: "#7c5a00", Port: 7084, CssPrefix: "mat-, mg-", TokenScheme: "--mat-*",
+            Notes: "New app (2026-11-30): the Git server of the family (git over HTTP and SSH on 7022, issues, pull requests, webhooks, a Gitea-compatible API), on MatUi from the start. Bronze, white text 6.3:1; its first rust #9c3d12 was 0.19 from Matcad. Its logo is a commit graph on the flat accent tile."),
 
         new("matmon", "Matmon", "Monitoring for your services", Data, "#295cff", "activity", "Matmon",
             FoundAccent: "#295cff", LogoColor: "#1b86d0", Port: 8099, CssPrefix: "(feature names)", TokenScheme: "--matmon-*",

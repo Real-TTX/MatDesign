@@ -32,6 +32,7 @@ const apps = {
   matcloud: { dir: 'MatCloud/src' },
   matvote: { dir: 'MatVote/src/MatVote' },
   matcms: { dir: 'MatCMS/src/MatCMS', extra: ['MatCMS/src/MatCMS.Shared.Web'] },
+  matgit: { dir: 'MatGit/src/MatGit' },
   matmon: { dir: 'Matmon/src/Matmon.Host' },
   matstat: { dir: 'Matstat/src/Matstat.Web' },
   msbi: { dir: 'msBi/src/msBi.Web' },

@@ -12,6 +12,10 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+### Added
+
+- The colour of a new app, MatGit (the Git server of the family): `[data-app="matgit"]` sets `--mat-app-accent: #7c5a00` (white text on it, 6.3:1, passes AA in light and dark). MatGit sets it in its own `app.css` until it copies this version and can drop that rule; nothing to do for the other apps but copy the files.
+- A new icon in the sprite, `commit-graph` (a line with two commits and a branch with a commit of its own that merges back into it): the glyph of the MatGit logo (`IDENT-03`, one glyph per app logo, like `whale` for MatDock). `<svg class="mat-icon"><use href="#mat-i-commit-graph"></use></svg>`. Nothing to do for an app but copy the files; `git` stays.
 
 ## [0.13.0] - 2026-12-02
 ### Added
