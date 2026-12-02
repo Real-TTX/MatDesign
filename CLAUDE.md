@@ -101,6 +101,7 @@ src/MatDesign.Core         no web types
   Changelog.cs               the changelog of the toolkit (CHANGELOG.md, embedded in this project): parse, the versions since a version, the problems of the file
   AccentReport.cs            what the toolkit derives from an accent + the contrast checks (also on the surfaces of a colour scheme)
   ColorSchemes.cs            the colour schemes (paper, contrast, oled), SchemeSurfaces (a scheme in one mode, read from the CSS) and the checks per scheme, mode and accent
+  Looks.cs                   the looks (depth, airy: COLOR-12), Normalize (what the sample app writes as data-look)
   PaletteAdvisor.cs          accents that are too close, proposals
   CssTokens.cs               parser for matui.tokens.css (tokens, description from the comment, group from the heading; Schemes = what each colour scheme sets)
   RuleBook.cs                the rules (id, area, level, source, text)
@@ -202,6 +203,10 @@ review of the whole book (what was found, what was added, what the owner has to 
   the scrollbar, **never an accent token**; its selectors start with `:root[data-scheme=...]` (so `CssTokens.Tokens` never reads them as base tokens or as the dark set; `CssTokens.Schemes` does), its dark values are written
   twice and identical, it sets in dark every token it sets in light, and `oled` has no light values (light = standard). Links follow the surfaces through `--mat-accent-text-keep`. `SchemeTests` holds every scheme, mode, app and
   accent preset to AA; the standard look is unchanged and the pairings it was never held to are shown as advice. `MatUi.scheme`, `data-scheme-set`, `data-scheme-save-url`, `mat-scheme` in localStorage, `matui.boot.js`.
+- Looks (`COLOR-12`): `data-look="depth|airy"` on `<html>`, opt-in, the app's choice (not the user's): tokens in `matui.tokens.css` section "Looks" (before the schemes, `:root:where([data-look=...])`
+  so a brand and a scheme win, the dark set twice), the rules tokens cannot do at the END of `matui.dialogs.css` (the last part with controls), each with the look inside `:where()` so every state wins, and
+  none under `contrast`. Tokens only a look has: `--mat-shadow-primary`, `--mat-shadow-logo`, `--mat-shadow-field`, `--mat-canvas` (airy's glow, the one radial gradient). `Looks` (Core) and
+  `/Preview?look=`; `LooksTests`. The standard look stays flat: never move a look's rule into the base classes.
 - Touch targets (`MOBILE-04`): the **hit area** is 44 px on `(pointer: coarse)`, never the drawn mark. A small mark (check, switch, the X of a chip, a dot) sits in a label with `min-height: 44px` and padding, or a centred `::before` of
   44 px, or the script forwards the tap; everything of it is written inside `@media (pointer: coarse)` so a mouse sees no change, and it never reads `--mat-check-size` or `--mat-switch-*`. Only `--sm` and `--compact` variants stay at 36 px.
   A new control: run `node tests/e2e/touch-audit.js <url>` (0 findings outside its allowlist, each exception with a reason) and add it to the "Touch targets" block of `run.js`; `TouchTargetTests` holds the rules of the CSS.

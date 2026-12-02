@@ -83,6 +83,24 @@ more) and **`oled`** (a black page and menu, near-black surfaces; dark mode only
 
 - A scheme is a set of surfaces only. An app that has a second dark mode or its own greys deletes them (`COLOR-02`) and offers a scheme instead.
 
+## 2c. A look (optional, `COLOR-12`)
+
+Besides the flat standard look an app can take a **look**, which changes depth and shape, not the controls: **`depth`** (the page and the menu in a cool zinc grey, cards on a soft
+shadow, the main button and the logo on a shadow of the accent, fields with an inner shadow, radii of 8 px for controls and 12 px for cards and dialogs, a page title of 28 px) or
+**`airy`** (depth on a page tinted with 6 % of the accent and a soft glow of it behind the corner of the menu, with no line beside the menu, under the header bar or around a card,
+a toolbar, a table or an empty list, and fields filled instead of outlined). One more attribute on `<html>`:
+
+```html
+<html lang="en" data-app="yourapp" data-look="airy">
+```
+
+- **The app's choice.** Write `data-look` from the server on every page (the shell and the pages without it, such as the sign-in). Without it, with `standard` or with any other value the
+  app is flat as before. A look is not a setting of the user's (that is the colour scheme, 2a): an app keeps it in its own settings, for example a setting of the installation that an administrator changes.
+- **What wins.** A brand (`COLOR-11`) and its component properties win over a look; a colour scheme wins over both, and under `contrast` a look keeps only its radii. Light, dark and the system
+  work as always.
+- **Nothing to do in the markup.** The look comes from the tokens and from a few rules at the end of `matui.dialogs.css`, each inside `:where()`, so the states of every control (hover, focus, invalid,
+  disabled, selected) still win. The sample app shows both: `/Preview?look=depth` and `/Preview?look=airy`.
+
 ## 2b. Colours a user chooses (`COLOR-10`)
 
 A tag, a project or a folder can have a colour that the user picked. That colour is **data**, shown as a mark next to the name and set with one attribute, `data-colour="#rrggbb"` (`#rgb` works, in any case), never with an

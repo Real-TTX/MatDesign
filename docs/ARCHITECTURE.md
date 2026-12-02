@@ -248,6 +248,23 @@ information, and together it makes every app look like every other app that was 
 A test (`ToolkitCssTests`) pins the parts that are easy to slide back into: no `radial-gradient`, no `backdrop-filter`, no brand gradient token, no upper-case table headings.
 All of this is values in `matui.tokens.css` and a few rules per file, so a different decision is a small change, but it is a decision about how every app looks.
 
+### Looks: depth and airy (`COLOR-12`)
+
+On 2026-12-02 the owner wanted the flat look a step more modern, without a font of its own and without changing how pages are built. Of several proposals two were the favourites,
+and both are in the toolkit as an **opt-in look** that an app takes with `data-look` on `<html>`, so they can be tried in a real app before one of them may become the standard:
+
+- **`depth`**: the flat look refined. The page and the menu in a cool zinc grey instead of the warm one, cards on a soft shadow instead of hardly one, the main button and the logo on a
+  shadow of the accent, fields with an inner shadow, radii of 8 and 12 px, a page title of 28 px with a heavier weight.
+- **`airy`**: depth on a page tinted with 6 % of the accent and a soft glow of it behind the corner of the menu, and with fewer lines: the menu has no surface of its own on a wide
+  screen, the header bar no line, a card and the frames of a list lie on their shadow alone, and fields are filled instead of outlined.
+
+How it is built, so that the flat look stays the standard and nothing else moves: the tokens are in `matui.tokens.css` (section "Looks", before the colour schemes) behind
+`:root:where([data-look=...])`, which weighs as much as `:root`, so a brand written later wins and a scheme (`:root[data-scheme=...]`) wins over both. The four tokens only a look
+has (`--mat-shadow-primary`, `--mat-shadow-logo`, `--mat-shadow-field`, `--mat-canvas`) are used by the rules at the end of `matui.dialogs.css`, the last part with controls; every one
+of them puts the look into `:where()`, so it weighs as much as the class it changes, and every state of a control still wins. Under `contrast` none of those rules applies. The glow is
+the one radial gradient of the toolkit and `ToolkitCssTests` and `LooksTests` hold it to the look airy. The rules `COLOR-06`, `SPACE-02` and `SPACE-03` describe the standard look and
+name what a look changes.
+
 ### Component properties: handles for the shape of a control
 
 The tokens set the look of everything at once (the radius of a button *and* of an input and a menu item is `--mat-radius`). A brand, and later the Studio's editor, also needs to change one control: square

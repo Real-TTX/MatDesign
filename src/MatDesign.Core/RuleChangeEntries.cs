@@ -237,5 +237,11 @@ public static partial class RuleChanges
 
         // ---- the search in the header bar is a plain search (the owner): no key in the field, no Ctrl+K
         Chg("2026-11-30", "SHELL-20", "359f9995", "A plain search: no key is shown in the field and there is no Ctrl+K or Cmd+K, it is not a command palette; the / key may focus it quietly."),
+
+        // ---- the looks depth and airy (the owner): opt-in depth and shape for an app, the flat look stays the standard
+        Add("2026-12-02", "COLOR-12", "35aa99ed", "An app may take a look, depth or airy (data-look on <html>): soft shadows, larger radii, zinc grey or a page tinted with the accent and fewer lines."),
+        Chg("2026-12-02", "COLOR-06", "329e887f", "The flat surfaces are the standard look: a look may put the main button and the logo on a shadow of the accent, airy one glow behind the page."),
+        Chg("2026-12-02", "SPACE-02", "00017a93", "In a look cards and dialogs have 12 px, buttons, inputs and menu items 8 px."),
+        Chg("2026-12-02", "SPACE-03", "10432cff", "In a look a card lies on a soft shadow, in airy without its line; nothing lifts on hover there either."),
     ];
 }
