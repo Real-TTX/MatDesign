@@ -65,7 +65,8 @@
                                             is shown and not known fires mat:slots-needed (detail: month "2026-10", from, to, picker) and the page answers with
                                             MatUi.picker.setSlots(picker, data, month). data-min / data-max (a date, today, tomorrow, +2d), data-min-notice ("2h", "30m", "1d":
                                             what starts sooner is not offered), data-unavailable="mark|hide" (days and times that are not free: dimmed and struck, or absent),
-                                            data-group (morning, afternoon, evening), data-duration (minutes)
+                                            data-group (morning, afternoon, evening), data-duration (minutes). Without a value the panel opens on the month of the
+                                            first free appointment (on the last day of a month that is the next month), with a value on the month of the value
                                             A select can create and suggest (FORM-16): data-create-url="/x" (POST name=<text>, the answer { value, name, description? }: a first row "Create <text>"
                                             for a text that is not an option; data-create-label is its text) and data-suggest-url="/y" (GET, the answer [ { value } | { name } ] or { items }:
                                             "Suggestions" above "All" while nothing is chosen). MatUi.picker.set(wrapper, value), .addOption(wrapper, { value, name, description, tags })
@@ -4099,7 +4100,7 @@
     var s = p.state, box = $('.mat-slots', p.body), el = $('.mat-slots__status', p.body);
     if (!box || !el) { return; }
     var st = slotMonth(p, isoOf(s.view).slice(0, 7)), html = '';
-    if (p.seek) { html = '<span class="mat-spinner mat-spinner--sm" aria-hidden="true"></span>' + esc(pkText('slotSeeking')); }
+    if (p.seek) { html = '<span class="mat-spinner mat-spinner--sm" aria-hidden="true"></span>' + esc(pkText(p.seek.show ? 'slotsLoading' : 'slotSeeking')); }
     else if (st === 'pending') { html = '<span class="mat-spinner mat-spinner--sm" aria-hidden="true"></span>' + esc(pkText('slotsLoading')); }
     else if (st === 'failed') { html = esc(pkText('slotsFailed')) + '<button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-slots-retry>' + esc(pkText('retry')) + '</button>'; }
     else if (s.note) { html = esc(s.note); }
@@ -4204,8 +4205,16 @@
     }
   }
 
+  // the month of the first free appointment, with nothing chosen: where the panel opens
+  function slotShowDay(p, d) {
+    var s = p.state, active = doc.activeElement;
+    if (active && active.closest && active.closest('.mat-cal__months') && p.panel.contains(active)) { s.pendingFocus = true; }
+    s.focus = d; s.view = firstOf(d);
+    calRender(p, null);
+  }
+
   // The first day with a free time, from the first day that may be booked: in the months that are known, and for the months that are not (data-lazy) it asks for the
-  // next one and goes on when the answer is there.
+  // next one and goes on when the answer is there. The shortcut chooses that day and its first time; the opening of the panel (seek.show) only shows its month.
   function slotSeek(p) {
     var s = p.state, sk = p.seek, d = sk.from;
     for (var i = 0; d <= sk.limit && i < 800; i += 1, d = addDays(d, 1)) {
@@ -4213,16 +4222,17 @@
       if (st === 'unknown') { sk.from = d; slotRequest(p, key); slotPaintStatus(p); return; }
       if (st === 'pending') { sk.from = d; slotPaintStatus(p); return; }
       if (st === 'failed') {
+        // the month that could not be loaded is shown with its Try again (the focus goes with it: calRender keeps the day of the focus in view)
         p.seek = null;
-        s.view = firstOf(d);
+        s.focus = d; s.view = firstOf(d);
         calRender(p, null);
         return;
       }
       var free = slotLists(p, iso).free;
-      if (free.length) { p.seek = null; slotChoosePair(p, d, free[0]); return; }
+      if (free.length) { p.seek = null; if (sk.show) { slotShowDay(p, d); } else { slotChoosePair(p, d, free[0]); } return; }
     }
     p.seek = null;
-    s.note = pkText('slotNoneFound');
+    if (!sk.show) { s.note = pkText('slotNoneFound'); }
     slotPaintStatus(p);
   }
 
@@ -4250,7 +4260,14 @@
     if (!p || p.kind !== 'slot' || !month) { return; }
     delete p.slots.pending[month];
     p.slots.failed[month] = true;
-    if (pickerOpen === p && p.state) { p.seek = null; slotPaintStatus(p); calRender(p, null); }
+    if (pickerOpen === p && p.state) {
+      // a search that waited for this month stops there and shows it, with its Try again
+      var sk = p.seek;
+      p.seek = null;
+      if (sk && isoOf(sk.from).slice(0, 7) === month) { p.state.focus = sk.from; p.state.view = firstOf(sk.from); }
+      slotPaintStatus(p);
+      calRender(p, null);
+    }
   }
 
   function slotViewed(p) {
@@ -4333,6 +4350,10 @@
       setFoot(p, 'apply');
       p.foot.insertAdjacentHTML('afterbegin', '<p class="mat-slots__summary" role="status"></p>');
       calRender(p, null);
+      // Without a value the panel opens on the month of the first free appointment (as far as Next free appointment looks): on the last day of a month that is the
+      // next one, not a month in which nothing can be chosen any more. Data that is loaded per month is asked for month after month until there is one; a button the
+      // person presses first ends that.
+      if (!v) { p.seek = { from: min, limit: max || addMonths(min, 12), show: true }; slotSeek(p); }
       slotRenderDay(p);
       slotPaintChoice(p);
       return $(CAL_FOCUS, p.body) || $('[data-slots-next]', p.body);
@@ -4345,6 +4366,8 @@
     viewed: slotViewed,
     pick: slotPickDay,
     click: function (p, t, e) {
+      // the month the panel opens on is looked for only until the person does something
+      if (p.seek && p.seek.show && t.closest('button')) { p.seek = null; slotPaintStatus(p); }
       var slot = t.closest('.mat-slot');
       if (slot) { if (!slot.disabled) { slotChoose(p, slot.getAttribute('data-time')); } return; }
       if (t.closest('[data-slots-next]')) {

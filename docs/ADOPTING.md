@@ -311,7 +311,8 @@ and to the changelog, and a unit test fails for a script that sends one that is 
 - An **appointment** (a doctor's practice, a rental pick-up) is booked with the appointment picker (`data-picker="slot"`, `FORM-18`): a month in which the days with a free time carry a dot and the others cannot
   be chosen, then the times of the chosen day, taken ones disabled with the word "Taken". It posts `2026-10-14T09:30` (with `data-duration="15"`: `2026-10-14T09:30..09:45`). The availability is data:
   `data-slots='{"2026-10-14": ["09:00", "09:15"]}'`, or the page answers `mat:slots-needed` per month (the event carries the month) with `MatUi.picker.setSlots(detail.picker, data, detail.month)`, so that a
-  server decides. `data-min="today"`, `data-min-notice="2h"`, `data-unavailable="hide"` and `data-group` shape it; Next free appointment jumps to the first free time.
+  server decides. `data-min="today"`, `data-min-notice="2h"`, `data-unavailable="hide"` and `data-group` shape it; Next free appointment jumps to the first free time. Without a value the panel opens on
+  the month of the first free appointment (on the last day of a month the next one), so a page that answers `mat:slots-needed` may be asked for the next month as soon as the panel opens.
 
   ```html
   <div class="mat-picker" data-picker="slot" data-min="today" data-min-notice="2h" data-duration="15">

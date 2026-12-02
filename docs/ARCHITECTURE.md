@@ -166,8 +166,10 @@ page; the picker only adds a button and a panel. A limit is a date, `today` or a
 The appointment picker (`KINDS.slot`, one value `2026-10-14T09:30`, with the length `..09:45`) is a panel picker whose panel holds that grid, with a dot on the days that have a free time, next to the
 list of the times of the chosen day (below it on a phone). It adds only what is its own: the availability (`data-slots`, or asked for per month through the event `mat:slots-needed` and answered with
 `MatUi.picker.setSlots`, with a loading and a failed state), the minimum notice, the shortcut to the next free appointment and the summary line. A time that has passed is never offered, and a time or a day
-that is not free says so in words, not only in a colour (`COLOR-04`). The browser checks answer the event themselves, so that no check depends on the day it runs; the documentation site answers it with
-generated days near today (`doc.js`), so that its examples keep working.
+that is not free says so in words, not only in a colour (`COLOR-04`). Without a value the panel opens on the month of the first free appointment: the search of the shortcut (`slotSeek`) with `show`, which
+shows that month and chooses nothing, and which the first button the person presses ends. The browser checks answer the event themselves and pin the clock of their pages (Playwright's `clock.setFixedTime`, to
+now or to `E2E_NOW`, and to the last day of a month and of a year for the month the panel opens on), so that no check depends on the day it runs; the documentation site answers it with generated days near
+today (`doc.js`), so that its examples keep working.
 ### The schedule
 
 The schedule (`LIST-14`, `mat-schedule`) shows events in time: an agenda under sticky day headings, a day, a week, a month and a year, paged by the unit of the view (buttons, keys, a swipe). It is data in, markup out: the author writes an

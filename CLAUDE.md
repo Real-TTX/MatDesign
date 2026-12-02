@@ -257,7 +257,10 @@ review of the whole book (what was found, what was added, what the owner has to 
   object): never copy the grid, change it there. Its texts are in `CAL_TEXT` (both languages, a test checks), found through `pkText`. API: `MatUi.calendar.setEvents/setDisabled/setValue/go`.
 - Appointment picker (`FORM-18`): `data-picker="slot"` (`KINDS.slot`) posts `2026-10-14T09:30` (`..09:45` with `data-duration`). Its panel is the same grid plus the times of the chosen day. Availability is
   `data-slots` JSON or, without it, asked per month with the event `mat:slots-needed` and answered with `MatUi.picker.setSlots(detail.picker, data, detail.month)`; the examples of the site are answered by
-  `doc.js`, the browser checks stop the event and answer it themselves. A taken time says "Taken" in words (`COLOR-04`); a time in the past is never offered.
+  `doc.js`, the browser checks stop the event and answer it themselves. A taken time says "Taken" in words (`COLOR-04`); a time in the past is never offered. Without a value the panel opens on the month of the
+  first free appointment (`slotSeek` with `show`: it shows the month and chooses nothing, asks lazy months one after the other, and the first button pressed in the panel ends it); with a value on its month.
+  **A check of days never assumes that tomorrow is in the month of today**: it computes from `calNow` (`calPlus`), opens its page with that clock (`open(options, url, calNow)`) and goes to a day's month (`gotoDay`)
+  or pins a day of its own (`page.clock.setFixedTime`); `E2E_NOW=2026-11-30T23:28:00 node run.js <url>` runs the calendar and appointment checks at that local time (the last day of a month, a year, a Sunday night).
 - Carousel (`LIST-13`): `.mat-carousel[data-carousel]` around `.mat-carousel__track` > `.mat-carousel__slide`. The strip scrolls and snaps in CSS (a scrollable strip without the script); the script names the slides,
   adds the bar (Previous, a dot per page, Next, Pause with `data-autoplay`), makes the slides out of view `inert` and says which page is shown. The buttons at the ends are `aria-disabled`, never `disabled` (the focus stays).
   Autoplay waits for the pointer and the focus, stops for good after any use of a control and never starts under `prefers-reduced-motion`. Texts in `CAR_TEXT` (English and German, a test checks).
