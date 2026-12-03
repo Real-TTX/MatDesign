@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Version 0.13.2 of the toolkit MatUi (what changed in each version: CHANGELOG.md; how to update an app: docs/VERSIONING.md).
+   Version 0.14.0 of the toolkit MatUi (what changed in each version: CHANGELOG.md; how to update an app: docs/VERSIONING.md).
    `node tools/bump.js` writes the version here, in matui.boot.js and in MatUiVersion (Directory.Build.props); window.MatUi.version has it.
    MatUi · behaviour
    Dependency-free. Everything is wired by delegated listeners and data-attributes, so server-rendered and dynamically added
@@ -19,6 +19,8 @@
                                             data-scheme-save-url (on the button or its group) posts scheme=<name or standard> like the theme. MatUi.scheme.get() / .set(name)
      data-look="depth|airy" (on <html>)     a look (COLOR-12): the script writes the colour of the header bar into <meta name="theme-color"> (the status bar of a phone, the bar of a
                                             browser), at the start and after a change of the theme, the scheme, the accent or the colours of the system
+     data-theme-color="own" (on <html>)     the page keeps <meta name="theme-color"> itself (a shell of its own that paints its own bar, such as a home screen): under a
+                                            look the script leaves the metas alone
      data-nav-toggle / data-nav-close       open / close the menu drawer (phones)
      data-nav-branch="key"                  the parent of a submenu in the menu (aria-expanded; the choice is remembered per app)
      data-nav-set="id" / data-nav-panel="id"  the menu switcher: an entry of its menu shows the panel of items with the same id; an entry that is a link
@@ -314,7 +316,9 @@
   // ---------------------------------------------------------------------------------------------- the colour of the status bar (COLOR-12)
   // Under a look (data-look on <html>) the top of a page is tinted, so it is not the colour an app wrote into <meta name="theme-color">, which a phone paints behind its status bar
   // (an installed app on iOS) and a browser behind its tabs or title bar. The script writes the colour the header bar has now (or the page, where there is no header bar) into
-  // every theme-color meta, at the start and after a change of the theme, the scheme, the accent or the colours of the system. A page without a look keeps the metas of its app.
+  // every theme-color meta, at the start and after a change of the theme, the scheme, the accent or the colours of the system. A page without a look keeps the metas of its app,
+  // and so does a page that says it keeps them itself (data-theme-color="own" on <html>: a shell of its own whose bar is not the header bar of the toolkit). It is read at each
+  // sync, so the attribute may come and go.
   var barCanvas = null;
   // a computed colour can be oklab() or color(): painted into one pixel it is plain rgb; null for a colour that is not opaque
   function barHex(colour) {
@@ -332,7 +336,7 @@
     } catch (e) { return null; }
   }
   function syncBarColour() {
-    if (!root.hasAttribute('data-look')) { return; }
+    if (!root.hasAttribute('data-look') || root.getAttribute('data-theme-color') === 'own') { return; }
     var colour = null;
     [$('.mat-topbar'), doc.body, root].some(function (el) {
       colour = el ? barHex(getComputedStyle(el).backgroundColor) : null;
@@ -8570,7 +8574,7 @@
   if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', init); } else { init(); }
 
   window.MatUi = {
-    version: '0.13.2',
+    version: '0.14.0',
     dialog: { open: openDialog, close: closeDialog },
     confirm: confirmDialog,
     alert: alertDialog,

@@ -120,6 +120,8 @@ public class LooksTests
         Assert.Contains("root.hasAttribute('data-look')", body);
         Assert.Contains("meta[name=\"theme-color\"]", body);
         Assert.Contains("$('.mat-topbar')", body);
+        // a page that keeps the colour itself (a shell of its own) says so, and the script leaves its metas alone: the check comes before anything is written
+        Assert.Contains("root.getAttribute('data-theme-color') === 'own'", body[..body.IndexOf("var colour", StringComparison.Ordinal)]);
         foreach (var name in new[] { "mat:theme", "mat:scheme", "mat:accent" })
         {
             Assert.Contains($"'{name}'", script[script.IndexOf("function syncBarColourSoon()", StringComparison.Ordinal)..]);

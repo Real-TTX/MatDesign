@@ -460,6 +460,40 @@ function seenAt(page, selector) {
       expect(b.metas, served, 'the metas without a look');
     });
     await flat.ctx.close();
+    // a shell of its own (a home screen) keeps its metas under a look: data-theme-color="own" on <html>, written into the page as it is served
+    const ownCtx = await browser.newContext(phoneOptions);
+    const ownPage = await ownCtx.newPage();
+    ownPage.on('pageerror', e => consoleErrors.push('own theme-color: ' + e.message));
+    const ownColour = '#123456';
+    let ownServed = null;
+    await ownPage.route(u => u.pathname === '/Preview', async route => {
+      const response = await route.fetch();
+      const html = (await response.text())
+        .replace(/<html\b/, '<html data-theme-color="own"')
+        .replace(/(<meta name="theme-color"[^>]*content=")[^"]*"/g, `$1${ownColour}"`);
+      ownServed = [...html.matchAll(/<meta name="theme-color"[^>]*>/g)].length;
+      await route.fulfill({ response, body: html });
+    });
+    await ownPage.goto(BASE + '/Preview?app=matmail&view=list&look=airy', { waitUntil: 'networkidle' });
+    await check('a page with data-theme-color="own" keeps its theme-color under a look', async () => {
+      const look = await ownPage.evaluate(() => [document.documentElement.getAttribute('data-look'), document.documentElement.getAttribute('data-theme-color')]);
+      expect(look, ['airy', 'own'], 'the look and the attribute');
+      const b = await bar(ownPage);
+      expectTrue(ownServed > 0 && b.metas.length === ownServed && b.metas.every(m => m === ownColour), `theme-color ${JSON.stringify(b.metas)} is not the page's own ${ownColour}`);
+      expectTrue(b.topbar !== ownColour, 'the header bar has the colour of the test: ' + b.topbar);
+    });
+    await check('... also after a change of the theme, and the script takes over again when the attribute goes', async () => {
+      await ownPage.evaluate(() => MatUi.theme.set('dark'));
+      await ownPage.waitForTimeout(500);
+      const dark = await bar(ownPage);
+      expectTrue(dark.metas.every(m => m === ownColour), `dark: theme-color ${JSON.stringify(dark.metas)} is not the page's own ${ownColour}`);
+      await ownPage.evaluate(() => { document.documentElement.removeAttribute('data-theme-color'); MatUi.theme.set('light'); });
+      await ownPage.waitForTimeout(500);
+      const light = await bar(ownPage);
+      expectTrue(light.metas.every(m => m === light.topbar), `without the attribute: theme-color ${JSON.stringify(light.metas)} is not the header bar ${light.topbar}`);
+      await ownPage.evaluate(() => MatUi.theme.set('system'));
+    });
+    await ownCtx.close();
   }
 
   // ---------------------------------------------------------------------------------------------------- the phone drawer
