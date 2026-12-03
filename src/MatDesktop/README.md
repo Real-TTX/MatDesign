@@ -28,12 +28,12 @@ added to the sprite first (`tools/icons.js`), never drawn here.
 **The sizes are those of MatUi's compact density with a mouse** (`data-density="compact"` with `pointer: fine`): controls 34 px, body type 14 px, the radii and the
 spacing of the tokens. A desktop window is used with a mouse; the touch sizes of the web (44 px) do not apply.
 
-**No colour schemes yet**: `data-scheme` (paper, contrast, oled, `COLOR-09`) is not part of MatDesktop 0.2; the accent text keeps all of the accent, as in the standard look.
+**No colour schemes yet**: `data-scheme` (paper, contrast, oled, `COLOR-09`) is not part of MatDesktop 0.3; the accent text keeps all of the accent, as in the standard look.
 
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.2.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.3.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
@@ -186,6 +186,11 @@ program "Matmon Agent", the computer `ANNA-PC`, version 1.4.2), in light and dar
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.3.0
+
+The icon `MatIcon.grid-small` (2026-12-03): nine small squares 3 × 3, the symbol of a view of small tiles (an app grid like a phone's home screen) beside `grid` (big tiles, 2 × 2)
+and `list`; also in `MatIconPaths`. Nothing to change in a program that takes 0.3.0 but copying it.
 
 ## 0.2.0
 
