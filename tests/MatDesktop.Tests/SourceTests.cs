@@ -10,7 +10,7 @@ public sealed partial class SourceTests
     public static readonly string[] AvaloniaFree =
     [
         "Tokens/MatTokens.g.cs", "Tokens/MatColor.cs", "Tokens/MatPalette.cs",
-        "Tokens/MatIconPaths.g.cs", "MatText.cs", "MatVersion.cs", "MatState.cs", "MatDesktopInfo.cs", "MatSingleInstance.cs", "Tray/MatTrayMenu.cs",
+        "Tokens/MatIconPaths.g.cs", "MatText.cs", "MatVersion.cs", "MatState.cs", "MatDesktopInfo.cs", "MatSingleInstance.cs", "Tray/MatTrayMenu.cs", "Windows/MatWindowPlacement.cs",
     ];
 
     /// <summary>The literal colours that are allowed, and where: the red of the close button of Windows (MatTitleBar says why).</summary>

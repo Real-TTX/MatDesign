@@ -67,6 +67,8 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   macOS and Linux a lock file in the data folder and a Unix socket do the same.
 - **Close hides, Quit ends** (`DESK-06`). `ShutdownMode.OnExplicitShutdown`. Close, Escape in the main window and Alt+F4 hide the window. Only **Quit / Beenden** in the tray menu (and the app
   menu of macOS, ⌘Q) ends the program. Started by autostart (`--autostart`, `--tray`) the program starts hidden in the tray.
+  The main window starts where it was (`MatWindow.RestorePlacement`, the rule of `MatWindowPlacement`): wholly on the screens connected now it keeps its place, size and state; wholly or partly
+  outside of them it gets its default size centred on the primary screen; maximised or in full screen it starts so again, on the screen where it was visible or else on the primary one, with normal bounds that fit.
 - **The keyboard** (`DESK-07`). Tab order, arrows in lists, Enter for the default action, Escape to close or go back, a visible focus ring in the accent. A shortcut is in the tooltip:
   `Anheften (Strg+P)` / `Pin (Ctrl+P)`, on macOS `⌘P`. A list may name its keys in a line at its foot (ThixClip: ↵ Einfügen, ↑↓ Auswählen, Strg D Favorit ...). Icon-only buttons have
   `AutomationProperties.Name` and a tooltip with the same words.
