@@ -14,6 +14,7 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | Every icon of the sprite as a geometry, and the control that strokes it (or fills it: `IsFilled`) | `Themes/MatIcons.axaml` (generated), `Controls/MatIcon.cs` | `DESK-09` |
 | Every icon of the sprite as plain segments for a program without Avalonia (WinForms) | `Tokens/MatIconPaths.g.cs` (generated) | `DESK-09`, `AGENT-05` |
 | The window, the title bar with the caption buttons of the system, the menu that folds to a rail | `Controls/MatWindow.cs`, `MatTitleBar.cs`, `MatNav.cs` | `DESK-03`, `DESK-04` |
+| Where a window starts: where it was, or centred when that lies outside the screens connected now; maximised or full screen again | `Windows/MatWindowPlacement.cs`, `Controls/MatWindow.cs` | `DESK-06` |
 | Setting rows, form fields, facts, a value to copy, the state as a dot and a word | `Controls/MatSettingRow.cs`, `MatFacts.cs`, `MatCopyField.cs`, `MatStateDot.cs`, `MatState.cs` | `DESK-04`, `TRAY-02`, `COLOR-04`, `AGENT-02` |
 | The version, the texts in English and German | `MatVersion.cs`, `MatText.cs` | `SETUP-07`, `DESK-08` |
 | The tray: the menu in the order of the rule, the icons with the dot of the state, the clicks, a notification of its own, the Info window | `Tray/MatTrayMenu.cs`, `MatTray.cs`, `MatTrayIcons.cs`, `MatNotification.cs`, `Windows/MatInfoWindow.cs` | `TRAY-01` … `TRAY-05` |
@@ -31,12 +32,12 @@ added to the sprite first (`tools/icons.js`), never drawn here.
 **The sizes are those of MatUi's compact density with a mouse** (`data-density="compact"` with `pointer: fine`): controls 34 px, body type 14 px, the radii and the
 spacing of the tokens. A desktop window is used with a mouse; the touch sizes of the web (44 px) do not apply.
 
-**No colour schemes yet**: `data-scheme` (paper, contrast, oled, `COLOR-09`) is not part of MatDesktop 0.3; the accent text keeps all of the accent, as in the standard look.
+**No colour schemes yet**: `data-scheme` (paper, contrast, oled, `COLOR-09`) is not part of MatDesktop 0.4; the accent text keeps all of the accent, as in the standard look.
 
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.3.2 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.4.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
@@ -275,6 +276,30 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.4.0
+
+Where a window starts (2026-12-03, on top of 0.3.2: the ribbon line and grid-small together): `MatWindowPlacement` (plain C#) remembers a window – its top left corner in the units of the desktop, its normal size in
+device-independent pixels, `MatWindowMode` Normal, Maximized or FullScreen – and `MatWindowPlacement.Restore(saved, defaultWidth, defaultHeight, screens)` is the rule of the next start:
+
+- a window that lies wholly in the work areas of the screens connected now starts where it was (8 px past an edge still count: the invisible frame of a window snapped by Windows);
+- one that lies wholly or partly outside of them (a screen unplugged, a smaller resolution, a window larger than the screen) gets the default size centred on the primary screen,
+  never larger than its work area; a window never placed is centred there in its size when that fits;
+- a maximised or full screen window starts so again, on the screen where it was visible (the one with the most of it), else on the primary screen; its normal bounds – the ones it
+  goes back to – are kept when they lie wholly on the screens, else it gets the default size centred on that screen.
+
+`MatWindow.RestorePlacement(saved, defaultSize)` applies it in the constructor (`ScreenAreas()` gives the screens: on macOS the desktop counts in points), and
+`PlacementChanged` tells where the window is once it stood still for 600 ms after a move, a resize or a change of its state (never while minimised or hidden; while
+maximised the normal bounds it goes back to). To take it: copy again; a program on 0.2.0 or 0.3.x changes nothing else. A program stores the placement in its settings (`X`, `Y` as numbers or null, `Mode.ToString()`, read back with `MatWindowPlacement.ParseMode`):
+
+```csharp
+RestorePlacement(new MatWindowPlacement(settings.WindowX, settings.WindowY, settings.WindowWidth, settings.WindowHeight, MatWindowPlacement.ParseMode(settings.WindowMode)),
+    new Size(1180, 760)); // the size of the first start
+PlacementChanged += (_, placement) => SettingsService.Remember(current => current with
+{
+    WindowX = placement.X, WindowY = placement.Y, WindowWidth = placement.Width, WindowHeight = placement.Height, WindowMode = placement.Mode.ToString(),
+});
+```
 
 ## 0.3.2
 
