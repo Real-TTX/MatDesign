@@ -14,6 +14,8 @@ const extra = {
   'sliders': "<line x1='4' y1='21' x2='4' y2='14'/><line x1='4' y1='10' x2='4' y2='3'/><line x1='12' y1='21' x2='12' y2='12'/><line x1='12' y1='8' x2='12' y2='3'/><line x1='20' y1='21' x2='20' y2='16'/><line x1='20' y1='12' x2='20' y2='3'/><line x1='1' y1='14' x2='7' y2='14'/><line x1='9' y1='8' x2='15' y2='8'/><line x1='17' y1='16' x2='23' y2='16'/>",
   'list': "<line x1='8' y1='6' x2='21' y2='6'/><line x1='8' y1='12' x2='21' y2='12'/><line x1='8' y1='18' x2='21' y2='18'/><line x1='3' y1='6' x2='3.01' y2='6'/><line x1='3' y1='12' x2='3.01' y2='12'/><line x1='3' y1='18' x2='3.01' y2='18'/>",
   'grid': "<rect x='3' y='3' width='7' height='7'/><rect x='14' y='3' width='7' height='7'/><rect x='14' y='14' width='7' height='7'/><rect x='3' y='14' width='7' height='7'/>",
+  // small tiles (an app grid like a phone's home screen): nine squares 3 x 3, beside 'grid' (big tiles, 2 x 2) and 'list'
+  'grid-small': "<rect x='3.5' y='3.5' width='3' height='3' rx='.5'/><rect x='10.5' y='3.5' width='3' height='3' rx='.5'/><rect x='17.5' y='3.5' width='3' height='3' rx='.5'/><rect x='3.5' y='10.5' width='3' height='3' rx='.5'/><rect x='10.5' y='10.5' width='3' height='3' rx='.5'/><rect x='17.5' y='10.5' width='3' height='3' rx='.5'/><rect x='3.5' y='17.5' width='3' height='3' rx='.5'/><rect x='10.5' y='17.5' width='3' height='3' rx='.5'/><rect x='17.5' y='17.5' width='3' height='3' rx='.5'/>",
   'more-horizontal': "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
   'more-vertical': "<circle cx='12' cy='12' r='1'/><circle cx='12' cy='5' r='1'/><circle cx='12' cy='19' r='1'/>",
   'chevron-down': "<polyline points='6 9 12 15 18 9'/>",

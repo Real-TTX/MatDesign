@@ -31,7 +31,7 @@ added to the sprite first (`tools/icons.js`), never drawn here.
 **The sizes are those of MatUi's compact density with a mouse** (`data-density="compact"` with `pointer: fine`): controls 34 px, body type 14 px, the radii and the
 spacing of the tokens. A desktop window is used with a mouse; the touch sizes of the web (44 px) do not apply.
 
-**No colour schemes yet**: `data-scheme` (paper, contrast, oled, `COLOR-09`) is not part of MatDesktop 0.2; the accent text keeps all of the accent, as in the standard look.
+**No colour schemes yet**: `data-scheme` (paper, contrast, oled, `COLOR-09`) is not part of MatDesktop 0.3; the accent text keeps all of the accent, as in the standard look.
 
 ## Use it in a program
 
@@ -284,9 +284,13 @@ The word mark beside the logo stays (2026-12-03, `DESK-03`):
   could come back unmeasured after a minimised or maximised window, and only the logo showed until the menu was folded and opened (ThixPhoto on 2026-12-02, ThixSense on
   2026-12-03, seen in the dark theme). The word mark is now taken out only when `WordMark` names another control; a change of the window state refreshes only the caption buttons.
 - `IsNameVisible = false` (a folded menu) holds for a name or a word mark set later too: a new name or word mark no longer shows beside the rail.
+- The icon `MatIcon.grid-small` (also in `MatIconPaths`): nine small squares 3 × 3, the symbol of a view of small tiles (an app grid like a phone's home screen) beside
+  `grid` (big tiles, 2 × 2) and `list`. It came first on the branch `feature/desktop-and-services` as a 0.3.0 of its own (2026-12-03, without the ribbon), which
+  ThixLauncher copied; 0.3.2 brings both lines together.
 
 To take it: copy again. A program that hides and shows the word mark after a change of the window state, the theme or the activation to get it back drops that
-(ThixPhoto: `PhotoSidebar.RefreshTitleBar`, ThixSense: `MainWindow.RefreshWordMark`).
+(ThixPhoto: `PhotoSidebar.RefreshTitleBar`, ThixSense: `MainWindow.RefreshWordMark`). A program on the 0.3.0 with `grid-small` (ThixLauncher) also gets the ribbon of 0.3.0
+and 0.3.1 with it; nothing to change.
 
 ## 0.3.1
 
