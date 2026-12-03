@@ -13,6 +13,11 @@ A change that an app can see is written down under **Unreleased** in the pull re
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-03
+### Added
+
+- A page can keep its own `<meta name="theme-color">` under a look: `data-theme-color="own"` on `<html>` (rule `COLOR-12`). Since 0.13.1 the script writes the colour of the header bar into every theme-color meta when `<html>` has `data-look`; a page with a shell of its own that has no header bar of the toolkit and paints its bar itself (a home screen that keeps the colour of its status bar) lost its colour to it and had to give up the look. With the attribute the script leaves the metas alone, at the start and after a change of the theme, the scheme, the accent or the colours of the system. Taken away, the attribute gives the metas back to the script at once (it writes the colour of the header bar then); put on again, it leaves them as they are for the page to write. Nothing to do for an app but copy the files; a page that dropped `data-look` for this reason can take it back with the attribute.
+
 ## [0.13.2] - 2026-12-02
 ### Added
 
