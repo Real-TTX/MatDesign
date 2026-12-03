@@ -36,7 +36,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.3.1 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.3.2 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
@@ -275,6 +275,18 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.3.2
+
+The word mark beside the logo stays (2026-12-03, `DESK-03`):
+
+- `MatTitleBar` no longer takes the word mark out of the bar and puts it back on every change of the window state (and of the name, the logo or the close key). On Windows it
+  could come back unmeasured after a minimised or maximised window, and only the logo showed until the menu was folded and opened (ThixPhoto on 2026-12-02, ThixSense on
+  2026-12-03, seen in the dark theme). The word mark is now taken out only when `WordMark` names another control; a change of the window state refreshes only the caption buttons.
+- `IsNameVisible = false` (a folded menu) holds for a name or a word mark set later too: a new name or word mark no longer shows beside the rail.
+
+To take it: copy again. A program that hides and shows the word mark after a change of the window state, the theme or the activation to get it back drops that
+(ThixPhoto: `PhotoSidebar.RefreshTitleBar`, ThixSense: `MainWindow.RefreshWordMark`).
 
 ## 0.3.1
 

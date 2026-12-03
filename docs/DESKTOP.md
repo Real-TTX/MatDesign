@@ -25,7 +25,7 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 
 - **Copy, do not reference** (`CODE-03`). `node tools/matdesktop-copy.js <folder of the program's project>` writes the files into `<folder>/MatDesktop/`, each with the line
   `// MatDesktop <version> – a copy from MatDesign, do not edit here` (an XML comment in `.axaml`), a manifest `matdesktop.version` with the SHA-256 of each file, and removes the files of an
-  older copy. The version is `MatDesktopVersion` (0.3.1; its README lists what each version brought).
+  older copy. The version is `MatDesktopVersion` (0.3.2; its README lists what each version brought).
 - **Generated from MatUi, never by hand.** `node tools/desktop.js` writes `Tokens/MatTokens.g.cs` from `matui.tokens.css` (the colours of light and dark, the sizes, the type, the motion and
   the rules by which the accent tokens are derived) and `Themes/MatIcons.axaml` from the sprite (every symbol as a geometry `MatIcon.<name>`), and the same icons as plain segments for WinForms (`Tokens/MatIconPaths.g.cs`: MoveTo, LineTo, CubicTo, Close; a test holds them to the geometries). CI runs it and fails on a difference.
   **A desktop window is used with a mouse, so the sizes are those of MatUi's compact density with a fine pointer**: controls 34 px, body type 14 px, the radii and the spacing of the tokens.
@@ -269,8 +269,8 @@ material of the demo: on another template the pages show only their drawn specim
 
 ## 7. Where the programs stand (2026-11-16)
 
-- **MatDesktop** 0.3.1 (the toolkit, section 1a). ThixClip is on 0.2.0; 0.3.0 brings the ribbon, the backstage and the status bar of document programs (`DESK-11`), 0.3.1 what the first
-  of them found (2026-11-19).
+- **MatDesktop** 0.3.2 (the toolkit, section 1a). ThixClip is on 0.2.0; 0.3.0 brings the ribbon, the backstage and the status bar of document programs (`DESK-11`), 0.3.1 what the first
+  of them found (2026-11-19), 0.3.2 a word mark in the title bar that stays after a change of the window state (2026-12-03).
 - **ThixWrite, ThixCalc, ThixShow** (the repository ThixOffice, planned 2026-11-18): document programs on MatDesktop 0.3.x, a ribbon instead of the menu (`DESK-11`).
 - **ThixClip** is on MatDesktop (branch `feature/matdesktop`) and follows DESK, TRAY and SETUP. Left: German only (`DESK-08`); the DisplayVersion in Installed apps lacks the channel
   (`SETUP-07`); two notifications are for events the user caused (`TRAY-04`); macOS is not checked on a Mac.
