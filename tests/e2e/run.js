@@ -482,15 +482,22 @@ function seenAt(page, selector) {
       expectTrue(ownServed > 0 && b.metas.length === ownServed && b.metas.every(m => m === ownColour), `theme-color ${JSON.stringify(b.metas)} is not the page's own ${ownColour}`);
       expectTrue(b.topbar !== ownColour, 'the header bar has the colour of the test: ' + b.topbar);
     });
-    await check('... also after a change of the theme, and the script takes over again when the attribute goes', async () => {
+    await check('... also after a change of the theme', async () => {
       await ownPage.evaluate(() => MatUi.theme.set('dark'));
       await ownPage.waitForTimeout(500);
       const dark = await bar(ownPage);
       expectTrue(dark.metas.every(m => m === ownColour), `dark: theme-color ${JSON.stringify(dark.metas)} is not the page's own ${ownColour}`);
-      await ownPage.evaluate(() => { document.documentElement.removeAttribute('data-theme-color'); MatUi.theme.set('light'); });
+    });
+    await check('the script takes the metas over at once when the attribute goes, without a change of the colours, and follows the theme again', async () => {
+      // the transition of the theme above is over (500 ms): nothing but the attribute changes here
+      await ownPage.evaluate(() => document.documentElement.removeAttribute('data-theme-color'));
+      await ownPage.waitForTimeout(100);
+      const gone = await bar(ownPage);
+      expectTrue(gone.metas.length > 0 && gone.metas.every(m => m === gone.topbar), `the attribute taken away: theme-color ${JSON.stringify(gone.metas)} is not the header bar ${gone.topbar}`);
+      await ownPage.evaluate(() => MatUi.theme.set('light'));
       await ownPage.waitForTimeout(500);
       const light = await bar(ownPage);
-      expectTrue(light.metas.every(m => m === light.topbar), `without the attribute: theme-color ${JSON.stringify(light.metas)} is not the header bar ${light.topbar}`);
+      expectTrue(light.topbar !== gone.topbar && light.metas.every(m => m === light.topbar), `light: theme-color ${JSON.stringify(light.metas)}, header bar ${light.topbar}`);
       await ownPage.evaluate(() => MatUi.theme.set('system'));
     });
     await ownCtx.close();
