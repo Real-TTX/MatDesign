@@ -17,7 +17,7 @@ public sealed partial class DesktopPagesTests(WebApplicationFactory<Program> fac
     private static readonly string[] Areas = ["DESK", "TRAY", "SETUP", "AGENT"];
 
     /// <summary>The desktop rules the owner decided after the first day (2026-11-15).</summary>
-    private static readonly Dictionary<string, string> AddedOn = new() { ["SETUP-08"] = "2026-11-19" };
+    private static readonly Dictionary<string, string> AddedOn = new() { ["DESK-11"] = "2026-11-18", ["SETUP-08"] = "2026-11-19" };
 
     private static readonly (string Url, string Page, string Area)[] PageList =
     [
@@ -95,7 +95,7 @@ public sealed partial class DesktopPagesTests(WebApplicationFactory<Program> fac
                 Assert.DoesNotContain(MatWords.Find(text ?? string.Empty), f => f.Kind != MatWords.Toolkit);
             }
 
-            // added on the day the owner decided them (the install options of SETUP-08 later, 2026-11-19); a later line only changes them
+            // added on the day the owner decided them (DESK-11 for the document programs 2026-11-18, the install options of SETUP-08 2026-11-19); a later line only changes them
             var lines = RuleChanges.For(rule.Id);
             Assert.Equal(RuleChangeKind.Added, lines[0].Kind);
             Assert.Equal(AddedOn.GetValueOrDefault(rule.Id, "2026-11-15"), lines[0].Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));

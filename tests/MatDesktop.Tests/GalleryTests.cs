@@ -84,6 +84,73 @@ public sealed class GalleryTests
         Assert.All(Directory.GetFiles(Folder, "matdesktop-*.png"), f => Assert.True(new FileInfo(f).Length < 200_000, f));
     }
 
+    /// <summary>
+    /// The window of a document program (the sample word processor of <see cref="RibbonSample"/>): the ribbon on Start, the same in a narrow window (the groups shrunk), the key tips after Alt,
+    /// a folded ribbon, the backstage, in light and dark.
+    /// </summary>
+    [AvaloniaFact]
+    public void The_ribbon_the_backstage_and_the_status_bar_are_drawn_in_light_and_dark()
+    {
+        if (Folder is null)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(Folder);
+        MatText.Language = "de"; // the sample is a German word processor
+        try
+        {
+            DrawRibbons();
+        }
+        finally
+        {
+            MatText.Language = "en";
+            Ui.Theme(false);
+        }
+
+        Assert.All(Directory.GetFiles(Folder, "matdesktop-*.png"), f => Assert.True(new FileInfo(f).Length < 200_000, f));
+    }
+
+    private static void DrawRibbons()
+    {
+        foreach (var dark in new[] { false, true })
+        {
+            Ui.Theme(dark);
+            var mode = dark ? "dark" : "light";
+
+            var (window, ribbon, backstage, _) = RibbonSample.Window();
+            window.Show();
+            Save(Ui.Frame(window), $"matdesktop-ribbon-{mode}.png");
+
+            ribbon.ShowKeyTips();
+            ribbon.TypeKeyTip("S");
+            Save(Ui.Frame(window), $"matdesktop-ribbon-keytips-{mode}.png");
+            ribbon.HideKeyTips();
+            window.FocusManager?.ClearFocus();
+
+            ribbon.Definition.ShowContext("table");
+            ribbon.SelectTab("insert");
+            Save(Ui.Frame(window), $"matdesktop-ribbon-insert-{mode}.png");
+            ribbon.Definition.HideContext("table");
+            ribbon.SelectTab("start");
+
+            ribbon.IsCollapsed = true;
+            Save(Ui.Frame(window), $"matdesktop-ribbon-collapsed-{mode}.png");
+            ribbon.IsCollapsed = false;
+
+            backstage.Open();
+            backstage.Select(backstage.Items[1]);
+            window.FocusManager?.ClearFocus();
+            Save(Ui.Frame(window), $"matdesktop-backstage-{mode}.png");
+            window.Close();
+
+            var (narrow, _, _, _) = RibbonSample.Window(width: 780);
+            narrow.Show();
+            Save(Ui.Frame(narrow), $"matdesktop-ribbon-narrow-{mode}.png");
+            narrow.Close();
+        }
+    }
+
     private static void Save(Bitmap frame, string name)
     {
         frame.Save(Path.Combine(Folder!, name));

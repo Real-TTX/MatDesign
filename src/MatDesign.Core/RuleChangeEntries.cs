@@ -230,6 +230,9 @@ public static partial class RuleChanges
         Chg("2026-11-16", "DESK-09", "94ca876a", "The icons come from the geometry that the toolkit's library for desktop programs generates from the sprite, no longer from a script of each program."),
         Chg("2026-11-16", "DESK-09", "95939103", "The icons of a WinForms window come from the toolkit's library for desktop programs too: plain segments generated from the sprite like the geometries of Avalonia."),
 
+        // ---- document programs (the owner, 2026-11-18): a ribbon instead of the menu, a backstage behind File
+        Add("2026-11-18", "DESK-11", "2dae1031", "Document programs have a ribbon instead of the menu and a backstage behind File, with the version at its foot."),
+
         // ---- install options (docs/DESKTOP.md): one installer.json per program, read by the setup, a launcher and an installer
         Chg("2026-11-19", "SETUP-05", "18e42e9b", "A desktop program installs, updates and configures itself without a window with the install options; a wrong option ends with exit code 2 and installs nothing."),
         Chg("2026-11-19", "SETUP-06", "21333fb4", "The update manifest carries the install options of the program as installer."),

@@ -597,9 +597,10 @@ public sealed partial class ComponentsPagesTests(WebApplicationFactory<Program> 
 
     // What the pages weighed when the budgets were set (docs/ARCHITECTURE.md, "Components pages"): the overview 93,134 bytes with 1,463 elements, the largest page of a component (itemlist-contents)
     // 277,938 bytes with 5,727 elements; the components page before was 3,183,876 bytes with 68,881 elements. A budget is the measurement and a fifth more, room for a few components and a few
-    // words: when one is reached, look at the page before raising it.
-    private const int OverviewBytes = 110_000;
-    private const int OverviewElements = 1_800;
+    // words: when one is reached, look at the page before raising it. Raised from 110,000 on 2026-11-18: the icons of office documents (the ribbon of MatDesktop) made the sprite that every page
+    // carries inline 14 KB and 240 elements larger; the overview itself did not change (113,166 bytes and 1,903 elements then).
+    private const int OverviewBytes = 125_000;
+    private const int OverviewElements = 2_100;
     private const int DetailBytes = 340_000;
     private const int DetailElements = 7_000;
 
