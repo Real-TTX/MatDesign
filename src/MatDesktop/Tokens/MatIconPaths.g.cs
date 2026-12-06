@@ -28,7 +28,7 @@ public readonly record struct MatPathSegment(MatPathVerb Verb, double X = 0, dou
 public sealed record MatIconPath(IReadOnlyList<MatPathSegment> Stroke, IReadOnlyList<MatPathSegment> Fill);
 
 /// <summary>
-/// Every symbol of the sprite (196) as segments on its 24 × 24 grid, for a program without Avalonia: arcs and quadratic curves are cubic Béziers, every figure starts with a MoveTo.
+/// Every symbol of the sprite (197) as segments on its 24 × 24 grid, for a program without Avalonia: arcs and quadratic curves are cubic Béziers, every figure starts with a MoveTo.
 /// The same picture as the geometries <c>MatIcon.&lt;name&gt;</c> of <c>Themes/MatIcons.axaml</c> (a test compares them). Stroke with a line of 2 and round ends, scaled to the size.
 /// </summary>
 public static class MatIconPaths
@@ -109,6 +109,7 @@ public static class MatIconPaths
         ["file-text"] = new([M(14, 2), L(6, 2), C(4.895, 2, 4, 2.895, 4, 4), L(4, 20), C(4, 21.105, 4.895, 22, 6, 22), L(18, 22), C(19.105, 22, 20, 21.105, 20, 20), L(20, 8), Z, M(14, 2), L(14, 8), L(20, 8), M(16, 13), L(8, 13), M(16, 17), L(8, 17)], []),
         ["fill"] = new([M(11, 7), L(6, 2), M(18.992, 12), L(2.041, 12), M(21.145, 18.38), C(20.562, 17.901, 20.158, 17.238, 20, 16.5), C(19.845, 17.239, 19.441, 17.903, 18.855, 18.38), C(18.28, 18.84, 18, 19.4, 18, 19.975), C(17.993, 20.51, 18.201, 21.025, 18.577, 21.405), C(18.953, 21.786, 19.465, 22, 20, 22), C(20.535, 22, 21.047, 21.786, 21.423, 21.405), C(21.799, 21.025, 22.007, 20.51, 22, 19.975), C(22, 19.395, 21.715, 18.845, 21.145, 18.38), M(8.5, 4.5), L(10.648, 2.352), C(11.119, 1.882, 11.881, 1.882, 12.352, 2.352), L(19.648, 9.648), C(20.118, 10.119, 20.118, 10.881, 19.648, 11.352), L(12.056, 18.944), C(10.644, 20.355, 8.356, 20.355, 6.944, 18.944), L(3.056, 15.056), C(1.645, 13.644, 1.645, 11.356, 3.056, 9.944), L(5.67, 7.33)], []),
         ["filter"] = new([M(22, 3), L(2, 3), L(10, 12.46), L(10, 19), L(14, 21), L(14, 12.46), L(22, 3), Z], []),
+        ["floor-plan"] = new([M(10, 21), L(5, 21), C(3.895, 21, 3, 20.105, 3, 19), L(3, 5), C(3, 3.895, 3.895, 3, 5, 3), L(19, 3), C(20.105, 3, 21, 3.895, 21, 5), L(21, 19), C(21, 20.105, 20.105, 21, 19, 21), L(16, 21), M(13, 3), L(13, 11), L(21, 11), M(16, 21), L(16, 15)], []),
         ["folder"] = new([M(22, 19), C(22, 20.105, 21.105, 21, 20, 21), L(4, 21), C(2.895, 21, 2, 20.105, 2, 19), L(2, 5), C(2, 3.895, 2.895, 3, 4, 3), L(9, 3), L(11, 6), L(20, 6), C(21.105, 6, 22, 6.895, 22, 8), Z], []),
         ["folder-open"] = new([M(6, 14), L(7.5, 11.1), C(7.832, 10.44, 8.501, 10.017, 9.24, 10), L(20, 10), C(20.619, 9.999, 21.204, 10.285, 21.584, 10.774), C(21.963, 11.263, 22.095, 11.9, 21.94, 12.5), L(20.4, 18.5), C(20.171, 19.388, 19.367, 20.006, 18.45, 20), L(4, 20), C(2.895, 20, 2, 19.105, 2, 18), L(2, 5), C(2, 3.895, 2.895, 3, 4, 3), L(7.9, 3), C(8.58, 2.993, 9.216, 3.332, 9.59, 3.9), L(10.4, 5.1), C(10.77, 5.662, 11.397, 6, 12.07, 6), L(18, 6), C(19.105, 6, 20, 6.895, 20, 8), L(20, 10)], []),
         ["font-colour"] = new([M(4, 20), L(20, 20), M(6, 16), L(12, 4), L(18, 16), M(8, 12), L(16, 12)], []),
