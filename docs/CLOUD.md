@@ -17,7 +17,7 @@ ThixContacts). A Mat app uses the same services as a Thix app: it signs in like 
 | --- | --- | --- | --- |
 | Sign-in | `/api/v1/devices/link` (in the browser, every account), `/devices/login` (password), `/devices/handoff` (ThixLauncher) | every app | live |
 | General sync | `/api/v1/sync/changes`, `/wait`, `/push` | every app without a module | live |
-| **Mail** | `/api/v1/mail`, `/api/v1/mail/send` | every app | **new, step 1** |
+| **Mail** | `/api/v1/mail`, `/api/v1/mail/send` | every app | **live (6.12.2026), step 1** |
 | **Backups** | `/api/v1/backups` | every app | **new, step 3** |
 
 A service is on for every app. An administrator switches **an app** off (403, as today), not a service per app. Mail is available only when MatCloud has a way to send
@@ -33,16 +33,16 @@ the administrator's own SMTP settings (Administration › Mail: server, port, en
 
 **Routes** (device token, protocol header, as every route):
 
-- `GET /api/v1/mail` returns `MailStatus { available, senderAddress, maxRecipients, maxMessageBytes, dailyLimit, sentToday }`. The app asks before it offers "über MatCloud".
+- `GET /api/v1/mail` returns `MailStatus { available, senderAddress, maxRecipients, maxMessageBytes, dailyLimit, sentToday, monthlyLimit?, sentMonth, note? }` for the account. The app asks before it offers "über MatCloud".
 - `POST /api/v1/mail/send` takes `MailMessage { to[], cc[], bcc[], subject, text, html?, senderName?, replyTo?, attachments[] { fileName, contentType, content (base64) } }` and returns
   `MailSent { id, sentAt }`.
-  Status codes: 400 (`field`) for a wrong field, 413 when it is too large, 429 above the daily limit, 503 when mail is not set up, 502 when the mail server refused it
+  Status codes: 400 (`field`) for a wrong field, 413 when it is too large, 403 when an administrator stopped the account, 429 above a limit, 503 when mail is not set up, 502 when the mail server refused it
   (its message, in German).
 
 **Sender:** the mail is **from the cloud's sender address** with the app's sender name: `"Muster GmbH" <cloud@example.com>`. **Reply-To** is the app's `replyTo` (the company's
 address). It is never sent *from* the company's address: SPF and DKIM of that domain would fail, and the mail would land in spam.
 
-**Limits:** 50 recipients, 20 MB per message including attachments, and a daily limit per account. The administrator sets the daily limit (default 200).
+**Limits:** at most 50 recipients and 20 MB per message including attachments. Under Administration › Mail › Grenzen the administrator sets, per account, 24 hours (default 200) and 30 days (default none), all accounts together in 24 hours (to protect the mail account of the provider) and fewer recipients per mail. Under Administration › Benutzer one account gets its own limits or is stopped.
 
 **Records:** the account sees its **sent mails** (Konto › Gesendete Mails): when, app, device, recipients, subject, size and outcome. They are kept for 90 days.
 The text and the attachments are never stored or logged. An administrator sees only the counts per day, not the mails of others (MatCloud's rule: an administrator has no
