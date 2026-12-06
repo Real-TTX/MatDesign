@@ -126,6 +126,9 @@ public static class AppRegistry
         new("matgit", "MatGit", "Git server: repositories, issues, pull requests and organizations", Productivity, "#7c5a00", "commit-graph", "MatGit",
             FoundAccent: "#7c5a00", LogoColor: "#7c5a00", Port: 7084, CssPrefix: "mat-, mg-", TokenScheme: "--mat-*",
             Notes: "New app (2026-11-30): the Git server of the family (git over HTTP and SSH on 7022, issues, pull requests, webhooks, a Gitea-compatible API), on MatUi from the start. Bronze, white text 6.3:1; its first rust #9c3d12 was 0.19 from Matcad. Its logo is a commit graph on the flat accent tile."),
+        new("matroom", "MatRoom", "Room planner in 2D and 3D with AI", Productivity, "#8b5e3c", "floor-plan", "MatRoom",
+            FoundAccent: "#8b5e3c", LogoColor: "#8b5e3c", Port: 7081, CssPrefix: "mr-", TokenScheme: "--mat-*",
+            Notes: "New app (2026-12-06): a room planner in 2D and 3D with AI, an alternative to 4Plan, on MatUi from the start; the first app that consumes ai.openai. Walnut, white text 5.6:1, 0.56 from MatGit (the nearest); in dark mode its links are #e0b48c. Its logo is a floor plan with a door on the accent tile."),
 
         new("matmon", "Matmon", "Monitoring for your services", Data, "#295cff", "activity", "Matmon",
             FoundAccent: "#295cff", LogoColor: "#1b86d0", Port: 8099, CssPrefix: "(feature names)", TokenScheme: "--matmon-*",

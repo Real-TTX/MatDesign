@@ -58,6 +58,7 @@ const extra = {
   'list-checks': "<path d='M3 7.5l3 3 5-5'/><path d='M14 8h7'/><path d='M3 16.5l3 3 5-5'/><path d='M14 17h7'/>",
   'vote': "<path d='M4 14h16v5.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5z'/><path d='M7 14V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 17 5v9'/><path d='m9.5 8.8 2 2 3.5-3.6'/><path d='M2.5 14h19'/>",
   'commit-graph': "<circle cx='8' cy='5' r='2.5'/><circle cx='8' cy='19' r='2.5'/><circle cx='17' cy='8' r='2.5'/><path d='M8 7.5v9'/><path d='M17 10.5c0 3.5-3 5-9 5'/>",
+  'floor-plan': "<path d='M10 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3'/><path d='M13 3v8h8'/><path d='M16 21v-6'/>",
   // rating (FORM-22): the shapes besides the star; the script fills them with the accent
   'heart': "<path d='M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z'/>",
   'circle': "<circle cx='12' cy='12' r='9'/>",
