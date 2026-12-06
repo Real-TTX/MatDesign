@@ -1,0 +1,125 @@
+# Which app supports what
+
+A guide, not a spec. Read on **2026-12-06** from `origin/dev` of every repository (Matddns: `main`; the Thix apps: their checkout, the branch is named
+where it is not main/dev). Update a row when its app moves. The contract is [PLATFORM.md](PLATFORM.md); how every app uses MatCloud, and how mail
+and backups through it work, is [CLOUD.md](CLOUD.md).
+
+**Current:** MatUi **0.14.0** · MatPlatform **2.5.0** (contract 2) · MatCloud contract **1.23.0** (mail for every app; on `feature/cloud-mail`)
+
+| Sign | Means |
+| --- | --- |
+| ✅ | supported |
+| ⏳ | planned, or an old version |
+| ❌ | not supported |
+| – | does not apply |
+
+## The features at a glance
+
+| Feature | What it means | Where it is written down |
+| --- | --- | --- |
+| **Identity** | sign-in through MatIdentity (`identity.oidc`) | PLATFORM.md "Sign-in with MatIdentity" |
+| **Mail** | how an app sends mail: **MatSMTP** (`mail.smtp`), **own** SMTP settings, **MatCloud** (CLOUD.md 2), **server** (through the Mat app of its library), or none | PLATFORM.md "Mail through MatSMTP", CLOUD.md 2–3 |
+| **API** | the platform API under `/api`: **v2** = capabilities, bindings, Connections area; **v1** = definition, health, state, configure, actions | PLATFORM.md |
+| **Store** | an entry in the catalog of MatOS/Mattiverse (`src/MatOS.Core/Catalog/apps`) | – |
+| **Backup** | a backup the app makes itself (where to) | CLOUD.md 5 for backups to MatCloud |
+| **Desktop API** | an API for a Thix app, and how it pairs (a code in the browser, no key to type) | the app's docs |
+| **MatCloud** | what the app keeps or does in MatCloud: **sync** (the general sync), a **module**, the **Drive**, **mail**, **backup** | MatCloud docs/CONTRACT.md |
+
+## Mat apps (web)
+
+### Engines
+
+| App | Identity | Mail | API | MatUi | Store | Backup | MatCloud |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MatDock | ✅ | MatSMTP (backup results) | ⏳ v1 1.5.0 | 0.13.1 | ✅ | ✅ FTP, SFTP, SMB, WebDAV, S3, local, download | ❌ |
+| Matcad | ✅ | – | ✅ v2 2.4.0 | 0.13.1 | ✅ | ✅ download and restore | ❌ |
+| Matddns (`main`) | ✅ | MatSMTP (notifications) | ⏳ v1 1.5.0 | 0.13.1 | ✅ | settings export and import | ❌ |
+| MatIdentity | provides it | MatSMTP (invite, verify, password reset) | ✅ v2 2.4.0 | 0.13.1 | ✅ | settings as JSON (no secrets) | ❌ |
+| MatSMTP | ✅ | provides it | ✅ v2 2.2.0 | 0.13.1 | ✅ | ✅ encrypted, SMB, download | ❌ |
+| MatOS (Mattiverse) | ✅ | MatSMTP or own | – (the broker) | 0.14.0 | – | ✅ backs up every app: plans, MatDock, FTP, SFTP, SMB, WebDAV, S3 | ❌ (MatCloud is in its catalog) |
+| **MatCloud** | ✅ | ✅ **provides mail to every app** (through MatSMTP or own) | ✅ v2 2.4.0 | 0.13.0 | ✅ beta | ⏳ backups for every app (CLOUD.md 5) | – (it is the cloud) |
+
+### Apps on the platform
+
+| App | Identity | Mail | API | MatUi | Store | Backup | Desktop API | MatCloud |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MatBu | ✅ | MatSMTP (job mails) | ✅ v2 2.4.0 | 0.13.1 | ✅ | it is a backup app (SMB, volumes) | – | ❌ |
+| MatDrive | ✅ | MatSMTP (shares) | ✅ v2 2.5.0 | 0.13.1 | ✅ | versions of files only | – | ❌ |
+| MatHub | ✅ | MatSMTP (test mail) | ✅ v2 2.4.0 | 0.13.1 | ❌ | ❌ | – | ❌ |
+| MatOffice | ✅ | MatSMTP (invites) | ✅ v2 2.5.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatShape | ✅ | MatSMTP (invites) | ✅ v2 2.2.1 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatBoard | ✅ | MatSMTP (invites) | ✅ v2 2.2.1 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatDo | ✅ | – (Web Push) | ✅ v2 2.5.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatPaper | ✅ | – (MailKit only imports) | ✅ v2 2.2.1 | 0.13.1 | ✅ | export and import tasks (SMB) | ✅ `/api/v1`, code in the browser (`mp_…`), for ThixPaper | ❌ |
+| MatPhoto | ✅ | MatSMTP (test mail) | ✅ v2 2.4.0 | 0.13.1 | ✅ | import only | ✅ `/api/apps/v1`, code in the browser (`mpa_…`), for ThixPhoto | ❌ |
+| MatRoom | ✅ | MatSMTP (shared projects) | ✅ v2 2.5.0 | 0.14.0 | ✅ beta | ❌ | – | ❌ |
+| MatVote | ✅ | MatSMTP (invitations) | ✅ v2 2.4.0 | 0.13.1 | ✅ | CSV of votes | – | ❌ |
+| MatGit | ✅ | MatSMTP (notifications) | ✅ v2 2.4.0 | 0.13.2 | ✅ | ❌ | – | ❌ |
+| MatContactHub | ✅ | MatSMTP (test mail) | ✅ v2 2.4.0 | 0.13.1 | ✅ | vCard, CSV | – | ❌ |
+| MatDown | ✅ | MatSMTP (download finished) | ✅ v2 2.4.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatGame | ✅ | – | ✅ v2 2.4.0 | 0.13.1 | ✅ | ❌ | ✅ `/api/matgame`, code in the browser, for the games | ❌ |
+| MatAi | ✅ | MatSMTP (automation reports) | ✅ v2 2.4.0 | 0.13.1 | ✅ beta | ❌ | provides `ai.openai` | ❌ |
+| MatSplit | ✅ | – (on purpose) | ✅ v2 2.5.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatMail | ✅ | – (a mail client itself) | ⏳ v1 1.4.0 | 0.13.1 | ✅ | ✅ encrypted, SMB, download, restore | – | ❌ |
+| MatFile | ✅ | – | ⏳ v1 1.4.0 | ❌ own CSS | ✅ | ❌ | – | ❌ |
+| MatPlay | ✅ | – | ⏳ v1 1.4.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatTrakr | ✅ | – | ⏳ v1 1.4.0 | 0.13.1 | ✅ | ✅ download, replace the database | – | ❌ |
+| MatBiz | ✅ | – | ⏳ v1 1.1.0 | 0.13.1 | ✅ preview | ✅ encrypted, SMB, download | – | ❌ |
+| MatCMS (site + Cloud) | ✅ back office | MatCMS Cloud relay, then MatSMTP, then own | ✅ v2 2.4.0 | 0.11.0 | ✅ | ✅ to MatCMS Cloud, download, schedules | – | ❌ |
+| MatDesign | ✅ | – | ✅ v2 2.5.0 | source | ✅ alpha | ❌ | – | ❌ |
+
+### Not on the platform yet
+
+| App | Identity | Mail | API | MatUi | Store | Backup | Desktop API | MatCloud |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MatBill | ❌ | **own** SMTP (invoices with PDF, series, retries) | ❌ | 0.13.1 | ✅ alpha | ✅ encrypted, SMB, download | ✅ `/api/app/v1`, code in the browser (`mbk_…`), for ThixBill | ⏳ first Mat app (CLOUD.md step 4) |
+| MatTicket | ❌ | own SMTP (ticket mails) | ❌ | 0.13.1 | ✅ alpha | ❌ | – | ❌ |
+| MatPhone | ❌ | own SMTP (voicemail) | ❌ | 0.13.1 | ✅ alpha | ✅ encrypted, SMB, download | – | ❌ |
+| MatCan | ❌ | own SMTP (invitations) | ❌ | 0.13.1 | ✅ alpha | design export and import | – | ❌ |
+| MatNote | ❌ | – | ❌ | 0.13.1 | ✅ alpha | ✅ archive, SMB, download | – | ❌ |
+| Matmon | ❌ | own settings (reports, alerts) | ❌ | 0.11.0 | ✅ alpha | ✅ Matmon.Cloud, SMB, WebDAV, download | – | ❌ |
+
+## Thix apps (desktop)
+
+Every Thix app with a MatCloud id signs in **in the browser, with the hand-over of ThixLauncher and with a password** (MatCloud CONTRACT.md "Sign-in"),
+is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with its updates); the exceptions are in the row.
+
+| App | MatCloud (id · contract) | What it keeps there | Backup | Server | Mail |
+| --- | --- | --- | --- | --- | --- |
+| ThixBill | `bill` · 1.22.0 | sync: libraries; a cloud library keeps its files (PDFs, receipts) | ❌ | ✅ MatBill (code in the browser) | ❌ → ⏳ pilot: MatBill, MatCloud, own, mail program (CLOUD.md step 2) |
+| ThixPaper | `paper` · 1.21.0 | sync: libraries | sets up MatPaper's server backup | ✅ MatPaper (code in the browser) | ❌ |
+| ThixPhoto | `photo` · 1.13.0 | sync: libraries, develop and export presets | ❌ | ✅ MatPhoto (code in the browser) | ❌ |
+| ThixGate | `gate` · 1.8.0 | sync: folders, connections (no passwords) | ❌ | ✅ Matgate | ❌ |
+| KommasKorrektus | `komma` · 1.12.0 | sync: projects, documents, versions, remarks, files | ❌ (in the web app) | ✅ its website (code in the browser) | ❌ (the web app sends) |
+| ThixSync | `sync` · 1.7.0 | sync: jobs, connections; **the Drive as source or target** | ✅ **the one backup to MatCloud today** (Drive), also local, NAS, S3 | – | ❌ |
+| ThixOffice: Write, Calc, Show | `write`, `calc`, `show` · 1.5.0 | **Drive**: open and save documents | a copy on save (local) | – | ❌ |
+| ThixOffice: Contacts | `contacts` · 1.5.0 | **module** contacts | ❌ | – | `mailto:` |
+| ThixOffice: Mail | `mail` · 1.5.0 | reads contacts and calendar (grants) | ❌ | – | ✅ own SMTP accounts (MailKit; it is a mail client) |
+| ThixPdf (`feature/editable-elements`) | `pdf` · 1.9.0 | **Drive**: PDFs; sync: signatures, stamps | a copy on save (local) | – | ❌ |
+| ThixClip (`feature/matcloud`) | `clip` · ⏳ 1.2.0 | **module** clip | ❌ | – | ❌ |
+| ThixNote (`feature/matcloud`) | `note` · ⏳ 1.2.0 | sync (MatCloud shows the notes as a module) | ❌ | – | ❌ |
+| ThixCalendar (`feature/matcloud`) | `calendar` · ⏳ 1.3.0 | **module** calendar, sync: accounts, settings | ❌ | – | ❌ |
+| ThixLauncher | `launcher` · 1.22.0 | sync: apps and settings; hands its sign-in to the apps; the store ticket | ❌ | the store on thixapps.de | ❌ |
+| ThixFred | `fred` · ⏳ 1.1.0 | sync: settings, themes, searches, scripts | ❌ | – | ❌ (no hand-over yet) |
+| ThixScribe | `scribe` · 1.10.0 | sync: projects, manuscript, world, timeline | ✅ timed project backups (local folder) | – | ❌ |
+| ThixDock | `dock` · 1.11.0 | sync: connections, registries, templates, stacks | ❌ | – | ❌ |
+| ThixFlash | `flash` · 1.14.0 | sync: profiles | ✅ images of sticks and cards (local folder) | – | ❌ |
+| ThixCleaner | `clean` · 1.17.0 | sync: profiles, exclusions, cookies, summaries | ✅ before cleaning (local) | – | ❌ |
+| ThixSense | `sense` · 1.18.0 | sync: alerts, logs, status of every computer | ❌ | – | ❌ |
+| ThixBar | `bar` · 1.19.0 | sync: widgets, scripts, sources (no tokens) | ❌ | – | ❌ |
+| ThixGlide | `glide` · 1.20.0 | sync: computers, arrangement, pairings | ❌ | – | ❌ |
+| ThixSpace | `space` · 1.6.0 | sync: sources, analyses | ❌ | – | ❌ |
+| ThixShot | ⏳ `shot` (not registered) · 1.4.1 | **Drive**: uploads to the folder "ThixShot" | ❌ | – | ❌ (browser sign-in only) |
+| ThixTunnel | ⏳ `tunnel` registered, no code | – | export file (local) | – | ❌ |
+| ThixData | ❌ no id | – | – | – | ❌ (in ThixLauncher's catalog) |
+| ThixInstall | ❌ | its own ThixInstall.Cloud | – | own cloud | ❌ (not in the catalog) |
+
+## Open across the family
+
+- **Mail through MatCloud** (CLOUD.md 2–3): built in MatCloud (contract 1.23.0, `feature/cloud-mail`). No app uses it yet. ThixBill is the pilot.
+- **Backups to MatCloud** (CLOUD.md 5): only ThixSync, through the Drive. The general service for every app is step 3.
+- **Mat apps in MatCloud** (CLOUD.md 4): none yet. MatBill comes first, through MatPlatform `MatCloudConnection`.
+- **One style for the desktop APIs:** MatBill `/api/app/v1`, MatPhoto `/api/apps/v1` and MatPaper `/api/v1` differ in name, but all pair with a code in the browser
+  that ends in a bearer key. A new one follows MatBill's form (`/api/app/v1/device/start`, `/device/poll`).
+- **v1 → v2:** MatDock, Matddns, MatMail, MatFile, MatPlay, MatTrakr, MatBiz. Old 2.2.x copies: Matcad, MatSMTP, MatShape, MatBoard, MatPaper.
+- **Old MatCloud contract copies:** ThixFred 1.1, ThixClip and ThixNote 1.2, ThixCalendar 1.3, ThixShot 1.4.1. ThixShot's id `shot` is not registered.

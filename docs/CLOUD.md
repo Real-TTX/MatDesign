@@ -1,0 +1,100 @@
+# MatCloud for every app
+
+**A concept of 2026-12-06** (the owner: "one general solution for the MatCloud integration and the mail through it"). It covers both the Thix apps (desktop programs
+for Windows and macOS) and the Mat apps (web apps). Which app already does what is in [APPS.md](APPS.md). The protocol itself stays in MatCloud's `docs/CONTRACT.md`.
+MatCloud is "ThixCloud" in everyday words.
+
+## The idea in one paragraph
+
+MatCloud offers a small set of **services** to every app it knows: sign-in, the general sync, mail and backups. Every app uses them the same way, through the contract
+it copies (`MatCloud.Contract`, `MatCloudClient`). There is **no code per app in MatCloud**: an app is known by one line in `CloudApps` (its id, its name, a sentence) and its
+brand. A **module** (pages in the browser, an API of its own) remains the exception for apps that need more than the services (ThixClip, ThixNote, ThixCalendar, ThixDrive,
+ThixContacts). A Mat app uses the same services as a Thix app: it signs in like a device, from its Connections area.
+
+## 1. The services
+
+| Service | Routes | For | State |
+| --- | --- | --- | --- |
+| Sign-in | `/api/v1/devices/link` (in the browser, every account), `/devices/login` (password), `/devices/handoff` (ThixLauncher) | every app | live |
+| General sync | `/api/v1/sync/changes`, `/wait`, `/push` | every app without a module | live |
+| **Mail** | `/api/v1/mail`, `/api/v1/mail/send` | every app | **new, step 1** |
+| **Backups** | `/api/v1/backups` | every app | **new, step 3** |
+
+A service is on for every app. An administrator switches **an app** off (403, as today), not a service per app. Mail is available only when MatCloud has a way to send
+(section 2).
+
+## 2. Mail through MatCloud
+
+**Who sends:** any signed-in device of any app (a Thix app on a computer, or a Mat app connected in step 4). It sends in the name of its MatCloud account.
+
+**How MatCloud sends:** through MatSMTP when it is bound (`mail.smtp`, the `MATSMTP_*` variables, as every Mat app does; PLATFORM.md "Mail through MatSMTP"). Otherwise it uses
+the administrator's own SMTP settings (Administration › Mail: server, port, encryption, user, password, sender address, test mail). With neither, the service answers
+`available: false` and the apps do not offer it.
+
+**Routes** (device token, protocol header, as every route):
+
+- `GET /api/v1/mail` returns `MailStatus { available, senderAddress, maxRecipients, maxMessageBytes, dailyLimit, sentToday }`. The app asks before it offers "über MatCloud".
+- `POST /api/v1/mail/send` takes `MailMessage { to[], cc[], bcc[], subject, text, html?, senderName?, replyTo?, attachments[] { fileName, contentType, content (base64) } }` and returns
+  `MailSent { id, sentAt }`.
+  Status codes: 400 (`field`) for a wrong field, 413 when it is too large, 429 above the daily limit, 503 when mail is not set up, 502 when the mail server refused it
+  (its message, in German).
+
+**Sender:** the mail is **from the cloud's sender address** with the app's sender name: `"Muster GmbH" <cloud@example.com>`. **Reply-To** is the app's `replyTo` (the company's
+address). It is never sent *from* the company's address: SPF and DKIM of that domain would fail, and the mail would land in spam.
+
+**Limits:** 50 recipients, 20 MB per message including attachments, and a daily limit per account. The administrator sets the daily limit (default 200).
+
+**Records:** the account sees its **sent mails** (Konto › Gesendete Mails): when, app, device, recipients, subject, size and outcome. They are kept for 90 days.
+The text and the attachments are never stored or logged. An administrator sees only the counts per day, not the mails of others (MatCloud's rule: an administrator has no
+access to the data of others).
+
+**For the apps:** `MatCloudClient.GetMailStatusAsync` and `SendMailAsync` come with the contract copy, so every app has them without code of its own in MatCloud.
+
+## 3. How an app sends a mail: one order
+
+Every app that sends mail offers the same ways, in this order. The first one that is available is the default. The person can choose another in the app's settings
+("Senden über"), and the app always says where a mail goes ("Wird über MatCloud gesendet").
+
+**A Thix app (desktop):**
+
+1. **The server of its library**, when the document lives on one that can send: ThixBill sends through MatBill, ThixPaper through MatPaper. The mail then goes out where the
+   document is kept, and it appears in the server's history (MatBill's dunning, the invoice's log).
+2. **MatCloud**, when the app is signed in and the cloud says `available`.
+3. **Its own SMTP settings** (server, port, encryption, user, password, sender).
+4. **The mail program**: a `.eml` file with the attachment, or `mailto:`. This is always possible.
+
+**A Mat app (web):**
+
+1. **MatSMTP** (`mail.smtp`), when it is bound.
+2. **Its own SMTP settings.**
+3. **MatCloud**, when the app is connected (step 4).
+
+## 4. Mat apps become cloud apps
+
+- A Mat app connects to **one account** of MatCloud, the account of the company that runs it. It uses the sign-in in the browser that every Thix app uses. In its
+  **Connections area** a button "Mit MatCloud verbinden" asks for the address, shows the code, and opens MatCloud's confirm page. The token is kept in MatPlatform's binding store
+  (a secret, protected). This works without Mattiverse (the second ground rule of APP-MODEL.md).
+- Its app id goes into `CloudApps` like a Thix app's (`matbill`, `matpaper` …), one line each.
+- **MatPlatform** gets the shared code once (`MatCloudConnection`: link, poll, token, the client of mail and backups, the state for the Connections area). It also declares the
+  optional capability `cloud.account`, so a broker shows it. Later a broker may bind it (MatCloud would then provide `cloud.account`: a token for the account the
+  administrator picks). That needs no change in the apps.
+- What a Mat app gets from it: mail when MatSMTP is not there, backups to MatCloud, and later what the general sync offers.
+
+## 5. Backups to MatCloud
+
+- **Routes:** `GET /api/v1/backups` lists the backups of the app in the account. `PUT /api/v1/backups/{name}` uploads a file (streamed, in pieces above 16 MB like the Drive).
+  `GET /api/v1/backups/{id}` downloads one, and `DELETE /api/v1/backups/{id}` removes it.
+- **Keeping:** the last 10 per app and device (an app may ask for fewer), and a quota per account (`MATCLOUD_BACKUP_QUOTA_GB`). The oldest backup goes first. MatCloud's pages show
+  them under Apps und Daten › the app › Sicherungen, where they can be downloaded or deleted.
+- **Encryption:** an app may encrypt a backup with a password before it uploads it. ThixBill, for example, holds invoices and customers. MatCloud stores the bytes as it
+  gets them and never sees the password.
+- **A Thix app:** "Sicherung nach MatCloud" in its settings, daily or by hand, with restore from the list. **A Mat app:** MatPlatform runs the backup, and the app hands it a
+  stream of its data (database dump plus files).
+
+## 6. Steps
+
+1. **MatCloud mail** (contract 1.23.0): the routes, the sent mails, MatCloud's own SMTP settings, and `mail.smtp` consumed optionally.
+2. **ThixBill as the pilot:** invoices and reminders by mail, in the order of section 3 (MatBill, MatCloud, own SMTP, mail program).
+3. **MatCloud backups** (contract 1.24.0) and the first app that uses them (ThixBill: a library on a folder or NAS).
+4. **MatPlatform `MatCloudConnection`** (2.6.0), with MatBill as the first Mat app (mail and backups through MatCloud).
+5. **The rest, app by app.** APPS.md gets a new column value as each app moves.
