@@ -27,6 +27,28 @@
 .mat-picker__clear[hidden] { display: none; }
 .mat-picker--sm .mat-picker__trigger { min-height: var(--mat-control-h-sm); font-size: var(--mat-fs-sm); padding-inline: var(--mat-space-2); }
 .mat-picker--lg .mat-picker__trigger { min-height: var(--mat-control-h-lg); font-size: var(--mat-fs-lg); padding-inline: var(--mat-space-4); }
+/* The first frame: until the script has drawn the button or the field of chips (and made the picker .is-ready), a picker is only its hidden input and has no height,
+   so everything under it would move down when the script runs (it starts at DOMContentLoaded, and a browser may paint the page before that). When scripts run, an
+   empty field of the same size and look stands in for it; its text comes with the script. As light as the field it stands for (one class), so the states of a field
+   and the rules of a look (matui.dialogs.css) apply in the same way. Without scripts nothing changes. */
+@media (scripting: enabled) {
+  .mat-picker:where([data-picker]:not(.is-ready))::before {
+    content: ""; display: block; box-sizing: border-box;
+    min-height: var(--mat-input-height, var(--mat-control-h));
+    background: var(--mat-surface);
+    border: var(--mat-input-border-width, 1px) solid var(--mat-border-strong);
+    border-radius: var(--mat-input-radius, var(--mat-radius));
+  }
+  .mat-picker--sm:where([data-picker]:not(.is-ready))::before { min-height: var(--mat-control-h-sm); }
+  .mat-picker--lg:where([data-picker]:not(.is-ready))::before { min-height: var(--mat-control-h-lg); }
+  /* the field of chips (tags) is one row of its own field (.mat-tagfield__input) in its padding; more chips than fit in a row come with the script */
+  .mat-picker:where([data-picker="tags"]:not(.is-ready))::before { min-height: max(var(--mat-input-height, var(--mat-control-h)), calc(var(--mat-control-h-sm) + 2 * var(--mat-space-1) + 2 * var(--mat-input-border-width, 1px))); }
+  .mat-picker--sm:where([data-picker="tags"]:not(.is-ready))::before { min-height: max(var(--mat-control-h-sm), calc(var(--mat-control-h-sm) + 2 * var(--mat-space-1) + 2 * var(--mat-input-border-width, 1px))); }
+  .mat-picker--lg:where([data-picker="tags"]:not(.is-ready))::before { min-height: max(var(--mat-control-h-lg), calc(var(--mat-control-h-sm) + 2 * var(--mat-space-1) + 2 * var(--mat-input-border-width, 1px))); }
+  .mat-field.is-valid .mat-picker:where([data-picker]:not(.is-ready))::before { border-color: var(--mat-success); }
+  .mat-field.is-invalid .mat-picker:where([data-picker]:not(.is-ready))::before { border-color: var(--mat-danger); }
+  .mat-picker:where([data-picker]:not(.is-ready)):has(> .mat-picker__input:disabled)::before { background: var(--mat-surface-3); }
+}
 .mat-picker__swatch { flex: none; width: 18px; height: 18px; border-radius: var(--mat-radius-xs); background: var(--mat-swatch, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mat-text) 22%, transparent); }
 
 /* ---- The panel: next to the button on a wide screen, the whole screen on a phone ---- */

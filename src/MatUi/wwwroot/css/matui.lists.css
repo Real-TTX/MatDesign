@@ -558,6 +558,20 @@ select.mat-item__input { width: calc(100% + 4px); margin-left: -4px; cursor: poi
 .mat-itemlist.is-ready .mat-item--sliding .mat-item__options--start { right: 100%; }
 .mat-itemlist.is-ready .mat-item--sliding .mat-item__options--end { left: 100%; }
 .mat-itemlist.is-ready .mat-item--sliding.is-swiping .mat-item__options, .mat-itemlist.is-ready .mat-item--sliding.is-open .mat-item__options { visibility: visible; transition-delay: 0s; }
+/* The first frame: a browser may paint the page before the script has run (it starts at DOMContentLoaded). Until a list with data-itemlist is ready, the options of
+   its sliding rows are not drawn and the room of the More button (an icon button that the script puts first into the aside, or into an aside of its own at the end of
+   the row) is kept, so the rows look as they will and do not jump when the script takes over. Only when scripts run: without them the options stand at the end of the
+   row as buttons, and a list without data-itemlist is never made ready, so it keeps them too. */
+@media (scripting: enabled) {
+  .mat-itemlist[data-itemlist]:not(.is-ready) .mat-item--sliding .mat-item__options { display: none; }
+  .mat-itemlist[data-itemlist]:not(.is-ready) .mat-item--sliding > .mat-item__row > .mat-item__aside { padding-right: var(--mat-space-2); }
+  .mat-itemlist[data-itemlist]:not(.is-ready) .mat-item--sliding > .mat-item__row > .mat-item__aside::before {
+    content: ""; flex: none; width: var(--mat-btn-height, var(--mat-control-h)); height: var(--mat-btn-height, var(--mat-control-h));
+  }
+  .mat-itemlist[data-itemlist]:not(.is-ready) .mat-item--sliding > .mat-item__row:not(:has(> .mat-item__aside))::after {
+    content: ""; flex: none; width: var(--mat-btn-height, var(--mat-control-h)); height: var(--mat-btn-height, var(--mat-control-h)); margin-right: var(--mat-space-2);
+  }
+}
 
 /* reordering: the handle, the row that is held (it floats, so it has the shadow of what floats) and the rows that make room */
 .mat-item__handle { display: grid; flex: none; place-items: center; width: var(--mat-control-h); height: var(--mat-control-h); padding: 0; border: 0; border-radius: var(--mat-radius); background: transparent; color: var(--mat-text-muted); cursor: grab; touch-action: none; }

@@ -29,6 +29,12 @@ Layout (the skeleton of a whole page is on the **Shell** page):
 
 `data-app` and `data-theme` belong on `<html>`. In a .NET solution you can reference the `MatUi` project instead (it is a Razor class library; its files are under `/_content/MatUi/`).
 
+The script builds its controls when the document has been read (`DOMContentLoaded`), and a browser may paint the page before that. The CSS keeps that first frame
+the same as the finished page where it can: a list with `data-itemlist` draws no options of its sliding rows and keeps the room of the More button until it is `is-ready`,
+and a picker is an empty field of the size of its button until it is `is-ready`; only what the script writes into them (the text of a picker, the icon of the More button)
+comes a frame later. This holds when scripts run (`@media (scripting: enabled)`), so load `matui.js` on every page that uses these controls; without scripts the options
+stay buttons in the row. Do not hide a page until the script is done: that is the flash this avoids.
+
 ## 2. One colour
 
 The app sets one colour and nothing else:

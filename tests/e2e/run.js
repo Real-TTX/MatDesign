@@ -2054,6 +2054,34 @@ function seenAt(page, selector) {
       const next = await active();
       expect([next.key, next.cls.includes('mat-item__main')], ['lunch', true], 'Tab skips the options and goes to the next row');
     });
+    await check('the first frame: before the script has run, sliding rows and pickers already have the size and the room they get from it; without scripts the options stand in the row', async () => {
+      // A browser may paint the page before DOMContentLoaded, when the script starts: that frame is the page with matui.js not loaded. The rows keep their
+      // height and the room of the More button and draw no options; a picker is an empty field of the height of its button (its text comes with the script).
+      const measure = async (scripts, block) => {
+        const c = await browser.newContext(Object.assign({}, desktopOptions, { javaScriptEnabled: scripts }));
+        const p = await c.newPage();
+        if (block) { await p.route(/\/matui\.js(\?|$)/, r => r.abort()); }
+        await p.goto(BASE + '/Components/itemlist-actions', { waitUntil: 'load' });
+        const lists = await p.$$eval('#il-slide, #il-both', ls => ls.map(l => ({
+          height: Math.round(l.getBoundingClientRect().height),
+          mains: [...l.querySelectorAll('.mat-item__main')].map(m => Math.round(m.getBoundingClientRect().width)),
+          options: [...l.querySelectorAll('.mat-item__options')].filter(o => o.getBoundingClientRect().width > 0 && getComputedStyle(o).visibility === 'visible').length,
+        })));
+        const pickers = [];
+        for (const url of ['/Components/date-picker', '/Components/rich-select', '/Components/tag-input']) {
+          await p.goto(BASE + url, { waitUntil: 'load' });
+          pickers.push(...await p.$$eval('.mat-picker[data-picker]', ps => ps.filter(x => x.getBoundingClientRect().width > 0).map(x => x.querySelector('.mat-picker__input').id + ' ' + Math.round(x.getBoundingClientRect().height))));
+        }
+        await c.close();
+        return { lists, pickers };
+      };
+      const before = await measure(true, true), after = await measure(true, false), none = await measure(false, false);
+      expect(before.lists, after.lists, 'the rows before the script (height of the list, width of each row, options drawn) against after it');
+      expect(after.lists.map(l => l.options), [0, 0], 'no option is drawn once the script runs');
+      expectTrue(before.pickers.length >= 10, 'the pickers that were measured: ' + before.pickers.length);
+      expect(before.pickers, after.pickers, 'the height of each picker before the script against after it');
+      expect(none.lists.map(l => l.options > 0), [true, true], 'without scripts the options stand in the rows');
+    });
     await check('a drag of the row with the mouse slides it open to the width of its options; the click that ends it follows no link; a press on the row closes it', async () => {
       const url = page.url();
       const d = await drag(row(2), -240);
