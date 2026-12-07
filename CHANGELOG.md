@@ -19,6 +19,10 @@ A change that an app can see is written down under **Unreleased** in the pull re
 - The colour of a new app, MatRoom (a room planner in 2D and 3D with AI): `[data-app="matroom"]` sets `--mat-app-accent: #8b5e3c` (walnut; white text on it, 5.6:1, passes AA in light and dark). MatRoom sets it in its own `app.css` until it copies this version and can drop that rule; nothing to do for the other apps but copy the files.
 - A new icon in the sprite, `floor-plan` (a floor plan from above: the outer walls with the gap of a door, an inner wall and the open door): the glyph of the logo of MatRoom (`IDENT-03`, one glyph per app logo, like `vote` for MatVote). `<svg class="mat-icon"><use href="#mat-i-floor-plan"></use></svg>`. Nothing to do for an app but copy the files.
 
+### Fixed
+
+- Lists with sliding rows and pickers no longer jump when a page opens. The script builds them at `DOMContentLoaded`, and a browser may paint the page before that: until then a list with `data-itemlist` showed the options of every sliding row as buttons, which vanished, while the More button came and pushed the end of the row aside; a picker was only its hidden input with no height, so every field under it moved down by one field when its button came. Now, when scripts run (`@media (scripting: enabled)`), the first frame is the finished layout: a list that is not `is-ready` draws no options of its sliding rows and keeps the room of the More button (in the aside, or at the end of a row without one), and a picker that is not yet `is-ready` (new: the script marks a picker `is-ready` once it drew its button or its field of chips) is an empty field of the size and the look of that button, under every look (`depth`, `airy`) and state (`is-invalid`, `is-valid`, disabled, `--sm`, `--lg`). What the script writes into them comes with it: the text and the icon of a picker, the chips that need a second row, the dots of the More button. Without scripts nothing changes, and a list without `data-itemlist` keeps its options in the row. Nothing to do for an app but copy the files; an app that kept this room in its own CSS can drop those rules.
+
 ## [0.14.0] - 2026-12-03
 ### Added
 

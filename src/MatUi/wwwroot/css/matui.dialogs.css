@@ -106,6 +106,8 @@ dialog.mat-dialog--start[open] { animation-name: mat-panel-in-start; }
 :where(:root:is([data-look="depth"], [data-look="airy"]):not([data-scheme="contrast"])) .mat-btn--primary { box-shadow: var(--mat-shadow-primary); }
 :where(:root:is([data-look="depth"], [data-look="airy"]):not([data-scheme="contrast"])) .mat-logo { box-shadow: var(--mat-shadow-logo); }
 :where(:root:is([data-look="depth"], [data-look="airy"]):not([data-scheme="contrast"])) :is(.mat-input, .mat-select, .mat-textarea) { box-shadow: var(--mat-shadow-field); }
+/* the empty field that stands in for a picker until the script has drawn it (matui.pickers.css) looks like the field it stands for */
+:where(:root:is([data-look="depth"], [data-look="airy"]):not([data-scheme="contrast"])) .mat-picker:where([data-picker]:not(.is-ready))::before { box-shadow: var(--mat-shadow-field); }
 :where(:root:is([data-look="depth"], [data-look="airy"]):not([data-scheme="contrast"])) .mat-switcher { background: var(--mat-surface); border-color: transparent; box-shadow: var(--mat-shadow-1); }
 :where(:root:is([data-look="depth"], [data-look="airy"])) h1 { font-weight: 700; letter-spacing: -.02em; }
 
@@ -121,6 +123,7 @@ dialog.mat-dialog--start[open] { animation-name: mat-panel-in-start; }
 :where(:root[data-look="airy"]:not([data-scheme="contrast"])) .mat-list > .mat-empty { border-color: transparent; }
 :where(:root[data-look="airy"]:not([data-scheme="contrast"])) .mat-stats > .mat-stat { border-color: transparent; }
 :where(:root[data-look="airy"]:not([data-scheme="contrast"])) :is(.mat-input, .mat-select, .mat-textarea) { background-color: var(--mat-surface-3); border-color: transparent; }
+:where(:root[data-look="airy"]:not([data-scheme="contrast"])) .mat-picker:where([data-picker]:not(.is-ready))::before { background-color: var(--mat-surface-3); border-color: transparent; }
 /* The menu lies on the page without a surface of its own; as a drawer (900 px and less) it keeps its solid background. */
 @media (min-width: 901px) {
   :where(:root[data-look="airy"]:not([data-scheme="contrast"])) .mat-nav { background: transparent; border-right-color: transparent; }

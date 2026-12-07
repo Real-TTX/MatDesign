@@ -374,6 +374,24 @@ public sealed partial class ItemListTests(WebApplicationFactory<Program> factory
     }
 
     [Fact]
+    public void In_the_first_frame_a_list_of_the_script_draws_no_options_and_keeps_the_room_of_the_More_button()
+    {
+        // a browser may paint before DOMContentLoaded: until the list is ready its sliding rows look as they will, so they do not jump when the script runs
+        var first = Section[Section.IndexOf("@media (scripting: enabled)", StringComparison.Ordinal)..];
+        first = first[..first.IndexOf("\n}\n", StringComparison.Ordinal)];
+        Assert.Contains(".mat-itemlist[data-itemlist]:not(.is-ready) .mat-item--sliding .mat-item__options { display: none; }", first);
+        // the More button is an icon button (as wide as a button is high) that the script puts first into the aside, or into an aside of its own at the end of the row
+        Assert.Contains(".mat-item__row > .mat-item__aside::before {", first);
+        Assert.Contains(".mat-item__row:not(:has(> .mat-item__aside))::after {", first);
+        Assert.Equal(2, Regex.Matches(first, Regex.Escape("width: var(--mat-btn-height, var(--mat-control-h)); height: var(--mat-btn-height, var(--mat-control-h));")).Count);
+        Assert.Contains("more.className = 'mat-btn mat-btn--ghost mat-btn--icon mat-item__more';", Script);
+        Assert.Contains("aside.insertBefore(more, aside.firstChild);", Script);
+        Assert.Contains("row.insertBefore(aside, $('.mat-item__options--end', row));", Script);
+        // only a list that the script takes over, and only when scripts run: without them the options stay buttons at the end of the row
+        Assert.All(Regex.Matches(first, @"(?m)^  (\.[^{]+)\{").Select(m => m.Groups[1].Value), s => Assert.StartsWith(".mat-itemlist[data-itemlist]:not(.is-ready) .mat-item--sliding", s));
+    }
+
+    [Fact]
     public void With_reduced_motion_nothing_slides()
     {
         // A11Y-05

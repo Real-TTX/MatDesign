@@ -104,6 +104,31 @@ public partial class PickerTests
         Assert.Contains("2026-10-14T09:30", Js);
     }
 
+    [Fact]
+    public void In_the_first_frame_an_empty_field_of_its_size_stands_in_for_a_picker_until_the_script_has_drawn_it()
+    {
+        // without its button a picker is only its hidden input and has no height: everything under it would move down when the script runs
+        var css = TestPaths.ReadToolkit("css/matui.pickers.css");
+        var first = css[css.IndexOf("@media (scripting: enabled)", StringComparison.Ordinal)..];
+        first = first[..first.IndexOf("\n}\n", StringComparison.Ordinal)];
+        Assert.Contains(".mat-picker:where([data-picker]:not(.is-ready))::before {", first);
+        // the size and the look of .mat-input, which the button is
+        Assert.Contains("min-height: var(--mat-input-height, var(--mat-control-h));", first);
+        Assert.Contains("border: var(--mat-input-border-width, 1px) solid var(--mat-border-strong);", first);
+        Assert.Contains("border-radius: var(--mat-input-radius, var(--mat-radius));", first);
+        Assert.Contains(".mat-picker--sm:where([data-picker]:not(.is-ready))::before { min-height: var(--mat-control-h-sm); }", first);
+        Assert.Contains(".mat-picker--lg:where([data-picker]:not(.is-ready))::before { min-height: var(--mat-control-h-lg); }", first);
+        Assert.Contains(".mat-picker:where([data-picker=\"tags\"]:not(.is-ready))::before", first);
+        // as light as the field (one class), so the look's rules for fields reach it too
+        var looks = TestPaths.ReadToolkit("css/matui.dialogs.css");
+        Assert.Contains(".mat-picker:where([data-picker]:not(.is-ready))::before { box-shadow: var(--mat-shadow-field); }", looks);
+        Assert.Contains(".mat-picker:where([data-picker]:not(.is-ready))::before { background-color: var(--mat-surface-3); border-color: transparent; }", looks);
+        // the script says when it has drawn it: right after the button, and after the field of chips
+        var build = Js[Js.IndexOf("function buildPicker(wrap)", StringComparison.Ordinal)..Js.IndexOf("function initPickers(scope)", StringComparison.Ordinal)];
+        Assert.Contains("wrap.insertBefore(trigger, input.nextSibling);\n    wrap.classList.add('is-ready');", build.ReplaceLineEndings("\n"));
+        Assert.Equal(2, Regex.Matches(build, Regex.Escape("wrap.classList.add('is-ready');")).Count);
+    }
+
     [Theory]
     [InlineData(".mat-picker__panel[hidden]")]
     [InlineData(".mat-picker__foot[hidden]")]
