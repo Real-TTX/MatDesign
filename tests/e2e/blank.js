@@ -300,6 +300,15 @@ const MAT_WORDS = ['MatDesign', 'Mat apps', 'Mat family', 'Mat app', 'MatMail', 
   // a switch is a post and a redirect: wait until the site shows it (the page is quiet for a moment before the answer comes)
   const until = async (what, fn) => { for (let i = 0; i < 40; i++) { if (await fn()) { return; } await sp.waitForTimeout(250); } throw new Error('never happened: ' + what); };
   const apiApps = async () => (await (await sp.request.get(BASE + '/api/apps')).json()).map(a => a.id);
+  // The switch itself: the server may answer the API with the new apps while the browser is still following the redirect of the post, and a goto then is cut off
+  // by that navigation ("interrupted by another navigation", CI 2026-12-07). So it waits for the page the redirect brings, which shows the new template in use.
+  const switchTo = async template => {
+    await sp.click('[data-template-switch]');
+    await sp.waitForSelector('dialog[open]');
+    await sp.click('dialog[open] button[value="ok"]');
+    await sp.locator(`[data-template="${template}"] .mat-pill`, { hasText: 'In use' }).waitFor();
+    await sp.waitForLoadState('networkidle');
+  };
   await check('the company page shows the blank template in use and asks before it switches', async () => {
     await sp.goto(BASE + '/Studio/Company', { waitUntil: 'networkidle' });
     expect(await sp.textContent('main h1'), 'Company', 'the title');
@@ -318,9 +327,7 @@ const MAT_WORDS = ['MatDesign', 'Mat apps', 'Mat family', 'Mat app', 'MatMail', 
     expect(await sp.locator('[data-template="blank"] .mat-pill', { hasText: 'In use' }).count(), 1, 'the template after Cancel');
   });
   await check('switching to the demo brings the Mat apps and the audit back, keeps the company\'s app and the names', async () => {
-    await sp.click('[data-template-switch]');
-    await sp.waitForSelector('dialog[open]');
-    await sp.click('dialog[open] button[value="ok"]');
+    await switchTo('demo');
     await until('the demo apps', async () => (await apiApps()).includes('mattiverse'));
     await sp.goto(BASE + '/Studio/Company', { waitUntil: 'networkidle' });
     expect(await sp.locator('[data-template="demo"] .mat-pill', { hasText: 'In use' }).count(), 1, 'the template in use');
@@ -335,9 +342,7 @@ const MAT_WORDS = ['MatDesign', 'Mat apps', 'Mat family', 'Mat app', 'MatMail', 
   });
   await check('switching back hides them again and the company\'s own app stays', async () => {
     await sp.goto(BASE + '/Studio/Company', { waitUntil: 'networkidle' });
-    await sp.click('[data-template-switch]');
-    await sp.waitForSelector('dialog[open]');
-    await sp.click('dialog[open] button[value="ok"]');
+    await switchTo('blank');
     await until('the Mat apps hidden', async () => !(await apiApps()).includes('mattiverse'));
     const apps = await apiApps();
     expect(apps, ['acmemail'], 'the apps');
