@@ -118,9 +118,9 @@ is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with it
 
 ## Open across the family
 
-- **Mail through MatCloud** (CLOUD.md 2–3): built in MatCloud (contract 1.23.0, `feature/cloud-mail`). No app uses it yet. ThixBill is the pilot.
+- **Mail through MatCloud** (CLOUD.md 2–3): built in MatCloud (contract 1.23.0, on `main`). No app uses it yet. ThixBill is the pilot.
 - **Backups to MatCloud** (CLOUD.md 5): only ThixSync, through the Drive. The general service for every app is step 3 (it takes the next free contract version: 1.24.0 went to ThixDesk).
-- **ThixDesk** (`desk`, contract 1.24.0): the registration is in MatCloud `register-thixdesk`; ThixLauncher's catalog has it (`feature/thixdesk`); its repository is private, so the store and the launcher cannot load its releases until it is public.
+- **ThixDesk** (`desk`, contract 1.24.0): the registration is in MatCloud `register-thixdesk`; ThixLauncher's catalog has it (`feature/thixdesk`); its repository is private, so the store and the launcher cannot load its releases until it is public and has a release (`release-channel/thixdesk-update.json` from its `desktop` workflow on main): the manifest, the packages, the screenshots and the project link of its store page answer 404 until then. Order: MatCloud `main` and server, ThixDesk `main` + release, repository public, only then ThixLauncher `main`.
 - **Mat apps in MatCloud** (CLOUD.md 4): none yet. MatBill comes first, through MatPlatform `MatCloudConnection`.
 - **One style for the desktop APIs:** MatBill `/api/app/v1`, MatPhoto `/api/apps/v1` and MatPaper `/api/v1` differ in name, but all pair with a code in the browser
   that ends in a bearer key. A new one follows MatBill's form (`/api/app/v1/device/start`, `/device/poll`).
