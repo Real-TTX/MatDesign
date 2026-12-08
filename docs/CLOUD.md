@@ -95,6 +95,6 @@ Every app that sends mail offers the same ways, in this order. The first one tha
 
 1. **MatCloud mail** (contract 1.23.0): the routes, the sent mails, MatCloud's own SMTP settings, and `mail.smtp` consumed optionally.
 2. **ThixBill as the pilot:** invoices and reminders by mail, in the order of section 3 (MatBill, MatCloud, own SMTP, mail program).
-3. **MatCloud backups** (contract 1.24.0) and the first app that uses them (ThixBill: a library on a folder or NAS).
+3. **MatCloud backups** (the next free contract version after 1.24.0, which went to ThixDesk's app id `desk`) and the first app that uses them (ThixBill: a library on a folder or NAS).
 4. **MatPlatform `MatCloudConnection`** (2.6.0), with MatBill as the first Mat app (mail and backups through MatCloud).
 5. **The rest, app by app.** APPS.md gets a new column value as each app moves.
