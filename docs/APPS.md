@@ -43,6 +43,7 @@ and backups through it work, is [CLOUD.md](CLOUD.md).
 
 | App | Identity | Mail | API | MatUi | Store | Backup | Desktop API | MatCloud |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MatDesk | ✅ optional, plus accounts of its own (supporters register themselves on a public server) | MatSMTP (a link for a new password) | ✅ v2 2.5.0 | 0.15.0 | ✅ beta (catalog entry in MatOS, port 7093, image `ghcr.io/real-ttx/matdesk`) | ❌ | ✅ **Desk-API v1** (`/app/api/desk/*`, browser sign-in with PKCE, `kind: "matdesk"`), the same as Matgate's, for ThixDesk and QuickDesk; the viewer in the browser is Matgate's screen page | ❌ |
 | MatBu | ✅ | MatSMTP (job mails) | ✅ v2 2.4.0 | 0.13.1 | ✅ | it is a backup app (SMB, volumes) | – | ❌ |
 | MatDrive | ✅ | MatSMTP (shares) | ✅ v2 2.5.0 | 0.13.1 | ✅ | versions of files only | – | ❌ |
 | MatHub | ✅ | MatSMTP (test mail) | ✅ v2 2.4.0 | 0.13.1 | ❌ | ❌ | – | ❌ |
@@ -72,7 +73,6 @@ and backups through it work, is [CLOUD.md](CLOUD.md).
 
 | App | Identity | Mail | API | MatUi | Store | Backup | Desktop API | MatCloud |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MatDesk (planned, step 8 of Matgate `docs/thixdesk-plan.md`) | ⏳ MatIdentity | – | ⏳ v2 | ⏳ | ⏳ port 7093, image `ghcr.io/real-ttx/matdesk` | ⏳ | ⏳ **Desk-API v1** (`/app/api/desk/*`, browser sign-in with PKCE), the same as Matgate's, for ThixDesk and QuickDesk | ❌ |
 | MatBill | ❌ | **own** SMTP (invoices with PDF, series, retries) | ❌ | 0.13.1 | ✅ alpha | ✅ encrypted, SMB, download | ✅ `/api/app/v1`, code in the browser (`mbk_…`), for ThixBill | ⏳ first Mat app (CLOUD.md step 4) |
 | MatTicket | ❌ | own SMTP (ticket mails) | ❌ | 0.13.1 | ✅ alpha | ❌ | – | ❌ |
 | MatPhone | ❌ | own SMTP (voicemail) | ❌ | 0.13.1 | ✅ alpha | ✅ encrypted, SMB, download | – | ❌ |
@@ -87,7 +87,7 @@ is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with it
 
 | App | MatCloud (id · contract) | What it keeps there | Backup | Server | Mail |
 | --- | --- | --- | --- | --- | --- |
-| ThixDesk | `desk` · 1.24.0 | sync: servers (no sign-in, no token), favourites (Desk-ID and name, no password) | ❌ | ✅ Matgate (Desk-API v1; MatDesk and MatRemote follow) | ❌ |
+| ThixDesk | `desk` · 1.24.0 | sync: servers (no sign-in, no token), favourites (Desk-ID and name, no password) | ❌ | ✅ Matgate and MatDesk (Desk-API v1; MatRemote follows) | ❌ |
 | ThixBill | `bill` · 1.22.0 | sync: libraries; a cloud library keeps its files (PDFs, receipts) | ❌ | ✅ MatBill (code in the browser) | ❌ → ⏳ pilot: MatBill, MatCloud, own, mail program (CLOUD.md step 2) |
 | ThixPaper | `paper` · 1.21.0 | sync: libraries | sets up MatPaper's server backup | ✅ MatPaper (code in the browser) | ❌ |
 | ThixPhoto | `photo` · 1.13.0 | sync: libraries, develop and export presets | ❌ | ✅ MatPhoto (code in the browser) | ❌ |
