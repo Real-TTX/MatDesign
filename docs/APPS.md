@@ -4,7 +4,7 @@ A guide, not a spec. Read on **2026-12-06** from `origin/dev` of every repositor
 where it is not main/dev). Update a row when its app moves. The contract is [PLATFORM.md](PLATFORM.md); how every app uses MatCloud, and how mail
 and backups through it work, is [CLOUD.md](CLOUD.md).
 
-**Current:** MatUi **0.14.0** · MatPlatform **2.5.0** (contract 2) · MatCloud contract **1.23.0** (mail for every app; on `feature/cloud-mail`)
+**Current:** MatUi **0.14.0** · MatPlatform **2.5.0** (contract 2) · MatCloud contract **1.24.0** (the app id `desk` for ThixDesk, on `register-thixdesk`; mail for every app **1.23.0** is on `main`)
 
 | Sign | Means |
 | --- | --- |
@@ -72,6 +72,7 @@ and backups through it work, is [CLOUD.md](CLOUD.md).
 
 | App | Identity | Mail | API | MatUi | Store | Backup | Desktop API | MatCloud |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MatDesk (planned, step 8 of Matgate `docs/thixdesk-plan.md`) | ⏳ MatIdentity | – | ⏳ v2 | ⏳ | ⏳ port 7093, image `ghcr.io/real-ttx/matdesk` | ⏳ | ⏳ **Desk-API v1** (`/app/api/desk/*`, browser sign-in with PKCE), the same as Matgate's, for ThixDesk and QuickDesk | ❌ |
 | MatBill | ❌ | **own** SMTP (invoices with PDF, series, retries) | ❌ | 0.13.1 | ✅ alpha | ✅ encrypted, SMB, download | ✅ `/api/app/v1`, code in the browser (`mbk_…`), for ThixBill | ⏳ first Mat app (CLOUD.md step 4) |
 | MatTicket | ❌ | own SMTP (ticket mails) | ❌ | 0.13.1 | ✅ alpha | ❌ | – | ❌ |
 | MatPhone | ❌ | own SMTP (voicemail) | ❌ | 0.13.1 | ✅ alpha | ✅ encrypted, SMB, download | – | ❌ |
@@ -86,6 +87,7 @@ is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with it
 
 | App | MatCloud (id · contract) | What it keeps there | Backup | Server | Mail |
 | --- | --- | --- | --- | --- | --- |
+| ThixDesk | `desk` · 1.24.0 | sync: servers (no sign-in, no token), favourites (Desk-ID and name, no password) | ❌ | ✅ Matgate (Desk-API v1; MatDesk and MatRemote follow) | ❌ |
 | ThixBill | `bill` · 1.22.0 | sync: libraries; a cloud library keeps its files (PDFs, receipts) | ❌ | ✅ MatBill (code in the browser) | ❌ → ⏳ pilot: MatBill, MatCloud, own, mail program (CLOUD.md step 2) |
 | ThixPaper | `paper` · 1.21.0 | sync: libraries | sets up MatPaper's server backup | ✅ MatPaper (code in the browser) | ❌ |
 | ThixPhoto | `photo` · 1.13.0 | sync: libraries, develop and export presets | ❌ | ✅ MatPhoto (code in the browser) | ❌ |
@@ -117,7 +119,8 @@ is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with it
 ## Open across the family
 
 - **Mail through MatCloud** (CLOUD.md 2–3): built in MatCloud (contract 1.23.0, `feature/cloud-mail`). No app uses it yet. ThixBill is the pilot.
-- **Backups to MatCloud** (CLOUD.md 5): only ThixSync, through the Drive. The general service for every app is step 3.
+- **Backups to MatCloud** (CLOUD.md 5): only ThixSync, through the Drive. The general service for every app is step 3 (it takes the next free contract version: 1.24.0 went to ThixDesk).
+- **ThixDesk** (`desk`, contract 1.24.0): the registration is in MatCloud `register-thixdesk`; ThixLauncher's catalog has it (`feature/thixdesk`); its repository is private, so the store and the launcher cannot load its releases until it is public.
 - **Mat apps in MatCloud** (CLOUD.md 4): none yet. MatBill comes first, through MatPlatform `MatCloudConnection`.
 - **One style for the desktop APIs:** MatBill `/api/app/v1`, MatPhoto `/api/apps/v1` and MatPaper `/api/v1` differ in name, but all pair with a code in the browser
   that ends in a bearer key. A new one follows MatBill's form (`/api/app/v1/device/start`, `/device/poll`).
