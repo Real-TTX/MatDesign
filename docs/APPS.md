@@ -4,7 +4,7 @@ A guide, not a spec. Read on **2026-12-06** from `origin/dev` of every repositor
 where it is not main/dev). Update a row when its app moves. The contract is [PLATFORM.md](PLATFORM.md); how every app uses MatCloud, and how mail
 and backups through it work, is [CLOUD.md](CLOUD.md).
 
-**Current:** MatUi **0.14.0** · MatPlatform **2.5.0** (contract 2) · MatCloud contract **1.24.0** (the app id `desk` for ThixDesk, on `register-thixdesk`; mail for every app **1.23.0** is on `main`)
+**Current:** MatUi **0.14.0** · MatPlatform **2.5.0** (contract 2) · MatCloud contract **1.25.0** (ThixDesk's saved connections and groups, no MatRemote, on `feature/desk-step11` until merged; the app id `desk` **1.24.0** and mail for every app **1.23.0** are on `main`)
 
 | Sign | Means |
 | --- | --- |
@@ -87,7 +87,7 @@ is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with it
 
 | App | MatCloud (id · contract) | What it keeps there | Backup | Server | Mail |
 | --- | --- | --- | --- | --- | --- |
-| ThixDesk | `desk` · 1.24.0 | sync: servers (no sign-in, no token), favourites (Desk-ID and name, no password) | ❌ | ✅ Matgate and MatDesk (Desk-API v1; MatRemote follows) | ❌ |
+| ThixDesk | `desk` · 1.25.0 | sync: servers (no sign-in, no token), favourites (Desk-ID and name, no password), saved connections ("My computers": note, own name, default mode, group) and their groups; never a password or token | ❌ | ✅ Matgate and MatDesk (Desk-API v1) | ❌ |
 | ThixBill | `bill` · 1.22.0 | sync: libraries; a cloud library keeps its files (PDFs, receipts) | ❌ | ✅ MatBill (code in the browser) | ❌ → ⏳ pilot: MatBill, MatCloud, own, mail program (CLOUD.md step 2) |
 | ThixPaper | `paper` · 1.21.0 | sync: libraries | sets up MatPaper's server backup | ✅ MatPaper (code in the browser) | ❌ |
 | ThixPhoto | `photo` · 1.13.0 | sync: libraries, develop and export presets | ❌ | ✅ MatPhoto (code in the browser) | ❌ |
@@ -119,8 +119,8 @@ is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with it
 ## Open across the family
 
 - **Mail through MatCloud** (CLOUD.md 2–3): built in MatCloud (contract 1.23.0, on `main`). No app uses it yet. ThixBill is the pilot.
-- **Backups to MatCloud** (CLOUD.md 5): only ThixSync, through the Drive. The general service for every app is step 3 (it takes the next free contract version: 1.24.0 went to ThixDesk).
-- **ThixDesk** (`desk`, contract 1.24.0): the registration is in MatCloud `register-thixdesk`; ThixLauncher's catalog has it (`feature/thixdesk`); its repository is private, so the store and the launcher cannot load its releases until it is public and has a release (`release-channel/thixdesk-update.json` from its `desktop` workflow on main): the manifest, the packages, the screenshots and the project link of its store page answer 404 until then. Order: MatCloud `main` and server, ThixDesk `main` + release, repository public, only then ThixLauncher `main`.
+- **Backups to MatCloud** (CLOUD.md 5): only ThixSync, through the Drive. The general service for every app is step 3 (it takes the next free contract version: 1.24.0 went to ThixDesk, 1.25.0 to its saved connections).
+- **ThixDesk** (`desk`, contract 1.25.0; 1.24.0 registered the app id, 1.25.0 changes its description and names its collections `servers`, `favorites`, `computers`, `groups`, the cloud itself did not change): the registration is on MatCloud `main`; ThixLauncher's catalog has it (`feature/thixdesk`); its repository is private, so the store and the launcher cannot load its releases until it is public and has a release (`release-channel/thixdesk-update.json` from its `desktop` workflow on main): the manifest, the packages, the screenshots and the project link of its store page answer 404 until then. Order: MatCloud `main` and server, ThixDesk `main` + release, repository public, only then ThixLauncher `main`.
 - **Mat apps in MatCloud** (CLOUD.md 4): none yet. MatBill comes first, through MatPlatform `MatCloudConnection`.
 - **One style for the desktop APIs:** MatBill `/api/app/v1`, MatPhoto `/api/apps/v1` and MatPaper `/api/v1` differ in name, but all pair with a code in the browser
   that ends in a bearer key. A new one follows MatBill's form (`/api/app/v1/device/start`, `/device/poll`).
