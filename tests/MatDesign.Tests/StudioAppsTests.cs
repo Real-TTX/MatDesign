@@ -256,7 +256,7 @@ public sealed class StudioAppsTests : IClassFixture<WebApplicationFactory<Progra
         var css = ToolkitFiles.AppsOverlay([AppRegistry.Get("matmail")! with { Accent = "#123456", OnAccent = null, AccentText = null }, AppRegistry.Get("matarchive")!]);
 
         Assert.Contains("[data-app=\"matmail\"] { --mat-app-accent: #123456; }", css);
-        Assert.Contains("[data-app=\"matarchive\"] { --mat-app-accent: #4fd1c5; --mat-app-on-accent: #0b1020; --mat-app-accent-text: #1d7f77; }", css);
+        Assert.Contains("[data-app=\"matarchive\"] { --mat-app-accent: #14b8a6; --mat-app-on-accent: #0b1020; --mat-app-accent-text: #128477; }", css);
         Assert.Equal(string.Empty, ToolkitFiles.AppsOverlay([]));
     }
 

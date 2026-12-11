@@ -29,11 +29,11 @@
 [data-app="schulio"]     { --mat-app-accent: #2d5fb8; }
 [data-app="matcms"]      { --mat-app-accent: #2563eb; }
 [data-app="matdo"]       { --mat-app-accent: #d03d33; }
-[data-app="matstat"]     { --mat-app-accent: #2563eb; }
+[data-app="matstat"]     { --mat-app-accent: #4338ca; }
 [data-app="matbu"]       { --mat-app-accent: #0b7f8a; }
 [data-app="mattrakr"]    { --mat-app-accent: #6c5ce7; }
 [data-app="matlan"]      { --mat-app-accent: #418251; }
-[data-app="matarchive"]  { --mat-app-accent: #4fd1c5; --mat-app-on-accent: #0b1020; --mat-app-accent-text: #1d7f77; }
+[data-app="matarchive"]  { --mat-app-accent: #14b8a6; --mat-app-on-accent: #0b1020; --mat-app-accent-text: #128477; }
 [data-app="msbi"]        { --mat-app-accent: #6d5df6; }
 [data-app="matbiz"]      { --mat-app-accent: #1b6ec2; }
 [data-app="matgate"]     { --mat-app-accent: #0a7d57; }

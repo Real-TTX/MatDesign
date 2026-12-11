@@ -95,8 +95,8 @@ public static class AppRegistry
         new("matbu", "MatBu", "Backup and sync", Infrastructure, "#0b7f8a", "archive", "MatBu",
             FoundAccent: "#0b7f8a", LogoColor: "#0b7f8a", CssPrefix: "(none)", TokenScheme: "--teal, --ink, --card",
             Notes: "Light theme uses #297c73 for the teal, dark theme #0b7f8a."),
-        new("matarchive", "Matarchive", "Backup and sync jobs", Infrastructure, "#4fd1c5", "archive", "Matarchive",
-            FoundAccent: "#4fd1c5", OnAccent: "#0b1020", AccentText: "#1d7f77", CssPrefix: "(none)", TokenScheme: "--accent, --panel",
+        new("matarchive", "Matarchive", "Backup and sync jobs", Infrastructure, "#14b8a6", "archive", "Matarchive",
+            FoundAccent: "#14b8a6", OnAccent: "#0b1020", AccentText: "#128477", CssPrefix: "(none)", TokenScheme: "--accent, --panel",
             Notes: "Only a dark theme. The accent is light, so text on it is dark."),
 
         new("matmail", "MatMail", "Mail gateway with a web mail client", Productivity, "#475569", "mail-m", "MatMail",
@@ -133,8 +133,8 @@ public static class AppRegistry
         new("matmon", "Matmon", "Monitoring for your services", Data, "#295cff", "activity", "Matmon",
             FoundAccent: "#295cff", LogoColor: "#1b86d0", Port: 8099, CssPrefix: "(feature names)", TokenScheme: "--matmon-*",
             Notes: "A logo with a teal-to-blue gradient; the UI is blue."),
-        new("matstat", "Matstat", "Data integration, statistics and reporting", Data, "#2563eb", "bar-chart", "Matstat",
-            FoundAccent: "#2563eb", CssPrefix: "mat-", TokenScheme: "--mat-*"),
+        new("matstat", "Matstat", "Data integration, statistics and reporting", Data, "#4338ca", "bar-chart", "Matstat",
+            FoundAccent: "#4338ca", CssPrefix: "mat-", TokenScheme: "--mat-*"),
         new("msbi", "msBi", "Self-hosted business intelligence", Data, "#6d5df6", "layers", "msBi",
             FoundAccent: "#6d5df6", Port: 2442, CssPrefix: "ms-", TokenScheme: "--ms-accent + Bootstrap"),
 
