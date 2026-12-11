@@ -38,7 +38,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.5.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.5.1 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
@@ -277,6 +277,17 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.5.1
+
+What the first programs on 0.5.0 found (2026-12-11):
+
+- **A program with Mac options of its own** (`.With(new MacOSPlatformOptions { ShowInDock = false })`, a tray program) does not call `UseMatAppMenu()`: Avalonia keeps only the last options
+  of a type, so the two undid each other. It sets `DisableDefaultApplicationMenuItems = true` in its own options; `MatAppMenu.HasOwnStandardItems` now reads that too and the menu gets its own items.
+- **⌘Q of a program with a tray**: `MatAppMenu.Install(..., quit: ExitApplication)` – "beenden" runs the program's own way to end. Without it the item asks the windows to close, which a
+  program that only hides its window on closing refuses, so ⌘Q only hid it.
+
+To take it: copy again.
 
 ## 0.5.0
 

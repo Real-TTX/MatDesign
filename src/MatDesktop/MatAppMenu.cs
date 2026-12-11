@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -20,12 +21,19 @@ namespace MatDesktop;
 /// </summary>
 public static class MatAppMenu
 {
-    /// <summary>True when <see cref="UseMatAppMenu"/> switched off Avalonia's standard items: the menu then has its own.</summary>
-    public static bool HasOwnStandardItems { get; private set; }
+    private static bool _switchedOff;
+
+    /// <summary>
+    /// True when Avalonia's standard items are switched off, so that the menu has its own: by <see cref="UseMatAppMenu"/>, or by the program's own <c>MacOSPlatformOptions</c> with
+    /// <c>DisableDefaultApplicationMenuItems = true</c> (a program that gives other options for the Mac – <c>ShowInDock = false</c> – sets it there: Avalonia keeps only the last options of a type).
+    /// </summary>
+    public static bool HasOwnStandardItems => _switchedOff || OptionSwitchedOff();
 
     /// <summary>
     /// Leaves out the standard items Avalonia adds to the menu of the program on macOS (Services, Hide, Hide Others, Show All, Quit – in English): <see cref="Install"/> then adds its own in the
     /// language of the program. Call it in <c>BuildAvaloniaApp</c>: <c>AppBuilder.Configure&lt;App&gt;().UsePlatformDetect().UseMatAppMenu()</c>. Elsewhere than on macOS it changes nothing.
+    /// It gives Avalonia a <c>MacOSPlatformOptions</c> of its own: a program that has one already (<c>ShowInDock</c> …) does not call it but sets <c>DisableDefaultApplicationMenuItems = true</c> in
+    /// its own (the last <c>With</c> of a type wins, so the two would undo each other).
     /// </summary>
     public static AppBuilder UseMatAppMenu(this AppBuilder builder)
     {
@@ -43,20 +51,42 @@ public static class MatAppMenu
         var value = Activator.CreateInstance(options);
         disable.SetValue(value, true);
         with.MakeGenericMethod(options).Invoke(builder, [value]);
-        HasOwnStandardItems = true;
+        _switchedOff = true;
         return builder;
+    }
+
+    /// <summary>Whether the <c>MacOSPlatformOptions</c> Avalonia was given switch the standard items off.</summary>
+    private static bool OptionSwitchedOff()
+    {
+        if (!OperatingSystem.IsMacOS() || Type.GetType("Avalonia.MacOSPlatformOptions, Avalonia.Native") is not { } type)
+        {
+            return false;
+        }
+
+        // the options Avalonia keeps in its locator (not public in Avalonia 11): read by reflection, and none when that ever fails
+        try
+        {
+            var locator = typeof(AvaloniaLocator).GetProperty("Current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null);
+            var options = locator?.GetType().GetMethod("GetService", [typeof(Type)])?.Invoke(locator, [type]);
+            return options is not null && type.GetProperty("DisableDefaultApplicationMenuItems")?.GetValue(options) is true;
+        }
+        catch (Exception exception) when (exception is TargetInvocationException or MemberAccessException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
     /// Sets the menu of the program: <paramref name="appName"/> is its name (also <see cref="Application.Name"/>), <paramref name="about"/> opens its About (Info, the backstage's About …),
-    /// <paramref name="settings"/> its settings (⌘,). Either may be null, and is then left out. Returns the menu, which a program may extend.
+    /// <paramref name="settings"/> its settings (⌘,). Either may be null, and is then left out. <paramref name="quit"/> is what "beenden" (⌘Q) does: the program's own way to end (a program with a
+    /// tray that only hides its window on closing passes it); null asks the windows to close and ends the program, as Avalonia's Quit does. Returns the menu, which a program may extend.
     /// </summary>
-    public static NativeMenu Install(Application app, string appName, Action? about = null, Action? settings = null)
+    public static NativeMenu Install(Application app, string appName, Action? about = null, Action? settings = null, Action? quit = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentException.ThrowIfNullOrWhiteSpace(appName);
         app.Name = appName;
-        var menu = Build(appName, about, settings, HasOwnStandardItems);
+        var menu = Build(appName, about, settings, HasOwnStandardItems, quit);
         NativeMenu.SetMenu(app, menu);
         return menu;
     }
@@ -65,7 +95,7 @@ public static class MatAppMenu
     public const string AvaloniaDefaultName = "Avalonia Application";
 
     /// <summary>The items of the menu: About, the settings, and with <paramref name="standardItems"/> hide, hide others, show all and quit.</summary>
-    public static NativeMenu Build(string appName, Action? about, Action? settings, bool standardItems)
+    public static NativeMenu Build(string appName, Action? about, Action? settings, bool standardItems, Action? quit = null)
     {
         var menu = new NativeMenu();
         if (about is not null)
@@ -86,7 +116,7 @@ public static class MatAppMenu
             menu.Add(Item(MatText.Get("menu.hideOthers"), new KeyGesture(Key.H, KeyModifiers.Meta | KeyModifiers.Alt), () => MacApp.Send("hideOtherApplications:")));
             menu.Add(Item(MatText.Get("menu.showAll"), null, () => MacApp.Send("unhideAllApplications:")));
             menu.Add(new NativeMenuItemSeparator());
-            menu.Add(Item(MatText.Format("menu.quit", appName), new KeyGesture(Key.Q, KeyModifiers.Meta), Quit));
+            menu.Add(Item(MatText.Format("menu.quit", appName), new KeyGesture(Key.Q, KeyModifiers.Meta), quit ?? Quit));
         }
 
         return menu;

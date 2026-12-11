@@ -82,6 +82,17 @@ public sealed class ReleaseFiveTests
     }
 
     [AvaloniaFact]
+    public void Quit_runs_the_programs_own_way_to_end_when_it_gives_one()
+    {
+        var quits = 0;
+        var menu = MatAppMenu.Build("ThixBar", null, null, standardItems: true, quit: () => quits++);
+        var quit = menu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Quit ThixBar");
+        ((Avalonia.Controls.INativeMenuItemExporterEventsImplBridge)quit).RaiseClicked();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, quits);
+    }
+
+    [AvaloniaFact]
     public void Without_its_own_standard_items_the_menu_has_only_what_the_program_gives_and_Avalonia_adds_the_rest()
     {
         Assert.Empty(MatAppMenu.Build("ThixWrite", about: null, settings: null, standardItems: false).Items);
