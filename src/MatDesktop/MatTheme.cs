@@ -1,5 +1,7 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
@@ -79,6 +81,23 @@ public static class MatTheme
         app.Resources.MergedDictionaries.Add(Colors(light, dark));
         app.Resources.MergedDictionaries.Add(Metrics());
         app.Resources.MergedDictionaries.Add(new MatControlThemes());
+
+        // the text of an editable combo box (Schriftart, Schriftgrad) in the middle of the field: Fluent leaves it at the top, which a Mac shows plainly
+        app.Styles.Add(new Style(x => x.OfType<ComboBox>().Template().OfType<TextBox>().Name("PART_EditableTextBox"))
+        {
+            Setters = { new Setter(TextBox.VerticalContentAlignmentProperty, VerticalAlignment.Center) },
+        });
+
+        // the menu of the program on macOS without Avalonia's "About Avalonia" and "Hide Avalonia Application" (MatAppMenu.Install adds About and the settings)
+        if (NativeMenu.GetMenu(app) is null)
+        {
+            if (string.IsNullOrEmpty(app.Name) || app.Name == MatAppMenu.AvaloniaDefaultName)
+            {
+                app.Name = Assembly.GetEntryAssembly()?.GetName().Name ?? app.Name;
+            }
+
+            NativeMenu.SetMenu(app, MatAppMenu.Build(app.Name ?? "", about: null, settings: null, MatAppMenu.HasOwnStandardItems));
+        }
         if (options.Icon is not null)
         {
             MatWindow.DefaultIcon = options.Icon;

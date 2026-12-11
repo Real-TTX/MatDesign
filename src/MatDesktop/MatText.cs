@@ -41,6 +41,14 @@ public static class MatText
         ["caption.restore"] = "Restore",
         ["caption.close"] = "Close",
 
+        // the menu of the program in the menu bar of macOS (DESK-03)
+        ["menu.about"] = "About {0}",
+        ["menu.settings"] = "Settings …",
+        ["menu.hide"] = "Hide {0}",
+        ["menu.hideOthers"] = "Hide Others",
+        ["menu.showAll"] = "Show All",
+        ["menu.quit"] = "Quit {0}",
+
         // the menu (DESK-04)
         ["nav.fold"] = "Fold the menu",
         ["nav.unfold"] = "Open the menu",
@@ -148,6 +156,13 @@ public static class MatText
         ["caption.maximise"] = "Maximieren",
         ["caption.restore"] = "Wiederherstellen",
         ["caption.close"] = "Schließen",
+
+        ["menu.about"] = "Über {0}",
+        ["menu.settings"] = "Einstellungen …",
+        ["menu.hide"] = "{0} ausblenden",
+        ["menu.hideOthers"] = "Andere ausblenden",
+        ["menu.showAll"] = "Alle einblenden",
+        ["menu.quit"] = "{0} beenden",
 
         ["nav.fold"] = "Menü einklappen",
         ["nav.unfold"] = "Menü ausklappen",

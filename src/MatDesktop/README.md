@@ -13,7 +13,8 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | The theme: Fluent in the colours of MatUi, a brush per token, the sizes, the control themes, System / Light / Dark | `MatTheme.cs`, `Themes/Controls.axaml` | `DESK-02`, `COLOR-08`, `A11Y-01` |
 | Every icon of the sprite as a geometry, and the control that strokes it (or fills it: `IsFilled`) | `Themes/MatIcons.axaml` (generated), `Controls/MatIcon.cs` | `DESK-09` |
 | Every icon of the sprite as plain segments for a program without Avalonia (WinForms) | `Tokens/MatIconPaths.g.cs` (generated) | `DESK-09`, `AGENT-05` |
-| The window, the title bar with the caption buttons of the system, the menu that folds to a rail | `Controls/MatWindow.cs`, `MatTitleBar.cs`, `MatNav.cs` | `DESK-03`, `DESK-04` |
+| The window, the title bar with the caption buttons of the system (the traffic lights of macOS in its middle), the menu that folds to a rail | `Controls/MatWindow.cs`, `MatTitleBar.cs`, `MatNav.cs`, `Windows/MatMac.cs` | `DESK-03`, `DESK-04` |
+| The menu of the program in the menu bar of macOS (About, the settings, hide, quit) | `MatAppMenu.cs` | `DESK-03`, `DESK-08` |
 | Where a window starts: where it was, or centred when that lies outside the screens connected now; maximised or full screen again | `Windows/MatWindowPlacement.cs`, `Controls/MatWindow.cs` | `DESK-06` |
 | Setting rows, form fields, facts, a value to copy, the state as a dot and a word | `Controls/MatSettingRow.cs`, `MatFacts.cs`, `MatCopyField.cs`, `MatStateDot.cs`, `MatState.cs` | `DESK-04`, `TRAY-02`, `COLOR-04`, `AGENT-02` |
 | The version, the texts in English and German | `MatVersion.cs`, `MatText.cs` | `SETUP-07`, `DESK-08` |
@@ -37,7 +38,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.4.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.5.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
@@ -276,6 +277,31 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.5.0
+
+What a look at the programs on a Mac found (2026-12-11, ThixWrite on macOS 27):
+
+- **The traffic lights in the middle of the title bar.** AppKit put them at the top of its own title bar of 28 px (their middle at 14) while the name, the quick access and the search stood
+  in the middle of the bar of 68. `MatWindow.UseOwnTitleBar` now makes the container of the system's title bar as high as the bar and centres the three buttons in it, 20 from the left
+  (`MatTitleBar.MacTrafficLightsLeft`), as Electron does for `trafficLightPosition`; AppKit lays the title bar out again when the window changes, so the window places them again when it opens,
+  is resized, maximised, restored, activated or deactivated (not in full screen, where macOS shows them on its own). The rest of the container lets the clicks through to the window (checked
+  with AppKit's hit test). `MatTitleBar.MacTrafficLights`, the room the bar leaves for them, is 92 (was 78).
+- **The text of an editable combo box in the middle of the field** (Schriftart, Schriftgrad): Fluent's `PART_EditableTextBox` kept it at the top, which the type of a Mac showed plainly.
+  `MatTheme.Install` adds a style that centres it in every editable combo box of the program.
+- **No "About Avalonia" in the menu of the program.** Without a menu of its own Avalonia showed "About Avalonia" (its own dialog) and "Hide Avalonia Application" under the name of the program.
+  `MatTheme.Install` now gives every program a menu without them and names the program after its assembly when it has no name. `MatAppMenu.Install(app, name, about, settings)` adds
+  "Über ThixWrite" and "Einstellungen …" (⌘,), and `UseMatAppMenu()` on the `AppBuilder` replaces Avalonia's standard items (in English) with the program's own: "ThixWrite ausblenden" (⌘H),
+  "Andere ausblenden" (⌥⌘H), "Alle einblenden", "ThixWrite beenden" (⌘Q, which closes the windows as Avalonia's Quit did). The texts are `menu.*` of `MatText`.
+
+To take it: copy again. The first two come with the copy; for the menu a program adds, in `Program.BuildAvaloniaApp` and in `Application.Initialize` after `MatTheme.Install`:
+
+```csharp
+AppBuilder.Configure<App>().UsePlatformDetect().UseMatAppMenu() ...
+MatAppMenu.Install(this, "ThixWrite", about: () => ShowAbout(), settings: () => ShowSettings());
+```
+
+A program whose bar is not 68 high passes its height to `UseOwnTitleBar(height)`, as before: the traffic lights are centred in that height.
 
 ## 0.4.0
 
