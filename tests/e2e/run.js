@@ -1,4 +1,4 @@
-// End-to-end checks of the behaviour of MatUi in a real browser (the installed Edge, or Chrome) against a running site.
+// End-to-end checks of the behaviour of MatUi in a real browser (Playwright's headless shell) against a running site.
 //   cd tests/e2e && npm install && node run.js [http://localhost:8060]
 // The unit tests read the script and the CSS; this is where the rules are seen to hold: a drawer that shows the logo, dialogs that fill a phone,
 // the button order, the theme button, dependent fields, the keyboard. Exit code 1 when a check fails.
@@ -63,7 +63,7 @@ function seenAt(page, selector) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: 'msedge', headless: true }).catch(() => chromium.launch({ channel: 'chrome', headless: true }));
+  const browser = await chromium.launch({ ...__launchTarget('msedge'), headless: true }).catch(() => chromium.launch({ ...__launchTarget('chrome'), headless: true }));
   const phoneOptions = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
   const desktopOptions = { viewport: { width: 1360, height: 900 } };
   const consoleErrors = [];
@@ -11285,3 +11285,20 @@ function seenAt(page, selector) {
   console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
   process.exit(failed.length === 0 ? 0 : 1);
 })().catch(e => { console.error('FAILED to run:', e.message); annotate(__filename, 'FAILED to run: ' + e.message.split('\n')[0]); process.exit(2); });
+
+// Never Edge or Chrome on Windows: Playwright gives every launch a fresh profile, and each such start
+// counts as a failed Windows sign-in (ten lock the account). There Playwright's own headless shell
+// (npx playwright-core install chromium-headless-shell); elsewhere (CI on Linux) the channel stays as it was.
+function __launchTarget(channel) {
+  if (process.platform !== 'win32') return channel ? { channel } : {};
+  const fs = process.getBuiltinModule('fs'), path = process.getBuiltinModule('path');
+  const custom = process.env.PLAYWRIGHT_BROWSERS_PATH;
+  const root = custom && custom !== '0' ? custom : path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
+  const shells = fs.existsSync(root) ? fs.readdirSync(root).filter(d => d.startsWith('chromium_headless_shell-')) : [];
+  shells.sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
+  for (const d of shells) {
+    const exe = path.join(root, d, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe');
+    if (fs.existsSync(exe)) return { executablePath: exe };
+  }
+  throw new Error(`No Playwright headless shell under ${root}: run "npx playwright-core install chromium-headless-shell" (never Edge or Chrome on Windows).`);
+}

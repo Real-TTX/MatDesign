@@ -338,7 +338,7 @@ The rule `LIST-18` (a catalogue with many items is an overview of tiles and one 
 Every link to a component is made with `ComponentCatalog.PageOf` (the Studio's "On the site" too), the forms of the examples go to `/Components/{id}` (they used to go to the overview with the id as a hash), and a test reads the pages, the catalogue, the sources and the documentation for the old form.
 The budgets are in `ComponentsPagesTests` (the overview 110,000 bytes and 1,800 elements, a page of a component 340,000 bytes and 7,000 elements, set a fifth above the measurement) and the browser checks print what the pages cost in the browser they run in (they only report).
 
-What the pages cost, measured with Playwright and the installed Edge on the development PC (1360 x 900, a cold context, the median of three runs; "until idle" includes the 500 ms that the network has to be quiet, so 600 ms is the floor):
+What the pages cost, measured with Playwright and its own headless shell on the development PC (1360 x 900, a cold context, the median of three runs; "until idle" includes the 500 ms that the network has to be quiet, so 600 ms is the floor):
 
 | Page | HTML | Elements | DOMContentLoaded | Until idle | Long tasks (total) |
 |---|---:|---:|---:|---:|---:|

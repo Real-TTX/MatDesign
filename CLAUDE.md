@@ -30,7 +30,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing the design and
   Dev stack: `docker-compose.dev.yml`, container `matdesign-dev`, port 8060, explicit subnet `10.253.60.0/24` (the development PC has all Docker address pools used up:
   `all predefined address pools have been fully subnetted`; change it with `MATDESIGN_DEV_SUBNET`). CSS, JS and cshtml are baked into the image: rebuild after a change.
 - **Release stack:** `docker-compose.yml`, image `ghcr.io/real-ttx/matdesign`, one service and one volume (for the Studio): keep it that simple.
-- **Real tests are end to end against the container:** Playwright with the installed Edge (see the `screenshots` skill), then look at the screenshot instead of trusting
+- **Real tests are end to end against the container:** Playwright's own headless shell (see the `screenshots` skill), then look at the screenshot instead of trusting
   computed styles. `MSYS_NO_PATHCONV=1` for Git Bash arguments that start with `/`. Shell strings with backticks, apostrophes or `$$` get mangled: write files with
   the editor tools, not with `node -e` or heredocs. A script that merges text into a file must use a replacer function (`text.replace(a, () => b)`): in a plain replacement string
   `$$` becomes `$` (it turned `$$(...)` of the script into `$(...)` once).
