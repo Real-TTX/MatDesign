@@ -2,7 +2,6 @@
 
 **A concept of 2026-12-06** (the owner: "one general solution for the MatCloud integration and the mail through it"). It covers both the Thix apps (desktop programs
 for Windows and macOS) and the Mat apps (web apps). Which app already does what is in [APPS.md](APPS.md). The protocol itself stays in MatCloud's `docs/CONTRACT.md`.
-MatCloud is "ThixCloud" in everyday words.
 
 ## The idea in one paragraph
 
