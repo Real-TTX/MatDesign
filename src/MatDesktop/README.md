@@ -278,6 +278,22 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
 
+## 0.5.2
+
+**A renamed program takes over its old installation** (2026-12-13; ThixPhoto → MatPhoto, ThixPaper → MatPaper, ThixDo → MatDo, ThixBill → MatBill, ThixDesk → MatDesk,
+ThixGate → MatGate): `Setup/MatLegacyInstall.cs`, plain C# (System and the registry of Windows). CI writes the old update manifest (`thixphoto-update.json`) as a copy of the new one,
+so the old updater installs the new program; the new program then, at its start:
+
+- `OldBundleToRename` / `StartRename` (macOS): the old updater put the new bundle into `ThixPhoto.app`; it moves itself to `MatPhoto.app` and opens again.
+- `StopOldProcesses`, then `AdoptData(ownDataFiles)`: the old data folder is **moved** into the new one (instant, an index of gigabytes too), without updates, logs and downloads,
+  `FileRenames` applied (`thixphoto.db` → `matphoto.db`, with `-wal` and `-shm`); only when the new program has none of `ownDataFiles` yet, once (the marker `adopted-from-old-name.txt`).
+- `ChoicesOfOldInstallation` (Windows, the first install): the old autostart and desktop shortcut.
+- `RemoveOldInstallation(own, enableAutostart, enableDesktopShortcut)`: carries autostart and desktop shortcut over through the program's callbacks, removes the old autostart (Run value,
+  LaunchAgent), shortcuts, uninstall entry, PATH entry (`OldProgramFolderOnPath`), program folder, old bundles that are still the old app and, once adopted, the rest of the old data folder.
+
+Secrets stay with the program's token store: it reads the old DPAPI entropy and the old Keychain service when the new ones fail. To take it: copy again and call it (see MatPhoto's
+`LegacyInstallation`).
+
 ## 0.5.1
 
 What the first programs on 0.5.0 found (2026-12-11):
