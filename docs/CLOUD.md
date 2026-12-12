@@ -3,13 +3,14 @@
 **A concept of 2026-12-06** (the owner: "one general solution for the MatCloud integration and the mail through it"). It covers both the Thix apps (desktop programs
 for Windows and macOS) and the Mat apps (web apps). Which app already does what is in [APPS.md](APPS.md). The protocol itself stays in MatCloud's `docs/CONTRACT.md`.
 MatCloud is "ThixCloud" in everyday words. The logic a module shares with its apps (parser, rules, records) is a domain package of the app, never a copy: [DOMAIN-PACKAGES.md](DOMAIN-PACKAGES.md).
+When the app has a web app (MatDo), the module itself is that web app's code, built in the app's repository: [PRODUCT-MODULES.md](PRODUCT-MODULES.md) (a concept).
 
 ## The idea in one paragraph
 
 MatCloud offers a small set of **services** to every app it knows: sign-in, the general sync, mail and backups. Every app uses them the same way, through the contract
 it copies (`MatCloud.Contract`, `MatCloudClient`). There is **no code per app in MatCloud**: an app is known by one line in `CloudApps` (its id, its name, a sentence) and its
 brand. A **module** (pages in the browser, an API of its own) remains the exception for apps that need more than the services (ThixClip, ThixNote, ThixCalendar, ThixDrive,
-ThixContacts). A Mat app uses the same services as a Thix app: it signs in like a device, from its Connections area.
+ThixContacts, MatDo). A module never repeats a product that has a web app of its own; that web app ships it (PRODUCT-MODULES.md). A Mat app uses the same services as a Thix app: it signs in like a device, from its Connections area.
 
 ## 1. The services
 

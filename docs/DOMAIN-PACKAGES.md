@@ -2,7 +2,8 @@
 
 **Decided on 2026-12-12** (the owner: "Ja, gemeinsames Paket bauen! Das müssen wir bei allen MatCloud Addins machen"). This concept sits beside
 [CLOUD.md](CLOUD.md) (what MatCloud offers every app) and [APPS.md](APPS.md) (which app does what). The pilot is MatDo; section 8 is the plan for the
-other modules.
+other modules. The next step, where the product's web app ships MatCloud's whole module instead of only its logic, is
+[PRODUCT-MODULES.md](PRODUCT-MODULES.md) (a concept, not yet decided).
 
 ## The rule in one paragraph
 
@@ -161,6 +162,9 @@ decision of its own: MatPhoto (refactoring first), MatBill 1.1 (`InvoicePdf`, `E
 6. Point any port at the fixtures.
 
 `main` and the live rollout stay the owner's decision.
+
+A domain package ends the copies of the logic; it does not end a second web client. MatCloud's module `do` still repeats MatDo's
+pages and business layer (and has no teams). How MatDo itself delivers the module is [PRODUCT-MODULES.md](PRODUCT-MODULES.md).
 
 ## 9. The pilot: MatDo.Domain
 

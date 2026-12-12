@@ -2,7 +2,8 @@
 
 A guide, not a spec. Read on **2026-12-06** from `origin/dev` of every repository (Matddns: `main`; the Thix apps: their checkout, the branch is named
 where it is not main/dev). Update a row when its app moves. The contract is [PLATFORM.md](PLATFORM.md); how every app uses MatCloud, and how mail
-and backups through it work, is [CLOUD.md](CLOUD.md).
+and backups through it work, is [CLOUD.md](CLOUD.md); how a product with a web app ships its MatCloud module (MatDo as the pilot) is
+[PRODUCT-MODULES.md](PRODUCT-MODULES.md).
 
 **Current:** MatUi **0.14.0** · MatPlatform **2.5.0** (contract 2) · MatCloud contract **1.25.0** (ThixDesk's saved connections and groups, no MatRemote, on `feature/desk-step11` until merged; the app id `desk` **1.24.0** and mail for every app **1.23.0** are on `main`)
 
