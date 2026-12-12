@@ -230,6 +230,9 @@ public sealed class MatCloudConnection : IDisposable
     /// <summary>True when a token is kept (mail and backups can be tried).</summary>
     public async Task<bool> IsConnectedAsync(CancellationToken ct = default) => (await LoadAsync(ct))?.Token is not null;
 
+    /// <summary>The same as <see cref="IsConnectedAsync"/> for a property of a page (the file is read once, then kept).</summary>
+    public bool IsConnected => (_loaded ? _stored : LoadAsync(CancellationToken.None).GetAwaiter().GetResult())?.Token is not null;
+
     // ---- sign-in in the browser ------------------------------------------------------------------------------------------------------
 
     /// <summary>

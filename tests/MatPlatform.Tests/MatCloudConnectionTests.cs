@@ -105,6 +105,7 @@ public sealed class MatCloudConnectionTests : IAsyncLifetime
 
         // A new instance (a restart) reads the connection back.
         using var again = Connection();
+        Assert.True(again.IsConnected);
         Assert.True(await again.IsConnectedAsync());
         Assert.Equal("firma", (await again.CheckAsync()).UserName);
         Assert.Equal("1", _cloud.LastProtocol);
@@ -203,6 +204,7 @@ public sealed class MatCloudConnectionTests : IAsyncLifetime
         Assert.Equal(MatCloudState.Lost, status.State);
         Assert.Contains("neu verbinden", status.Message, StringComparison.Ordinal);
         Assert.False(await connection.IsConnectedAsync());
+        Assert.False(connection.IsConnected);
         var notConnected = await Assert.ThrowsAsync<MatCloudException>(() => connection.ListBackupsAsync());
         Assert.Null(notConnected.Status);
     }

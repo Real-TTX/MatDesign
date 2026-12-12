@@ -70,8 +70,13 @@ Every app that sends mail offers the same ways, in this order. The first one tha
 2. **Its own SMTP settings.**
 3. **MatCloud**, when the app is connected (step 4).
 
+MatBill has no MatSMTP: its "Senden über" is *automatic* (its own mail server when it is set up, else MatCloud), *own mail server* or *MatCloud*. MatPaper has no SMTP settings
+of its own: MatSMTP when it is bound, else MatCloud.
+
 ## 4. Mat apps become cloud apps
 
+- **Built (13.12.2026):** MatPlatform **2.7.0** `MatCloudConnection` (PLATFORM.md "Connected to MatCloud"), MatCloud contract **1.30.0** (the app ids `matbill` and
+  `matpaper`, devices with the platform `server`), MatBill and MatPaper as the first Mat apps.
 - A Mat app connects to **one account** of MatCloud, the account of the company that runs it. It uses the sign-in in the browser that every Thix app uses. In its
   **Connections area** a button "Mit MatCloud verbinden" asks for the address, shows the code, and opens MatCloud's confirm page. The token is kept in MatPlatform's binding store
   (a secret, protected). This works without Mattiverse (the second ground rule of APP-MODEL.md).
@@ -97,5 +102,8 @@ Every app that sends mail offers the same ways, in this order. The first one tha
 1. **MatCloud mail** (contract 1.23.0): the routes, the sent mails, MatCloud's own SMTP settings, and `mail.smtp` consumed optionally.
 2. **ThixBill as the pilot:** invoices, cancellations and quotes by mail, in the order of section 3 – **built 12.12.2026** for MatCloud and the mail program (`.eml`); MatBill (no mail route in its app API yet), own SMTP and reminders are open.
 3. **MatCloud backups** (contract **1.29.0**, built 12.12.2026) and the first app that uses them (ThixBill: a library on a folder, NAS or cloud folder, by hand or daily, restored into a new folder library). Encryption with a password in the app is not built yet.
-4. **MatPlatform `MatCloudConnection`** (2.6.0), with MatBill as the first Mat app (mail and backups through MatCloud).
+4. **MatPlatform `MatCloudConnection`** (**2.7.0**, built 13.12.2026), with MatBill as the first Mat app: mail through MatCloud beside its own SMTP, a backup target MatCloud
+   (encrypted with the plan's password) and `POST /api/app/v1/documents/{id}/mail`, so ThixBill can send through MatBill (ThixBill does not use it yet). Then MatPaper:
+   documents by mail (to the tax advisor by default) and backup tasks to MatCloud (not encrypted yet). Both connect in their settings (MatBill: Einstellungen › MatCloud,
+   MatPaper: System › App connections). MatCloud contract **1.30.0** gave them app ids of their own (`matbill`, `matpaper`), so their backups never mix with the desktop apps'.
 5. **The rest, app by app.** APPS.md gets a new column value as each app moves.
