@@ -482,14 +482,15 @@ const press = (p, selector) => Promise.all([p.waitForNavigation({ waitUntil: 'lo
 // On Windows, Playwright's own headless shell instead of Edge or Chrome: an installed browser that starts with a fresh profile tries to sign in to Windows with an empty password
 // once, and enough of those lock the account of the PC. Linux (CI) keeps the channel.
 function __launchTarget(channel) {
-  if (process.platform !== 'win32') return { channel };
-  const fs = require('fs'), path = require('path');
-  const root = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
+  if (process.platform !== 'win32') return channel ? { channel } : {};
+  const fs = process.getBuiltinModule('fs'), path = process.getBuiltinModule('path');
+  const custom = process.env.PLAYWRIGHT_BROWSERS_PATH;
+  const root = custom && custom !== '0' ? custom : path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
   const shells = fs.existsSync(root) ? fs.readdirSync(root).filter(d => d.startsWith('chromium_headless_shell-')) : [];
   shells.sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
   for (const d of shells) {
     const exe = path.join(root, d, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe');
     if (fs.existsSync(exe)) return { executablePath: exe };
   }
-  return { channel };
+  throw new Error(`No Playwright headless shell under ${root}: run "npx playwright-core install chromium-headless-shell" (never Edge or Chrome on Windows).`);
 }
