@@ -50,7 +50,7 @@ and backups through it work, is [CLOUD.md](CLOUD.md).
 | MatOffice | ✅ | MatSMTP (invites) | ✅ v2 2.5.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
 | MatShape | ✅ | MatSMTP (invites) | ✅ v2 2.2.1 | 0.13.1 | ✅ | ❌ | – | ❌ |
 | MatBoard | ✅ | MatSMTP (invites) | ✅ v2 2.2.1 | 0.13.1 | ✅ | ❌ | – | ❌ |
-| MatDo | ✅ | – (Web Push) | ✅ v2 2.5.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatDo | ✅ | – (Web Push) | ✅ v2 2.5.0 | 0.13.1 | ✅ | ❌ | – | ❌ (its clients – MatDo desktop and MatDo for iPhone – keep their cloud list in MatCloud `do`; MatCloud shows that list in the browser, see below) |
 | MatPaper | ✅ | – (MailKit only imports) | ✅ v2 2.2.1 | 0.13.1 | ✅ | export and import tasks (SMB) | ✅ `/api/v1`, code in the browser (`mp_…`), for ThixPaper | ❌ |
 | MatPhoto | ✅ | MatSMTP (test mail) | ✅ v2 2.4.0 | 0.13.1 | ✅ | import only | ✅ `/api/apps/v1`, code in the browser (`mpa_…`), for ThixPhoto | ❌ |
 | MatRoom | ✅ | MatSMTP (shared projects) | ✅ v2 2.5.0 | 0.14.0 | ✅ beta | ❌ | – | ❌ |
@@ -89,6 +89,7 @@ is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with it
 | --- | --- | --- | --- | --- | --- |
 | ThixDesk | `desk` · 1.25.0 | sync: servers (no sign-in, no token), favourites (Desk-ID and name, no password), saved connections ("My computers": note, own name, default mode, group) and their groups; never a password or token | ❌ | ✅ Matgate and MatDesk (Desk-API v1) | ❌ |
 | ThixBill | `bill` · 1.22.0 | sync: libraries; a cloud library keeps its files (PDFs, receipts) | ❌ | ✅ MatBill (code in the browser) | ❌ → ⏳ pilot: MatBill, MatCloud, own, mail program (CLOUD.md step 2) |
+| MatDo desktop (`ThixDo`) | `do` · 1.26.0 | sync: projects, labels, tasks, settings, libraries (no passwords, no tokens); **module** on MatCloud `dev` (12.12.2026, not live): MatCloud shows the cloud list in the browser (`/Do`: Eingang, Heute, Demnächst, projects with sections, labels, Erledigt, MatDo's quick add) and writes the same items, merged per field | ❌ | ✅ MatDo (`/api/apps/v1`, sign-in in the browser) | ❌ |
 | ThixPaper | `paper` · 1.21.0 | sync: libraries | sets up MatPaper's server backup | ✅ MatPaper (code in the browser) | ❌ |
 | ThixPhoto | `photo` · 1.13.0 | sync: libraries, develop and export presets | ❌ | ✅ MatPhoto (code in the browser) | ❌ |
 | ThixGate | `gate` · 1.8.0 | sync: folders, connections (no passwords) | ❌ | ✅ Matgate | ❌ |
