@@ -126,7 +126,7 @@ modules, but they take part in the same family rule:
 
 | Product | Shared logic | How it is shared today | Package |
 | --- | --- | --- | --- |
-| MatDo | `ProjectCalendar` (a project's month or week, the later dates of a repeating task) | three copies: MatDo `Services/ProjectCalendar.cs`, MatDoDesktop `Business/ProjectCalendar.cs`, iOS `ProjectCalendar.swift` | into `MatDo.Domain` 1.1 (generic over the row) + fixtures |
+| MatDo | `ProjectCalendar` (a project's month or week, the later dates of a repeating task) | four copies: MatDo `Services/ProjectCalendar.cs`, MatDoDesktop `Business/ProjectCalendar.cs`, iOS `ProjectCalendar.swift`, MatCloud `src/Apps/MatCloud.Apps.Do/Business/DoCalendar.cs` (12.12.2026) | into `MatDo.Domain` 1.1 (generic over the row) + fixtures |
 | MatPhoto | the engine (develop settings, XMP `thixphoto:`) | MatPhoto has a port of MatPhotoDesktop's engine ("change both") | `MatPhoto.Domain`: check the extent first |
 | MatPaper, MatBill | filing, numbering, the item shapes of the clients | to be checked for each product (the desktop apps speak the server's API) | only where real logic is doubled |
 
