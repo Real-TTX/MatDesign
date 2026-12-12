@@ -29,6 +29,26 @@ public static partial class UiHtml
         return letters.Length == 0 ? "?" : letters;
     }
 
+    /// <summary>A size in bytes as people read it, German (1,4 MB; 512 B; – for none), the number and the unit held together by a no-break space.</summary>
+    public static string Bytes(long? bytes)
+    {
+        if (bytes is null)
+        {
+            return "–";
+        }
+
+        const char space = '\u00A0';
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        string Format(double value, string unit) => value.ToString(value < 10 ? "0.0" : "0", culture).Replace('.', ',') + space + unit;
+        return bytes.Value switch
+        {
+            < 1024 => $"{bytes.Value}{space}B",
+            < 1024 * 1024 => Format(bytes.Value / 1024d, "KB"),
+            < 1024L * 1024 * 1024 => Format(bytes.Value / 1024d / 1024d, "MB"),
+            _ => Format(bytes.Value / 1024d / 1024d / 1024d, "GB"),
+        };
+    }
+
     /// <summary>A number with a German thousands separator (12.345).</summary>
     public static string Number(long value)
     {

@@ -109,6 +109,17 @@ public sealed partial class RazorKitTests
     }
 
     [Fact]
+    public async Task The_tabs_are_a_named_bar_of_links_and_the_current_one_is_marked()
+    {
+        Assert.Equal("<nav class=\"mat-tabs\" aria-label=\"Konto\"></nav>", await RenderAsync(new TabsTagHelper { Label = "Konto" }, "mat-tabs"));
+        Assert.Equal("<nav class=\"mat-tabs\" aria-label=\"Bereiche\"></nav>", await RenderAsync(new TabsTagHelper(), "mat-tabs"));
+        Assert.Equal("<a class=\"mat-tab is-active\" href=\"/Account\" aria-current=\"page\">Allgemein</a>",
+            await RenderAsync(new TabTagHelper { Href = "/Account", Active = true }, "mat-tab", "Allgemein"));
+        Assert.Equal("<a class=\"mat-tab\" href=\"/Account/Security\"><svg class=\"mat-icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#mat-i-key\"></use></svg>Sicherheit</a>",
+            await RenderAsync(new TabTagHelper { Href = "/Account/Security", Icon = "key" }, "mat-tab", "Sicherheit"));
+    }
+
+    [Fact]
     public void The_toolbar_model_keeps_every_tool_in_its_addresses()
     {
         var toolbar = new ToolbarModel
@@ -167,6 +178,8 @@ public sealed partial class RazorKitTests
         Assert.Throws<ArgumentException>(() => UiHtml.Icon("star\"><script>"));
         Assert.Equal(("AM", "?"), (UiHtml.Initials("anna maria müller"), UiHtml.Initials(" ")));
         Assert.Equal(("1.234.567", "-1.000", "12"), (UiHtml.Number(1234567), UiHtml.Number(-1000), UiHtml.Number(12)));
+        Assert.Equal(("–", "512\u00A0B", "1,5\u00A0KB", "12\u00A0MB", "2,0\u00A0GB"),
+            (UiHtml.Bytes(null), UiHtml.Bytes(512), UiHtml.Bytes(1536), UiHtml.Bytes(12L * 1024 * 1024), UiHtml.Bytes(2L * 1024 * 1024 * 1024)));
 
         var zone = UiDates.Zone;
         try
@@ -200,6 +213,21 @@ public sealed partial class RazorKitTests
         Assert.Equal("Gespeichert.", page.TempData[UiPageModel.FlashKey]);
         page.Field("Name", null);
         Assert.Equal("Das hat nicht geklappt.", page.ModelState["Name"]!.Errors.Single().ErrorMessage);
+    }
+
+    [Fact]
+    public void The_addresses_of_the_package_files_are_files_of_the_toolkit_in_the_order_of_the_bundle()
+    {
+        var root = Path.Combine(TestPaths.RepoRoot, "src", "MatUi", "wwwroot");
+        string FileOf(string address) => Path.Combine(root, address[UiAssets.Root.Length..].Replace('/', Path.DirectorySeparatorChar));
+        Assert.All(UiAssets.Stylesheets.Append(UiAssets.Script).Append(UiAssets.BootScript), a => Assert.True(File.Exists(FileOf(a)), a));
+        Assert.True(File.Exists(Path.Combine(root, UiAssets.Sprite["_content/MatUi/".Length..].Replace('/', Path.DirectorySeparatorChar))));
+        Assert.Same(UiAssets.CssParts, ToolkitFiles.CssParts);
+        Assert.Equal(UiAssets.Root + "css/matui-razor.css", UiAssets.Stylesheets[^1]);
+
+        // every part of the toolkit is in the list (a new part is bundled and linked, or it is the helpers' own file)
+        var parts = Directory.GetFiles(Path.Combine(root, "css"), "*.css").Select(Path.GetFileName).Where(f => f != "matui-razor.css").Order();
+        Assert.Equal(parts, UiAssets.CssParts.Order());
     }
 
     [Fact]

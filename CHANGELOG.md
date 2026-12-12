@@ -13,6 +13,11 @@ A change that an app can see is written down under **Unreleased** in the pull re
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-12
+### Added
+
+- **Razor helpers** (docs/RAZOR.md): `<mat-tabs label>` with `<mat-tab href active icon>`, the tab bar of an item whose tabs are pages (a `nav` named by its label, `mat-tab is-active` with `aria-current="page"` on the current one), as MatCloud's pages drew it; `UiHtml.Bytes` (a size in German: `1,4 MB`, the unit held by a no-break space); and `UiAssets`, the addresses of the package's own files under `/_content/MatUi/` (the CSS parts in the order of the bundle, then `matui-razor.css`, the script, the boot script, the sprite), so an app that takes the package links them instead of keeping a copy of the toolkit (without Studio data the parts in this order are what `matui.css` joins). Nothing to do for an app that copies the toolkit.
+
 ## [0.16.0] - 2026-12-12
 ### Added
 
