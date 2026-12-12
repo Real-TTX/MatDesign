@@ -145,11 +145,12 @@ modules, but they take part in the same family rule:
 | Product | Shared logic | How it is shared today | Package |
 | --- | --- | --- | --- |
 | MatDo | `ProjectCalendar` (a project's month or week, the later dates of a repeating task) | four copies: MatDo `Services/ProjectCalendar.cs`, MatDoDesktop `Business/ProjectCalendar.cs`, MatCloud `DoCalendar`, iOS `ProjectCalendar.swift` | **done on dev (12.12.)**: `MatDo.Domain` 1.1.0 (`MatDo.Domain.Calendar`: `ProjectCalendar.Days<T>` with a row's fields, `CalendarTask`, `CalendarDay<T>`/`CalendarItem<T>`); MatDo, MatDoDesktop and MatCloud take it (the copies are gone), iOS passes `calendar.json` |
-| MatPhoto | the engine (develop settings, XMP `thixphoto:`) | MatPhoto has a port of MatPhotoDesktop's engine ("change both") | `MatPhoto.Domain`: check the extent first |
-| MatPaper, MatBill | filing, numbering, the item shapes of the clients | to be checked for each product (the desktop apps speak the server's API) | only where real logic is doubled |
+| MatBill | invoice arithmetic (`InvoiceMath`: the tax once per rate), `Amount`, `Recurrence`, `NumberPattern` | a byte-identical copy of MatBill.Core's `Billing/` in MatBillDesktop (`NumberPattern` with German sentences instead of text keys) | **done on dev (12.12.)**: **`MatBill.Domain`** 1.0.0 (MatBill), MatBillDesktop takes it, its copy is gone; `NumberPattern.Texts`/`Describe` = MatBill's catalog. Next candidates: `InvoicePdf` and `EInvoice` (ports, 72–79 % the same) once both work on one invoice record instead of EF entities / desktop models |
+| MatPhoto | develop engine and settings, XMP (`thixphoto:`), inbox rules, metadata, faces, image model, album names, geo places | ports, about 2,800 lines twice (60–90 % the same): web on Magick.NET and EF enums, desktop on SkiaSharp | worth a package, but first a refactoring: own enums instead of EF ones, the pixel code behind a small interface (or plain buffers). **Found on the way:** MatPhotoDesktop dev writes the XMP namespace `https://matphoto.de/ns/1.0/`, the server and older sidecars `https://thixphoto.de/ns/1.0/` – the two no longer read each other's `thixphoto:` fields (NAMING.md: XMP stays `thixphoto:`); a separate fix |
+| MatPaper | `.matpaper.json`, the filing path template, suggestions | three implementations of one file format (web POCO with EF, desktop JsonNode, iOS Swift), suggestions in different code | **no code package**: the sides share a format, not code. At most a small format package (sidecar record and serializer, path template) – iOS could not take it, so fixtures for the format would be the useful part. Field drift: the web writes `sellerVatId`, `sellerIban`, `buyerName`, `buyerReference` the desktop does not know (it keeps them) |
 
-**Order:** one product at a time, each on `dev`: Calendar, Contacts, Note and MatDo 1.1 (`ProjectCalendar`) are done (12.12.), then the Mat products after a
-check. Each one follows the same steps:
+**Order:** Calendar, Contacts, Note, MatDo 1.1 (`ProjectCalendar`) and MatBill are done (12.12.). Open, each a decision of its own: MatPhoto
+(refactoring first), MatBill 1.1 (`InvoicePdf`, `EInvoice`), MatDo fixtures for `TaskRules`/`Merge`, a format package for MatPaper. Each one follows the same steps:
 
 1. Create the package from the original (`git mv`, no rewrite).
 2. Add the tests and fixtures.
