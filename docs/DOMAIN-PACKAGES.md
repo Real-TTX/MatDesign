@@ -145,12 +145,13 @@ modules, but they take part in the same family rule:
 | Product | Shared logic | How it is shared today | Package |
 | --- | --- | --- | --- |
 | MatDo | `ProjectCalendar` (a project's month or week, the later dates of a repeating task) | four copies: MatDo `Services/ProjectCalendar.cs`, MatDoDesktop `Business/ProjectCalendar.cs`, MatCloud `DoCalendar`, iOS `ProjectCalendar.swift` | **done on dev (12.12.)**: `MatDo.Domain` 1.1.0 (`MatDo.Domain.Calendar`: `ProjectCalendar.Days<T>` with a row's fields, `CalendarTask`, `CalendarDay<T>`/`CalendarItem<T>`); MatDo, MatDoDesktop and MatCloud take it (the copies are gone), iOS passes `calendar.json` |
+| MatDo | `TaskRules` (check-off, reopen, the merge per field) | the package's rules, MatDo's server (`TaskService`, EF), iOS `ListData`/`Merge`: not checked against each other, and they had drifted (the package moved a deadline without a date and took back a check-off of a task moved since; iOS kept a newer list against an empty one as changed and let the newer side win an entry this device edited) | **done on dev (12.12.)**: `MatDo.Domain` 1.2.0 checks off and reopens as MatDo's server and merges entry by entry; `taskrules.json` (complete, reopen, merge), iOS passes it (its merge now follows the package); MatDoDesktop and MatCloud take 1.2.0 |
 | MatBill | invoice arithmetic (`InvoiceMath`: the tax once per rate), `Amount`, `Recurrence`, `NumberPattern` | a byte-identical copy of MatBill.Core's `Billing/` in MatBillDesktop (`NumberPattern` with German sentences instead of text keys) | **done on dev (12.12.)**: **`MatBill.Domain`** 1.0.0 (MatBill), MatBillDesktop takes it, its copy is gone; `NumberPattern.Texts`/`Describe` = MatBill's catalog. Next candidates: `InvoicePdf` and `EInvoice` (ports, 72–79 % the same) once both work on one invoice record instead of EF entities / desktop models |
 | MatPhoto | develop engine and settings, XMP (`thixphoto:`), inbox rules, metadata, faces, image model, album names, geo places | ports, about 2,800 lines twice (60–90 % the same): web on Magick.NET and EF enums, desktop on SkiaSharp | worth a package, but first a refactoring: own enums instead of EF ones, the pixel code behind a small interface (or plain buffers). **Found on the way:** MatPhotoDesktop dev writes the XMP namespace `https://matphoto.de/ns/1.0/`, the server and older sidecars `https://thixphoto.de/ns/1.0/` – the two no longer read each other's `thixphoto:` fields (NAMING.md: XMP stays `thixphoto:`); a separate fix |
 | MatPaper | `.matpaper.json`, the filing path template, suggestions | three implementations of one file format (web POCO with EF, desktop JsonNode, iOS Swift), suggestions in different code | **no code package**: the sides share a format, not code. At most a small format package (sidecar record and serializer, path template) – iOS could not take it, so fixtures for the format would be the useful part. Field drift: the web writes `sellerVatId`, `sellerIban`, `buyerName`, `buyerReference` the desktop does not know (it keeps them) |
 
-**Order:** Calendar, Contacts, Note, MatDo 1.1 (`ProjectCalendar`) and MatBill are done (12.12.). Open, each a decision of its own: MatPhoto
-(refactoring first), MatBill 1.1 (`InvoicePdf`, `EInvoice`), MatDo fixtures for `TaskRules`/`Merge`, a format package for MatPaper. Each one follows the same steps:
+**Order:** Calendar, Contacts, Note, MatDo 1.1 (`ProjectCalendar`), MatBill and MatDo 1.2 (`TaskRules` fixtures) are done (12.12.). Open, each a
+decision of its own: MatPhoto (refactoring first), MatBill 1.1 (`InvoicePdf`, `EInvoice`), a format package for MatPaper. Each one follows the same steps:
 
 1. Create the package from the original (`git mv`, no rewrite).
 2. Add the tests and fixtures.
@@ -167,16 +168,18 @@ modules, but they take part in the same family rule:
   - `Parsing`: `QuickAddParser`, `Recurrence`, `KeywordKind`
   - `Texts`: `Dates`, `Text`, `Languages` with `Resolver`, so MatDo's server answers in the language of the request
   - `Records`: `TaskItem`, `TaskProject`, `TaskLabel`, `ListSettings`, `Palette`, `RecordFormat`, `TaskRules`
-  - `Fixtures`: `quickadd.json` (124 cases) and `recurrence.json` (next date, first date, valid rules, read back, described in German and English, the
-    parts of a month)
+  - `Calendar` (1.1): `ProjectCalendar`
+  - `Fixtures`: `quickadd.json` (124 cases), `recurrence.json` (next date, first date, valid rules, read back, described in German and English, the
+    parts of a month), `calendar.json` (1.1) and `taskrules.json` (1.2: check-off, reopen, merge)
 - The original files were moved, so their history stays in MatDo. The C# copy left MatDoDesktop, and the copy of that copy left MatCloud.
-- Published: 1.0.0, then 1.0.1 and 1.0.2, the two trimming lessons of section 6.
+- Published: 1.0.0, then 1.0.1 and 1.0.2, the two trimming lessons of section 6; 1.1.0 (`ProjectCalendar`), 1.2.0 (`TaskRules` as the server,
+  `taskrules.json`).
 - Taken by:
   - MatDo: as a project. `Dates` comes through a global alias, `KeywordKind` moved out of `MatDo.Data`.
   - MatDoDesktop: `MatDoDomainVersion` in `Directory.Build.props`, global usings, `LibraryFiles.Options` with the generated contracts first.
   - MatCloud: the module `do`, through `MatDoDomainVersion`.
-  - MatDo iOS: the fixtures through `MatDoFixtures`, by the commit of `MatDo.Domain/v1.0.2`.
+  - MatDo iOS: the fixtures through `MatDoFixtures`, by the commit of `MatDo.Domain/v1.2.0` (quick add, repetitions, calendar, `ListData`/`Merge`).
 - Still open:
   - MatDo's API for apps keeps its own bodies (`AppRecords`, which write nulls on purpose).
-  - MatDo's server keeps its EF-based check-off (`TaskService`). The rules are the same, but the fixtures do not cover check-offs yet. Fixtures for
-    `TaskRules`, and for `Merge` and `ListData` of the iOS port, are the next step of MatDo.Domain.
+  - MatDo's server keeps its EF-based check-off (`TaskService`, with the rotation of the Putzplan). `TaskRules` follows it since 1.2.0, and
+    `taskrules.json` holds its answers; a change of the server's rules goes into `TaskRules` and the fixtures too (MatDo CLAUDE.md).
