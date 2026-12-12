@@ -19,7 +19,7 @@ ThixContacts, MatDo). A module never repeats a product that has a web app of its
 | Sign-in | `/api/v1/devices/link` (in the browser, every account), `/devices/login` (password), `/devices/handoff` (ThixLauncher) | every app | live |
 | General sync | `/api/v1/sync/changes`, `/wait`, `/push` | every app without a module | live |
 | **Mail** | `/api/v1/mail`, `/api/v1/mail/send` | every app | **live (6.12.2026), step 1** |
-| **Backups** | `/api/v1/backups` | every app | **new, step 3** |
+| **Backups** | `/api/v1/backups` | every app | **built (12.12.2026), contract 1.29.0, step 3** |
 
 A service is on for every app. An administrator switches **an app** off (403, as today), not a service per app. Mail is available only when MatCloud has a way to send
 (section 2).
@@ -83,9 +83,9 @@ Every app that sends mail offers the same ways, in this order. The first one tha
 
 ## 5. Backups to MatCloud
 
-- **Routes:** `GET /api/v1/backups` lists the backups of the app in the account. `PUT /api/v1/backups/{name}` uploads a file (streamed, in pieces above 16 MB like the Drive).
+- **Routes** (contract 1.29.0, MatCloud CONTRACT.md "Backups"): `GET /api/v1/backups` lists the backups of the app in the account (of every device, so a new computer restores the old one's). `PUT /api/v1/backups/{name}?keep=&encrypted=` uploads a file (streamed in one request, up to 2 GB; pieces like the Drive are not built yet) and answers its SHA-256.
   `GET /api/v1/backups/{id}` downloads one, and `DELETE /api/v1/backups/{id}` removes it.
-- **Keeping:** the last 10 per app and device (an app may ask for fewer), and a quota per account (`MATCLOUD_BACKUP_QUOTA_GB`). The oldest backup goes first. MatCloud's pages show
+- **Keeping:** the last 10 per app and device (an app may ask for fewer), and a quota per account (`MATCLOUD_BACKUP_QUOTA_GB`, default 10, 507 when full). The oldest backup goes first. The files lie in MatCloud's volume (`/data/backups`), no table. MatCloud's pages show
   them under Apps und Daten › the app › Sicherungen, where they can be downloaded or deleted.
 - **Encryption:** an app may encrypt a backup with a password before it uploads it. ThixBill, for example, holds invoices and customers. MatCloud stores the bytes as it
   gets them and never sees the password.
@@ -95,7 +95,7 @@ Every app that sends mail offers the same ways, in this order. The first one tha
 ## 6. Steps
 
 1. **MatCloud mail** (contract 1.23.0): the routes, the sent mails, MatCloud's own SMTP settings, and `mail.smtp` consumed optionally.
-2. **ThixBill as the pilot:** invoices and reminders by mail, in the order of section 3 (MatBill, MatCloud, own SMTP, mail program).
-3. **MatCloud backups** (the next free contract version after 1.24.0, which went to ThixDesk's app id `desk`) and the first app that uses them (ThixBill: a library on a folder or NAS).
+2. **ThixBill as the pilot:** invoices, cancellations and quotes by mail, in the order of section 3 – **built 12.12.2026** for MatCloud and the mail program (`.eml`); MatBill (no mail route in its app API yet), own SMTP and reminders are open.
+3. **MatCloud backups** (contract **1.29.0**, built 12.12.2026) and the first app that uses them (ThixBill: a library on a folder, NAS or cloud folder, by hand or daily, restored into a new folder library). Encryption with a password in the app is not built yet.
 4. **MatPlatform `MatCloudConnection`** (2.6.0), with MatBill as the first Mat app (mail and backups through MatCloud).
 5. **The rest, app by app.** APPS.md gets a new column value as each app moves.
