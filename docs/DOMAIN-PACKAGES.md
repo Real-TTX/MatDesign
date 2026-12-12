@@ -51,6 +51,22 @@ Contracts and toolkits are something else and keep their own ways: the MatCloud 
 A change of the domain and the server's use of it land in one commit, with one CI run. A repository per package would need a release before the owner
 could even test a change.
 
+## 3a. A source package when the domain works on the contract's records
+
+Some rules work on a record of MatCloud's contract (`MatCloud.Contract.Contacts.ContactData`), and every app has its own copy of the contract
+(`tools/contract-copy.js`). A package with an assembly would bring a second `ContactData`, which would be a different type. So such a domain is a
+**source package**:
+
+- It carries its `.cs` files as `contentFiles` (`BuildAction=Compile`, `IncludeBuildOutput=false`, `DevelopmentDependency`), and they compile
+  into the project that takes it, against that project's copy of the contract. Consumers take it with `PrivateAssets="all"`.
+- The owning repository compiles the same files as a link (`<Compile Include="..\ThixContacts.Domain\*.cs" Link="Domain\..." />`).
+- The package's own project only checks and packs. It compiles the files with the owner's copy of the contract files they need, linked and never
+  packed, under the trim and AOT analyzers. The analyzer warnings of the linked contract (its JSON helpers) are left out, so a test reads the rules for
+  reflection instead.
+- Versions, the workflow, the tag and the fixtures work as for any package.
+- The first one is `ThixContacts.Domain`. Moving the contract's records into the domain packages would be a change of the contract and is not part of
+  this concept.
+
 ## 4. Names
 
 - **`<Product>.Domain`**, after the product's name in Matthix.Apps `docs/NAMING.md`: `MatDo.Domain`, `ThixCalendar.Domain`, `ThixNote.Domain`.
@@ -116,7 +132,7 @@ MatCloud carries six modules (`MatCloud/src/Apps/*`). Here is what each one shar
 | --- | --- | --- | --- | --- | --- |
 | **Do** | MatDo (web), MatDo Desktop (MatDoDesktop), MatDo iOS (MatDoMobile) | quick add parser, repetitions, dates and texts, records of the format, `TaskRules` | MatDo's original; a C# copy in the desktop app; a copy of that copy in MatCloud (`tools/thixdo-copy.js`, `thixdo.version`); a Swift port | **`MatDo.Domain`** (MatDo) | **done on dev (pilot)**: server, desktop and MatCloud take the package, the copies and the copy tool are gone; iOS passes the fixtures |
 | **Calendar** | ThixCalendar | the event models and the providers (Google, Microsoft Graph, ICS, OAuth) | a copy in MatCloud (`ThixCalendar/tools/providers-copy.js`, `thixcalendar.version`) plus stand-ins | **`ThixCalendar.Domain`** (ThixCalendar) | **done on dev (12.12.)**: 1.0.0 published; ThixCalendar takes it as a project, MatCloud as the package; `providers-copy.js`, the copy and the stand-ins are gone. No port, so no fixtures (the provider tests moved into the package). Open: ThixCalendar's `CloudItems` keeps records of its own for the items the contract also describes (`AccountData` = `CalendarAccountItem` …) |
-| **Contacts** | ThixContacts (ThixOffice) | normalize, validate, duplicates and merge, vCard 2.1/3.0/4.0, CSV | two C# implementations (MatCloud `ContactRules`/`VCard`/…, ThixOffice.Pim `Rules/`) and the fixtures twice (MatCloud `tests/Fixtures/Contacts`, ThixOffice.Pim's tests) | `ThixContacts.Domain` (ThixOffice, from `ThixOffice.Pim/Rules`) | after Calendar |
+| **Contacts** | ThixContacts (ThixOffice) | normalize, validate, duplicates and merge, vCard 2.1/3.0/4.0, CSV | two C# implementations, identical but for the names (MatCloud `ContactRules`/…, ThixOffice.Pim `PersonRules`/…), and the fixtures twice | **`ThixContacts.Domain`** (ThixOffice), a **source package** (section 3a) | **done on dev (12.12.)**: 1.0.0 published; ThixOffice.Pim compiles the files as a link, MatCloud takes the package; MatCloud's implementation, its unit tests and its copy of the fixtures are gone; the names are `Contact*` |
 | **Note** | ThixNote | the note item of the general sync (`path`, `content`/`bytes`, `unprotected`), the encryption of a protected note (`QNSEC1`) | MatCloud rebuilt the item (`NoteData`), a JavaScript port of the encryption (`note-crypt.js`), the C# original in ThixNote | `ThixNote.Domain` (ThixNote) + fixtures for the JavaScript port | after Contacts |
 | **Clip** | ThixClip | only the API (`ClipContract`) | the MatCloud contract | none (contract) | nothing to do |
 | **Drive** | ThixDrive, ThixWrite/Calc/Show, ThixSync, ThixPdf | only the API (`DriveContract`) | the MatCloud contract | none (contract) | nothing to do |
@@ -130,7 +146,7 @@ modules, but they take part in the same family rule:
 | MatPhoto | the engine (develop settings, XMP `thixphoto:`) | MatPhoto has a port of MatPhotoDesktop's engine ("change both") | `MatPhoto.Domain`: check the extent first |
 | MatPaper, MatBill | filing, numbering, the item shapes of the clients | to be checked for each product (the desktop apps speak the server's API) | only where real logic is doubled |
 
-**Order:** one product at a time, each on `dev`: Calendar (done), then Contacts, then Note, then MatDo 1.1 (`ProjectCalendar`), then the Mat products after a
+**Order:** one product at a time, each on `dev`: Calendar (done), Contacts (done), then Note, then MatDo 1.1 (`ProjectCalendar`), then the Mat products after a
 check. Each one follows the same steps:
 
 1. Create the package from the original (`git mv`, no rewrite).
