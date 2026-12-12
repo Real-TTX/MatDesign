@@ -18,9 +18,11 @@ that package by version; nobody copies it. A port to another language (Swift for
 | Parsers (MatDo's quick add), rules (check-off, reopen, merge per field), repetitions, calendars of dates | Files, folders, databases (EF, SQLite), HTTP endpoints |
 | The records of a format and of the general sync, with their JSON contract | UI, view models, texts of pages (catalogs stay in the apps) |
 | The few texts the domain itself writes (a repetition in words), German and English, with a language hook | Platform code (Windows, macOS), clocks (`now` comes in) |
+| Clients of the outside services the product itself speaks (ThixCalendar's Graph, Google and ICS providers), with hooks for the user agent and the log | The app's own log, settings and token store (the app sets the hooks at its start) |
 
-The package is **pure**: everything it needs comes in as arguments. It references nothing but the .NET base library, so the server, the desktop app and
-MatCloud can all take it.
+The package is **pure**: everything it needs comes in as arguments. It references only the .NET base library and the few libraries its logic needs
+(ThixCalendar.Domain: Ical.Net), so the server, the desktop app and MatCloud can all take it. A hook the app sets once (a user agent, a log sink) is a
+static property of the package, set at the app's start (MatCloud: in the module's `AddServices`, never a module initializer in a library: CA2255).
 
 Contracts and toolkits are something else and keep their own ways: the MatCloud contract (`tools/contract-copy.js`), MatPlatform and MatDesktop
 (copied from MatDesign). This concept is about the logic of products.
@@ -113,7 +115,7 @@ MatCloud carries six modules (`MatCloud/src/Apps/*`). Here is what each one shar
 | Module | Counterparts | Shared logic today | How it is shared today | Package | State |
 | --- | --- | --- | --- | --- | --- |
 | **Do** | MatDo (web), MatDo Desktop (MatDoDesktop), MatDo iOS (MatDoMobile) | quick add parser, repetitions, dates and texts, records of the format, `TaskRules` | MatDo's original; a C# copy in the desktop app; a copy of that copy in MatCloud (`tools/thixdo-copy.js`, `thixdo.version`); a Swift port | **`MatDo.Domain`** (MatDo) | **done on dev (pilot)**: server, desktop and MatCloud take the package, the copies and the copy tool are gone; iOS passes the fixtures |
-| **Calendar** | ThixCalendar | the event models and the providers (Google, Microsoft Graph, ICS, OAuth) | a copy in MatCloud (`ThixCalendar/tools/providers-copy.js`, `thixcalendar.version`) plus stand-ins | `ThixCalendar.Domain` (ThixCalendar) | next |
+| **Calendar** | ThixCalendar | the event models and the providers (Google, Microsoft Graph, ICS, OAuth) | a copy in MatCloud (`ThixCalendar/tools/providers-copy.js`, `thixcalendar.version`) plus stand-ins | **`ThixCalendar.Domain`** (ThixCalendar) | **done on dev (12.12.)**: 1.0.0 published; ThixCalendar takes it as a project, MatCloud as the package; `providers-copy.js`, the copy and the stand-ins are gone. No port, so no fixtures (the provider tests moved into the package). Open: ThixCalendar's `CloudItems` keeps records of its own for the items the contract also describes (`AccountData` = `CalendarAccountItem` …) |
 | **Contacts** | ThixContacts (ThixOffice) | normalize, validate, duplicates and merge, vCard 2.1/3.0/4.0, CSV | two C# implementations (MatCloud `ContactRules`/`VCard`/…, ThixOffice.Pim `Rules/`) and the fixtures twice (MatCloud `tests/Fixtures/Contacts`, ThixOffice.Pim's tests) | `ThixContacts.Domain` (ThixOffice, from `ThixOffice.Pim/Rules`) | after Calendar |
 | **Note** | ThixNote | the note item of the general sync (`path`, `content`/`bytes`, `unprotected`), the encryption of a protected note (`QNSEC1`) | MatCloud rebuilt the item (`NoteData`), a JavaScript port of the encryption (`note-crypt.js`), the C# original in ThixNote | `ThixNote.Domain` (ThixNote) + fixtures for the JavaScript port | after Contacts |
 | **Clip** | ThixClip | only the API (`ClipContract`) | the MatCloud contract | none (contract) | nothing to do |
@@ -128,7 +130,7 @@ modules, but they take part in the same family rule:
 | MatPhoto | the engine (develop settings, XMP `thixphoto:`) | MatPhoto has a port of MatPhotoDesktop's engine ("change both") | `MatPhoto.Domain`: check the extent first |
 | MatPaper, MatBill | filing, numbering, the item shapes of the clients | to be checked for each product (the desktop apps speak the server's API) | only where real logic is doubled |
 
-**Order:** one product at a time, each on `dev`: Calendar, then Contacts, then Note, then MatDo 1.1 (`ProjectCalendar`), then the Mat products after a
+**Order:** one product at a time, each on `dev`: Calendar (done), then Contacts, then Note, then MatDo 1.1 (`ProjectCalendar`), then the Mat products after a
 check. Each one follows the same steps:
 
 1. Create the package from the original (`git mv`, no rewrite).
