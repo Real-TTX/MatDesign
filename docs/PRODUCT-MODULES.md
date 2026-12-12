@@ -26,7 +26,7 @@ share; the module package is the web side on top of it.
 | Push, reminders, the daily digest, webhooks | yes (Web Push with VAPID, a hosted `NotificationService`, `POST /api/v1/webhook/{token}`) | no |
 | Live updates | Server-Sent Events (`LiveService`, one instance, in memory) | long poll on the stream's revision (`/live/do/revision`) |
 | Devices | the app API `/api/apps/v1` ([MatDo docs/APP-API.md](https://github.com/Real-TTX/MatDo/blob/dev/docs/APP-API.md)), sign-in in the browser, token `mdo_…` | the general sync with MatCloud's device token |
-| Clients | MatDo Desktop (MatDoDesktop, folder `ThixDo`) and MatDo for iPhone (MatDoMobile) open a "MatDo list" through the app API, with teams | the same clients open a "ThixCloud list" through the general sync ([MatDoDesktop docs/FORMAT.md](https://github.com/Real-TTX/MatDoDesktop/blob/dev/docs/FORMAT.md) › ThixCloud) |
+| Clients | MatDo Desktop (MatDoDesktop, folder `ThixDo`) and MatDo for iPhone (MatDoMobile) open a "MatDo list" through the app API, with teams | the same clients open a "MatCloud list" through the general sync ([MatDoDesktop docs/FORMAT.md](https://github.com/Real-TTX/MatDoDesktop/blob/dev/docs/FORMAT.md) › MatCloud) |
 
 MatCloud's module contract (`MatCloud.Core/Modules/ICloudModule.cs`): a module is a Razor class library under `src/Apps`, referenced by the host
 project and listed in `InstalledModules`. It brings its id, its home, its menu, its tables through `ConfigureModel` on MatCloud's one `AppDbContext`
@@ -192,15 +192,15 @@ device. Rewriting it against a store of items is the re-implementation again, on
 
 ## 4. The desktop and iOS contract
 
-### Recommended: a ThixCloud list becomes a MatDo list on MatCloud
+### Recommended: a MatCloud list becomes a MatDo list on MatCloud
 
 - The devices speak **MatDo's app API** to MatCloud, at `<cloud>/api/v1/do/…`, with the device token they already have. The calls, the bodies and
   the change feed are those of MatDoDesktop's `docs/MATDO-API.md` and MatDo's `docs/APP-API.md`; only the sign-in is MatCloud's.
-- Both clients have a MatDo list already (MatDoDesktop `LibraryKind.MatDo`; MatDoMobile `MatDoAPI` and `MatDoAPI+Teams`). A ThixCloud list becomes
+- Both clients have a MatDo list already (MatDoDesktop `LibraryKind.MatDo`; MatDoMobile `MatDoAPI` and `MatDoAPI+Teams`). A MatCloud list becomes
   that kind with MatCloud's address and token. The mirror of the general sync (MatDoDesktop `CloudRecordMirror`, `CloudSyncItems`; the cloud part of
-  MatDoMobile's `ListStore`) retires after the switch. A ThixCloud list gets teams, assignees, the Putzplan and comments by others for free.
+  MatDoMobile's `ListStore`) retires after the switch. A MatCloud list gets teams, assignees, the Putzplan and comments by others for free.
 - **The records do not change.** FORMAT.md already says that one JSON shape serves folder lists, cloud lists and the app API. The ids become MatDo's
-  numbers as strings, the inbox is MatDo's inbox, as in a MatDo list today. FORMAT.md's section "ThixCloud" is rewritten; folder and NAS lists stay
+  numbers as strings, the inbox is MatDo's inbox, as in a MatDo list today. FORMAT.md's section "MatCloud" is rewritten; folder and NAS lists stay
   exactly as they are.
 - **What a MatDo list must do that a cloud list does today**: work offline with a queue of changes, and merge per field when it comes back. Where the
   MatDo list kind of a client does less, it is brought up to the cloud list before the switch (step 5).
@@ -249,7 +249,7 @@ Each step lands on `dev` with green CI. `main` and every live rollout stay the o
 4. **MatCloud: take the module.** `MatDoModuleVersion`, the new `DoModule` in `InstalledModules`, the import (section 5), redirects of the old
    addresses; `MatCloud.Apps.Do` stays in the repository, switched off, until step 6. Before that, a list of what MatCloud's `/Do` does that MatDo does
    not, each item ported into MatDo (not kept in MatCloud). Done: tests green, the import checked against the copy of server1.
-5. **Clients.** MatDoDesktop and MatDoMobile open a ThixCloud list as a MatDo list on MatCloud when `GET /api/v1/do/me` answers, use the old ids
+5. **Clients.** MatDoDesktop and MatDoMobile open a MatCloud list as a MatDo list on MatCloud when `GET /api/v1/do/me` answers, use the old ids
    once, and keep the general sync otherwise; FORMAT.md and MATDO-API.md say so. Released before the server switches.
 6. **Rollout** (the owner's yes): backup of server1, MatCloud with the module, the import runs, the clients update; then `MatCloud.Apps.Do`, its
    tests and its scripts are deleted, and the old items go after 90 days.
@@ -297,7 +297,7 @@ A Mat product that gets a MatCloud module later (MatBill, MatPaper, MatPhoto hav
 2. **Storage**: MatDo's own model in schema `matdo` on MatCloud's database, with its own migration history; MatDo moves its tables into `matdo` too
    (recommended). This changes MatCloud's rule "one model, one migration history" for product modules.
 3. **Team members in MatCloud**: found by the exact sign-in name, or MatCloud keeps an e-mail per account (from MatIdentity) and finds them by it.
-4. **Devices**: a ThixCloud list becomes a MatDo list on MatCloud through the app API, the general sync of `do` keeps only `libraries`
+4. **Devices**: a MatCloud list becomes a MatDo list on MatCloud through the app API, the general sync of `do` keeps only `libraries`
    (recommended); clients first, server second.
 5. **Moving the data**: automatically at the first start, old items read only for 90 days (recommended), or by an administrator's button.
 6. **Push, reminders and webhooks in MatCloud**: on, as in MatDo (recommended), or left out at first.
