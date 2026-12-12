@@ -121,6 +121,18 @@ public sealed partial class RazorKitTests
     }
 
     [Fact]
+    public void A_choice_keeps_the_signatures_libraries_were_compiled_against()
+    {
+        // ThixClip.Web, ThixCalendar.Web, ThixContacts.Web were built against 0.16/0.17: Choice(string, string, string) and its Deconstruct must stay (binary)
+        Assert.NotNull(typeof(Choice).GetConstructor([typeof(string), typeof(string), typeof(string)]));
+        Assert.NotNull(typeof(Choice).GetMethod("Deconstruct", [typeof(string).MakeByRefType(), typeof(string).MakeByRefType(), typeof(string).MakeByRefType()]));
+        Assert.Equal(new Choice("a", "A", "h", null), new Choice("a", "A", "h"));
+        Assert.Null(new Choice("a", "A").Colour);
+        var (value, label, hint) = new Choice("a", "A", "h", "#112233");
+        Assert.Equal(("a", "A", "h"), (value, label, hint));
+    }
+
+    [Fact]
     public void The_toolbar_model_keeps_every_tool_in_its_addresses()
     {
         var toolbar = new ToolbarModel

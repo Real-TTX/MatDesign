@@ -13,6 +13,11 @@ A change that an app can see is written down under **Unreleased** in the pull re
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-12
+### Fixed
+
+- **Razor helpers:** `Choice` has its constructor `Choice(value, label, hint)` and its `Deconstruct` with three values again, beside the new ones with `Colour`. 0.18.0 had changed their binary signature, so a library compiled against 0.16 or 0.17 (MatCloud's modules from their products) failed with a `MissingMethodException` on a page with choices. Nothing to do for an app.
+
 ## [0.18.0] - 2026-12-12
 ### Added
 

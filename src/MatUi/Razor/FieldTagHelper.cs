@@ -9,7 +9,25 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 namespace MatUi.Razor;
 
 /// <summary>One choice of a select, a picker, the suggestions of a tags field or a group of radios; <paramref name="Colour"/> (#rrggbb) draws a dot of the colour a user chose (COLOR-10).</summary>
-public sealed record Choice(string Value, string Label, string? Hint = null, string? Colour = null);
+public sealed record Choice(string Value, string Label, string? Hint = null, string? Colour = null)
+{
+    /// <summary>
+    /// The constructor of 0.16 and 0.17 (before <see cref="Colour"/>): libraries compiled against them call exactly this signature, so it stays
+    /// (a new optional parameter changes the binary signature of a record's constructor; without it they fail with a MissingMethodException).
+    /// </summary>
+    public Choice(string Value, string Label, string? Hint)
+        : this(Value, Label, Hint, null)
+    {
+    }
+
+    /// <summary>The deconstruction of 0.16 and 0.17 (before <see cref="Colour"/>), for the same reason.</summary>
+    public void Deconstruct(out string Value, out string Label, out string? Hint)
+    {
+        Value = this.Value;
+        Label = this.Label;
+        Hint = this.Hint;
+    }
+}
 
 /// <summary>
 /// The one code base of a form field (label above, hint below, the error at the field): <c>&lt;mat-field name="Text" label="Text" required /&gt;</c>.
