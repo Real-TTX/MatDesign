@@ -1,0 +1,260 @@
+using System.Text.RegularExpressions;
+using MatDesign.Core.Studio;
+using MatDesign.Web.Services;
+using MatUi.Razor;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.Razor.Compilation;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Razor.Hosting;
+using Microsoft.AspNetCore.Razor.TagHelpers;
+using Microsoft.AspNetCore.Routing;
+using FilterField = MatUi.Razor.FilterField;
+using FilterOption = MatUi.Razor.FilterOption;
+using ListQuery = MatUi.Razor.ListQuery;
+using PagerModel = MatUi.Razor.PagerModel;
+using SortOption = MatUi.Razor.SortOption;
+using ToolbarModel = MatUi.Razor.ToolbarModel;
+
+namespace MatDesign.Tests;
+
+/// <summary>
+/// MatUi's Razor helpers (src/MatUi/Razor, docs/RAZOR.md): the markup the tag helpers draw, the list models, the partials compiled into the library, the
+/// page base, and that every class the helpers draw is a class of the toolkit (the bundle or matui-razor.css) – so the helpers never need an app's CSS.
+/// </summary>
+public sealed partial class RazorKitTests
+{
+    private static ViewContext View(ModelStateDictionary? state = null, string query = "")
+    {
+        var http = new DefaultHttpContext();
+        http.Request.Path = "/Items/Edit";
+        http.Request.QueryString = new QueryString(query);
+        return new ViewContext { HttpContext = http, ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), state ?? new ModelStateDictionary()) };
+    }
+
+    private static async Task<string> RenderAsync(TagHelper helper, string tag, string content = "")
+    {
+        var context = new TagHelperContext(tag, [], new Dictionary<object, object>(), "id");
+        var output = new TagHelperOutput(tag, [], (_, _) => Task.FromResult<TagHelperContent>(new DefaultTagHelperContent().SetHtmlContent(content)));
+        await helper.ProcessAsync(context, output);
+        if (!output.IsContentModified)
+        {
+            output.Content.SetHtmlContent(content); // as Razor does: the children, when the helper left the content alone
+        }
+
+        using var writer = new StringWriter();
+        output.WriteTo(writer, System.Text.Encodings.Web.HtmlEncoder.Default);
+        return writer.ToString();
+    }
+
+    [Fact]
+    public async Task A_field_draws_its_label_hint_and_the_error_of_the_server()
+    {
+        var state = new ModelStateDictionary();
+        state.SetModelValue("Name", "Typed", "Typed");
+        state.AddModelError("Name", "Bitte prüfen.");
+        var html = await RenderAsync(new FieldTagHelper { Name = "Name", Label = "Name", Required = true, Hint = "Ein Hinweis", Value = "Old", ViewContext = View(state) }, "mat-field");
+
+        Assert.Contains("<div class=\"mat-field is-invalid\">", html);
+        Assert.Contains("<label class=\"mat-label\" for=\"Name\">Name <span class=\"mat-req\" aria-hidden=\"true\">*</span></label>", html);
+        Assert.Contains("value=\"Typed\"", html); // what the person typed, not the old value
+        Assert.Contains("aria-invalid=\"true\"", html);
+        Assert.Contains("aria-describedby=\"Name-hint Name-error\"", html);
+        Assert.Contains(">Bitte prüfen.</span>", System.Net.WebUtility.HtmlDecode(html));
+        Assert.Contains("data-msg-required=", html);
+    }
+
+    [Fact]
+    public async Task A_field_draws_every_kind()
+    {
+        var view = View();
+        Assert.Contains("<input type=\"hidden\" name=\"On\" value=\"false\" />", await RenderAsync(new FieldTagHelper { Name = "On", Kind = "switch", Label = "An", Value = true, ViewContext = view }, "mat-field"));
+        Assert.Contains("class=\"mat-check\"", await RenderAsync(new FieldTagHelper { Name = "Ok", Kind = "check", Label = "Ok", ViewContext = view }, "mat-field"));
+        Assert.Contains("<textarea class=\"mat-textarea\"", await RenderAsync(new FieldTagHelper { Name = "Notes", Kind = "textarea", ViewContext = view }, "mat-field"));
+        var select = await RenderAsync(new FieldTagHelper { Name = "K", Kind = "select", Options = [new Choice("", "Alle"), new Choice("a", "A", "Erste")], ViewContext = view }, "mat-field");
+        Assert.Contains("data-picker=\"select\"", select);
+        Assert.Contains("data-placeholder=\"Alle\"", select);
+        Assert.Contains("<span class=\"mat-picker__desc\">Erste</span>", select);
+        Assert.Contains("data-max-size=\"5\"", await RenderAsync(new FieldTagHelper { Name = "File", Kind = "file", MaxSize = "5", ViewContext = view }, "mat-field"));
+        var radios = await RenderAsync(new FieldTagHelper { Name = "R", Kind = "radios", Label = "Wahl", Value = "b", Options = [new Choice("a", "A"), new Choice("b", "B")], ViewContext = view }, "mat-field");
+        Assert.Contains("<legend class=\"mat-legend\">Wahl</legend>", radios);
+        Assert.Contains("value=\"b\" checked", radios);
+        Assert.Contains("type=\"password\" id=\"P\" name=\"P\" value=\"\"", await RenderAsync(new FieldTagHelper { Name = "P", Kind = "password", Value = "secret", ViewContext = view }, "mat-field"));
+    }
+
+    [Fact]
+    public async Task The_buttons_stand_in_one_row_and_delete_keeps_the_query_of_the_page()
+    {
+        var html = await RenderAsync(new ButtonRowTagHelper { Save = "Speichern", Back = "/Items", DeleteHandler = "Delete", ViewContext = View(query: "?key=a%20b&handler=Old") },
+            "mat-buttons", "<a class=\"mat-btn\">Kopieren</a>");
+
+        Assert.StartsWith("<div class=\"mat-btn-row mat-btn-row--form\"><button type=\"submit\" class=\"mat-btn mat-btn--primary\">", html);
+        Assert.True(html.IndexOf("Zurück", StringComparison.Ordinal) < html.IndexOf("Kopieren", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("Kopieren", StringComparison.Ordinal) < html.IndexOf("mat-btn-row__spacer", StringComparison.Ordinal));
+        Assert.Contains("formaction=\"/Items/Edit?key=a%20b&amp;handler=Delete\"", html);
+        Assert.Contains("mat-btn--danger mat-btn--collapse", html);
+        Assert.Equal("/Items/Edit?x=1&handler=Go", ButtonRowTagHelper.HandlerUrl(View(query: "?x=1").HttpContext.Request, "Go"));
+    }
+
+    [Fact]
+    public async Task A_table_has_its_wrapper_and_a_caption_for_screen_readers()
+    {
+        var html = await RenderAsync(new TableTagHelper { Caption = "Benutzer" }, "mat-table", "<tbody></tbody>");
+        Assert.Equal("<div class=\"mat-table-wrap\"><table class=\"mat-table\"><caption class=\"mat-sr-only\">Benutzer</caption><tbody></tbody></table></div>", html);
+    }
+
+    [Fact]
+    public void The_toolbar_model_keeps_every_tool_in_its_addresses()
+    {
+        var toolbar = new ToolbarModel
+        {
+            Id = "items",
+            Action = "/Items",
+            Search = "anna",
+            Filters = [new FilterField("group", "Gruppe", [new FilterOption("g1", "Eins")], "g1"), new FilterField("show", "Anzeigen", [], null)],
+            SortOptions = [new SortOption("name", "Name"), new SortOption("date", "Datum")],
+            Sort = "date",
+            Descending = true,
+            DefaultSort = "name",
+            Keep = new Dictionary<string, string?> { ["folder"] = "7" },
+            Total = 1234,
+            Matching = 3,
+            Noun = "Einträge",
+            NounOne = "Eintrag",
+        };
+
+        Assert.Equal("/Items?folder=7&q=anna&group=g1&sort=date&dir=desc", toolbar.UrlWithPage(1));
+        Assert.Equal("/Items?folder=7&q=anna&group=g1&sort=date&dir=desc&page=3", toolbar.UrlWithPage(3));
+        Assert.Equal("/Items?folder=7&q=anna&sort=date&dir=desc", toolbar.UrlWithout("group"));
+        Assert.Equal("/Items?folder=7", toolbar.UrlReset());
+        Assert.Equal("3 von 1.234 Einträge", toolbar.CountText);
+        Assert.Equal((1, true, true, "Datum"), (toolbar.ActiveFilters, toolbar.SortActive, toolbar.AnyActive, toolbar.SortLabel));
+    }
+
+    [Fact]
+    public void The_pager_shows_first_last_and_two_around_the_page()
+    {
+        var pager = new PagerModel { Page = 6, PageSize = 10, Total = 200, Url = p => $"?page={p}" };
+        Assert.Equal([1, 0, 4, 5, 6, 7, 8, 0, 20], pager.Window());
+        Assert.Equal((51, 60, 20), (pager.From, pager.To, pager.Pages));
+        Assert.Equal([1], new PagerModel { Page = 1, PageSize = 10, Total = 0, Url = p => "" }.Window());
+    }
+
+    [Fact]
+    public void The_query_of_a_list_is_read_as_the_toolbar_writes_it()
+    {
+        var request = new DefaultHttpContext().Request;
+        request.QueryString = new QueryString("?page=3&q=%20anna%20&show=favorites&dir=DESC&bad=1");
+        Assert.Equal(3, ListQuery.Page(request));
+        Assert.Equal("anna", ListQuery.Text(request, "q"));
+        Assert.Equal("favorites", ListQuery.Choice(request, "show", "favorites"));
+        Assert.Null(ListQuery.Choice(request, "bad", "2"));
+        Assert.True(ListQuery.Descending(request));
+        request.QueryString = new QueryString("?page=-2");
+        Assert.Equal(1, ListQuery.Page(request));
+        Assert.True(ListQuery.Descending(request, byDefault: true));
+    }
+
+    [Fact]
+    public void Icons_initials_numbers_and_dates()
+    {
+        Assert.Equal("<svg class=\"mat-icon x\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#mat-i-star\"></use></svg>", UiHtml.Icon("star", "x").ToString());
+        Assert.Throws<ArgumentException>(() => UiHtml.Icon("star\"><script>"));
+        Assert.Equal(("AM", "?"), (UiHtml.Initials("anna maria müller"), UiHtml.Initials(" ")));
+        Assert.Equal(("1.234.567", "-1.000", "12"), (UiHtml.Number(1234567), UiHtml.Number(-1000), UiHtml.Number(12)));
+
+        var zone = UiDates.Zone;
+        try
+        {
+            UiDates.Zone = TimeZoneInfo.CreateCustomTimeZone("plus2", TimeSpan.FromHours(2), "plus2", "plus2");
+            Assert.Equal("14.11.2026, 15:47", UiDates.Stamp(new DateTime(2026, 11, 14, 13, 47, 0, DateTimeKind.Utc)));
+            Assert.Equal("–", UiDates.Stamp(null));
+            Assert.Equal("Heute", UiDates.DayHeading(DateTime.UtcNow));
+            Assert.Equal("gerade eben", UiDates.Ago(DateTime.UtcNow));
+            Assert.Equal("vor 2 Stunden", UiDates.Ago(DateTime.UtcNow.AddHours(-2.5)));
+        }
+        finally
+        {
+            UiDates.Zone = zone;
+        }
+    }
+
+    [Fact]
+    public void The_page_base_sends_back_only_to_an_address_of_the_app()
+    {
+        var page = new TestPage();
+        var http = new DefaultHttpContext();
+        var action = new ActionContext(http, new RouteData(), new PageActionDescriptor());
+        page.PageContext = new PageContext(action) { ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()) };
+        page.Url = new UrlHelper(action);
+        page.TempData = new TempDataDictionary(http, new NoTempData());
+
+        Assert.Equal("/Items?page=2", Assert.IsType<LocalRedirectResult>(page.GoBack("/Items?page=2")).Url);
+        Assert.Equal("/Items", Assert.IsType<LocalRedirectResult>(page.GoBack("https://evil.example/")).Url);
+        page.Say("Gespeichert.");
+        Assert.Equal("Gespeichert.", page.TempData[UiPageModel.FlashKey]);
+        page.Field("Name", null);
+        Assert.Equal("Das hat nicht geklappt.", page.ModelState["Name"]!.Errors.Single().ErrorMessage);
+    }
+
+    [Fact]
+    public void The_partials_are_compiled_into_the_library()
+    {
+        var items = new RazorCompiledItemLoader().LoadItems(typeof(FieldTagHelper).Assembly).Select(i => i.Identifier).ToList();
+        foreach (var partial in new[] { "_MatToolbar", "_MatPager", "_MatEmpty", "_MatFormSummary" })
+        {
+            Assert.Contains($"/Pages/Shared/{partial}.cshtml", items);
+        }
+
+        // nothing of the library sits where an app's own library has its pages, layouts or _ViewStart
+        Assert.All(items, i => Assert.True(i == "/Pages/_ViewImports.cshtml" || i.StartsWith("/Pages/Shared/_Mat", StringComparison.Ordinal), i));
+    }
+
+    [Fact]
+    public void Every_class_the_helpers_draw_is_a_class_of_the_toolkit()
+    {
+        var css = ToolkitFiles.CssParts.Select(p => TestPaths.ReadToolkit("css/" + p)).Append(TestPaths.ReadToolkit("css/matui-razor.css"));
+        var known = MarkupChecks.ClassesIn(css);
+        var root = Path.Combine(TestPaths.RepoRoot, "src", "MatUi");
+        var sources = Directory.GetFiles(Path.Combine(root, "Razor"), "*.cs").Concat(Directory.GetFiles(Path.Combine(root, "Pages", "Shared"), "*.cshtml"));
+        var drawn = sources.SelectMany(f => ClassAttribute().Matches(File.ReadAllText(f)).SelectMany(m => m.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)))
+            .Where(c => ClassName().IsMatch(c) && !c.StartsWith("is-", StringComparison.Ordinal))
+            .ToHashSet();
+        Assert.NotEmpty(drawn);
+        Assert.Empty(drawn.Where(c => !known.Contains(c)).Order());
+        Assert.All(drawn, c => Assert.StartsWith("mat-", c));
+
+        // matui-razor.css: tokens of MatUi only, no colour of its own
+        Assert.DoesNotMatch(@"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", TestPaths.ReadToolkit("css/matui-razor.css"));
+    }
+
+    [GeneratedRegex(@"class=\\?""([^""\\]+)\\?""")]
+    private static partial Regex ClassAttribute();
+
+    /// <summary>A literal class name (a prefix, a hyphen, the rest), not a piece of a Razor or C# expression around it.</summary>
+    [GeneratedRegex("^[a-z]{2,}-[a-z0-9_-]+$")]
+    private static partial Regex ClassName();
+
+    private sealed class TestPage : UiPageModel
+    {
+        public IActionResult GoBack(string? returnUrl) => Back(returnUrl, "/Items");
+
+        public void Say(string message) => Flash(message);
+
+        public void Field(string field, string? message) => AddError(field, message);
+    }
+
+    private sealed class NoTempData : ITempDataProvider
+    {
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values)
+        {
+        }
+    }
+}

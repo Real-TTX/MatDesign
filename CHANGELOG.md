@@ -13,6 +13,12 @@ A change that an app can see is written down under **Unreleased** in the pull re
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-12
+### Added
+
+- **The Razor helpers for the .NET apps** (docs/RAZOR.md), namespace `MatUi.Razor`, and `src/MatUi` as the NuGet package **`MatUi`** (GitHub Packages, the version of the toolkit): the tag helpers `<mat-field>` (every kind of field with its label, hint and the error of the server), `<mat-buttons>` (the row under a form: save, back, own buttons, gap, delete) and `<mat-table>` (wrapper and caption), the partials `_MatToolbar`, `_MatPager`, `_MatEmpty` and `_MatFormSummary` with their models (`ToolbarModel`, `FilterField`, `SortOption`, `ViewOption`, `PagerModel`, `EmptyStateModel`, `Choice`, `ListQuery`), `UiHtml` (`Icon`, `Initials`, `Number`), `UiDates` and the page base `UiPageModel` (Flash, Back, AddError). They draw the markup of the catalogue, as MatCloud's pages drew it; MatCloud's modules from their products take them instead of a copy. Nothing to do for an app that copies the toolkit.
+- `css/matui-razor.css`: the few styles of the helpers' markup that `matui.css` does not have, served with the package at `/_content/MatUi/css/matui-razor.css` (not part of the bundle): `mat-btn-row--form` and `mat-btn--collapse` (on a phone the back and delete buttons of a form row show their icon only, a row of five or more the first one too) and `mat-toolbar__views` (the views switch at the end of a toolbar). An app that uses the helpers links it after its `matui.css`.
+
 ## [0.15.1] - 2026-12-12
 ### Changed
 
