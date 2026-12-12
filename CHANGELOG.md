@@ -13,6 +13,12 @@ A change that an app can see is written down under **Unreleased** in the pull re
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-12
+### Added
+
+- **The Razor helpers speak German and English** (docs/RAZOR.md, "Languages"): every text of the helpers, the partials, the defaults of the models, the dates, the numbers and the sizes comes from `UiTexts`, chosen by the request's UI culture; a host without a culture (or with a language that has no texts) gets the fallback language, German, so what an app drew stays byte for byte as it was. An app overrides a text or adds a language without a copy of the toolkit (`services.AddMatUiTexts(t => t.Set("en", "Toolbar.Filter", "Filters"))`, `UiTexts.Add`) or fixes the language (`t.Language`). `UiHtml.Text(key, args)` writes a text into a page. Nothing to do for an app that stays German.
+- New kinds of `<mat-field>`: `picker` (the select picker with a search: `multiple`, `select-all`, `clearable`, `create-url`, `suggest-url`), `tags` (a field of chips with its options as suggestions: `max`, `strict`), `colour` (`swatches`), `date-picker` and `time-picker` (the toolkit's pickers instead of the browser's fields, FORM-15: an optional one can be cleared; `min`, `max`, `step`), `otp` (a code of `length` digits, FORM-19) and `tel`; `min`, `max`, `step` and `pattern` on an input; `picker="…"` for more options of a toolkit picker as data attributes; `Choice` takes a `Colour` (the dot of a colour a user chose, COLOR-10). The kinds `date`, `time` and `select` draw what they drew.
+
 ## [0.17.0] - 2026-12-12
 ### Added
 

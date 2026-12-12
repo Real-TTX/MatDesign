@@ -64,6 +64,8 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing the design and
 src/MatUi                  Razor class library = the toolkit. wwwroot/css (10 parts + matui-razor.css, not bundled), js/matui.js + matui.boot.js, img/matui-icons.svg;
                            Razor/ + Pages/Shared/_Mat*.cshtml = the Razor helpers of the .NET apps (namespace MatUi.Razor, docs/RAZOR.md): <mat-field>, <mat-buttons>, <mat-table>, <mat-tabs>/<mat-tab>,
                            _MatToolbar/_MatPager/_MatEmpty/_MatFormSummary + ToolbarModel, PagerModel, ListQuery …, UiHtml, UiDates, UiPageModel; RazorKitTests.
+                           UiTexts = every word of the helpers in German and English (UI culture, fallback German so a host without a culture stays as it was; apps add
+                           or override with AddMatUiTexts, never a copy); RazorKitGoldenTests hold the markup to Golden/RazorKit/<scene>.<de|en>.html (German = what 0.17.0 drew)
                            Packed as the NuGet package MatUi (version = MatUiVersion) by .github/workflows/matui-package.yml (GitHub Packages, --skip-duplicate, tag matui-v<x>)
 src/MatPlatform            the platform contract for .NET apps (docs/PLATFORM.md, README.md there), COPIED into the apps by tools/matplatform-copy.js; no app type in it, every file names its ASP.NET usings (System.* come from ImplicitUsings)
   MatApiDefinition.cs        the types of the contract and MatApiDefinition.Json (camelCase, nulls left out except a state value, letters not escaped)

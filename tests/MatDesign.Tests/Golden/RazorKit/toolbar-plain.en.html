@@ -1,0 +1,51 @@
+
+<div class="mat-toolbar" role="toolbar" aria-label="Tools: List">
+    <div class="mat-input-icon mat-toolbar__search">
+        <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-search"></use></svg>
+        <input class="mat-input" type="search" id="list-q" name="q" form="list-form" placeholder="Search" aria-label="Search List" autocomplete="off" enterkeyhint="search" data-shortcut="/" />
+    </div>
+    <span class="mat-toolbar__spacer"></span>
+    <span class="mat-toolbar__info" aria-live="polite">1 entry</span>
+    <div class="mat-toolbar__end">
+            <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn " data-dialog-open="list-sort" aria-haspopup="dialog">
+                <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-sort"></use></svg><span>Sort</span>            </button>
+    </div>
+</div>
+
+
+<form id="list-form" method="get" action="/List" hidden>
+</form>
+
+
+    <dialog class="mat-dialog mat-dialog--sm" id="list-sort" aria-labelledby="list-sort-title">
+        <div class="mat-dialog__form">
+            <div class="mat-dialog__head">
+                <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-sort"></use></svg>
+                <h2 class="mat-dialog__title" id="list-sort-title">Sort</h2>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-x"></use></svg></button>
+            </div>
+            <div class="mat-dialog__body mat-form">
+                <fieldset class="mat-field mat-fieldset">
+                    <legend class="mat-label">Sort by</legend>
+                    <div class="mat-options">
+                            <label class="mat-option"><input type="radio" id="list-sort-by-date" name="sort" value="date" form="list-form" /><span>Datum</span></label>
+                    </div>
+                </fieldset>
+                <fieldset class="mat-field mat-fieldset">
+                    <legend class="mat-label">Order</legend>
+                    <div class="mat-options">
+                        <label class="mat-option"><input type="radio" id="list-dir-desc" name="dir" value="desc" form="list-form" /><span>Newest first</span></label>
+                        <label class="mat-option"><input type="radio" id="list-dir-asc" name="dir" value="asc" form="list-form" checked="checked" /><span>Oldest first</span></label>
+                    </div>
+                </fieldset>
+            </div>
+            <div class="mat-dialog__foot">
+                <div class="mat-btn-row mat-btn-row--plain">
+                    <button type="submit" form="list-form" class="mat-btn mat-btn--primary"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-sort"></use></svg><span>Apply</span></button>
+                    <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button>
+                    <span class="mat-btn-row__spacer"></span>
+                    <a class="mat-btn mat-btn--ghost mat-btn--end" href="/List">Default</a>
+                </div>
+            </div>
+        </div>
+    </dialog>

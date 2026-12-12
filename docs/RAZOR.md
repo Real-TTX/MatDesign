@@ -22,7 +22,7 @@ ThixClip.Web, ThixCalendar.Web, MatDo.Web) take them from here instead of copyin
 
 | Piece | Use | Draws |
 | --- | --- | --- |
-| `<mat-field name label kind …/>` | a form field: label, hint, the error of the server (`ModelState`) at the field, what was typed again after a refused post | kinds `text`, `password`, `number`, `url`, `search`, `email`, `date`, `time`, `textarea`, `select` (the select picker), `radios`, `switch`, `check`, `file` (the upload field); `required`, `optional`, `hint`, `placeholder`, `maxlength`, `options`, `full`, `show-if`/`show-value`, `msg-required` (FORM-01 … FORM-05) |
+| `<mat-field name label kind …/>` | a form field: label, hint, the error of the server (`ModelState`) at the field, what was typed again after a refused post | kinds `text`, `password`, `number`, `url`, `search`, `email`, `tel`, `date`, `time` (the browser's own), `textarea`, `select` (the select picker), `picker` (the select picker with a search; `multiple`, `select-all`, `clearable`, `create-url`, `suggest-url`), `tags` (a field of chips; the `options` are the suggestions; `max`, `strict`), `colour` (swatches and the free choice; `swatches="#b4235f:Beere,…"`, `clearable`), `date-picker` and `time-picker` (the toolkit's pickers, FORM-15: an optional one can be cleared; `min`, `max`, `step`), `radios`, `switch`, `check`, `file`, `otp` (a code of `length` digits, FORM-19); `min`, `max`, `step`, `pattern` on an input; `picker="sep=; max-length=20 duplicates"` passes more options of a toolkit picker as data attributes (names only); a `Choice` with a `Colour` (#rrggbb) draws its dot (COLOR-10). `required`, `optional`, `hint`, `placeholder`, `maxlength`, `options`, `full`, `show-if`/`show-value`, `msg-required` (FORM-01 … FORM-05) |
 | `<mat-buttons save back delete-handler …>` | the row under a form, positive to negative: save, back, own buttons (the content), gap, delete (a submit with `formnovalidate` and `data-confirm`, its address keeps the page's query) | `mat-btn-row mat-btn-row--form`, `mat-btn--collapse` (on a phone the back and delete buttons show their icon only; a row of five or more the first one too) |
 | `<mat-tabs label>`, `<mat-tab href active icon>` | the tab bar of an item whose tabs are pages: a `nav` named by its label, the current tab marked | `mat-tabs`, `mat-tab`, `is-active` |
 | `<mat-table caption>` | a table with its wrapper and a caption for screen readers (TABLE-01 … 04) | `mat-table-wrap`, `mat-table`, `mat-sr-only` |
@@ -32,12 +32,31 @@ ThixClip.Web, ThixCalendar.Web, MatDo.Web) take them from here instead of copyin
 | `<partial name="_MatFormSummary" model="ViewData.ModelState" />` | what the server refused, at the top of a form, each message a link to its field (FORM-03) | `mat-alert--danger` |
 | `ToolbarModel`, `FilterField`, `FilterOption`, `SortOption`, `ViewOption`, `PagerModel`, `EmptyStateModel`, `Choice` | the models of the above | |
 | `ListQuery` | reads `page`, `q`, a choice and `dir` from the query as the toolbar writes them | |
-| `UiHtml` | `Icon(name)` (a name that is no icon name is refused), `Initials`, `Number` (German thousands), `Bytes` (a size in German: `1,4 MB`) | |
+| `UiHtml` | `Icon(name)` (a name that is no icon name is refused), `Initials`, `Number` (`12.345` / `12,345`), `Bytes` (`1,4 MB` / `1.4 MB`), `Text(key, args)` (a text of `UiTexts` as markup: the text escaped like a literal of the page, the arguments encoded like a Razor expression) | |
 | `UiAssets` | the package's own files under `/_content/MatUi/`: `Stylesheets` (the CSS parts in the order of the bundle, then `matui-razor.css`), `Script`, `BootScript`, `Sprite` – an app that takes the package links these and keeps no copy of the toolkit | |
-| `UiDates` | dates in German in `Zone` (the server's unless the app sets one): `Stamp`, `Short`, `DayHeading`, `Ago`, `DayKey`, `Local` | |
+| `UiDates` | dates in the language of the texts in `Zone` (the server's unless the app sets one): `Stamp`, `Short`, `DayHeading`, `Ago`, `DayKey`, `Local` | |
+| `UiTexts` | every word of the helpers in German and English: `Get`, `Format`, `Current`, `Add`, `Language`, `FallbackLanguage`, `BuiltIn`; `services.AddMatUiTexts(…)` | |
 | `UiPageModel` | a base for page models: `Flash` / `FlashError` (TempData `Flash` / `FlashError`, the layout shows them), `Back` (only to a local address), `AddError`, `Ct` | |
 
-The texts are German, as in every Mat app. The partials carry the prefix `_Mat` so that they never meet a partial of an app of the same name (a Razor page
+## Languages
+
+Every text of the helpers, the partials, the models' defaults (the toolbar's label, nouns, the names of the orders), the dates, the numbers and sizes is
+looked up in **`UiTexts`**, which has German and English built in:
+
+- **The language** is the two letters of the request's `CultureInfo.CurrentUICulture` when the table knows them, else the **fallback language, German**: a host
+  that sets no culture (MatCloud runs with `InvariantGlobalization`) draws exactly the German it drew before (`RazorKitGoldenTests` hold German byte for
+  byte, with a German culture and without one). An app that is English or two-language sets the UI culture per request as it does for its own texts
+  (`UseRequestLocalization`, or its own setting), or fixes one: `services.AddMatUiTexts(t => t.Language = "en")`. `FallbackLanguage` changes the fallback.
+- **An app's own words**, without a copy of the toolkit: `services.AddMatUiTexts(t => t.Set("en", "Toolbar.Filter", "Filters"))` or
+  `UiTexts.Add("en", "Toolbar.Filter", "Filters")` at its start overrides a text; a language that is not built in (`t.Set("fr", "Buttons.Back", "Retour")`) is
+  chosen for that culture, and what it does not say comes from the fallback language. The table is the process's: what several libraries add adds up, the
+  last one wins, so a library adds only what it means for every page of its host. The keys are listed in `UiTexts.BuiltIn` (`Area.Thing`, placeholders `{0}`).
+- The texts an app writes into the helpers (labels, options, `save="Speichern"`, `ToolbarModel.Noun`) are the app's, in its own language: the helpers never
+  translate them.
+
+## Notes
+
+The partials carry the prefix `_Mat` so that they never meet a partial of an app of the same name (a Razor page
 finds a partial by name in every library of the app). The library has no page, layout or `_ViewStart`: an app's own `_ViewStart` is never hidden.
 
 ## Rules

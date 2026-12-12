@@ -23,13 +23,18 @@ public sealed class ButtonRowTagHelper : TagHelper
 
     [HtmlAttributeName("back")] public string? Back { get; set; }
 
-    [HtmlAttributeName("back-label")] public string BackLabel { get; set; } = "Zurück";
+    /// <summary>The name of the back button (default: the toolkit's text, Zurück / Back).</summary>
+    [HtmlAttributeName("back-label")] public string BackLabel { get => _backLabel ?? UiTexts.Get("Buttons.Back"); set => _backLabel = value; }
 
     [HtmlAttributeName("delete-handler")] public string? DeleteHandler { get; set; }
 
-    [HtmlAttributeName("delete-label")] public string DeleteLabel { get; set; } = "Löschen";
+    /// <summary>The name of the delete button (default: Löschen / Delete).</summary>
+    [HtmlAttributeName("delete-label")] public string DeleteLabel { get => _deleteLabel ?? UiTexts.Get("Buttons.Delete"); set => _deleteLabel = value; }
 
     [HtmlAttributeName("delete-confirm")] public string? DeleteConfirm { get; set; }
+
+    private string? _backLabel;
+    private string? _deleteLabel;
 
     [ViewContext]
     [HtmlAttributeNotBound]
@@ -67,7 +72,7 @@ public sealed class ButtonRowTagHelper : TagHelper
         {
             var action = HandlerUrl(ViewContext.HttpContext.Request, DeleteHandler);
             sb.Append("<span class=\"mat-btn-row__spacer\"></span>");
-            sb.Append($"<button type=\"submit\" class=\"mat-btn mat-btn--danger mat-btn--collapse\" formnovalidate formaction=\"{E(action)}\" aria-label=\"{E(DeleteLabel)}\" data-tip=\"{E(DeleteLabel)}\" data-confirm=\"{E(DeleteConfirm ?? "Wirklich löschen?")}\" data-confirm-ok=\"{E(DeleteLabel)}\" data-confirm-danger>{UiHtml.Icon("trash")}<span>{E(DeleteLabel)}</span></button>");
+            sb.Append($"<button type=\"submit\" class=\"mat-btn mat-btn--danger mat-btn--collapse\" formnovalidate formaction=\"{E(action)}\" aria-label=\"{E(DeleteLabel)}\" data-tip=\"{E(DeleteLabel)}\" data-confirm=\"{E(DeleteConfirm ?? UiTexts.Get("Buttons.DeleteConfirm"))}\" data-confirm-ok=\"{E(DeleteLabel)}\" data-confirm-danger>{UiHtml.Icon("trash")}<span>{E(DeleteLabel)}</span></button>");
         }
 
         sb.Append("</div>");

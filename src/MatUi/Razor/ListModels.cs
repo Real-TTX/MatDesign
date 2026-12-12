@@ -6,7 +6,7 @@ namespace MatUi.Razor;
 
 public sealed record FilterOption(string Value, string Label);
 
-/// <summary>One filter of the filter dialog: up to four choices are options to tap, more are a select picker; both with "Alle".</summary>
+/// <summary>One filter of the filter dialog: up to four choices are options to tap, more are a select picker; both with "Alle" / "All".</summary>
 public sealed record FilterField(string Name, string Label, IReadOnlyList<FilterOption> Options, string? Selected);
 
 public sealed record SortOption(string Value, string Label);
@@ -26,11 +26,11 @@ public sealed class ToolbarModel
     public required string Action { get; init; }
 
     /// <summary>Names the list for screen readers ("Verlauf").</summary>
-    public string Label { get; init; } = "Liste";
+    public string Label { get => _label ?? UiTexts.Get("Toolbar.List"); init => _label = value; }
 
     public string? Search { get; init; }
 
-    public string SearchPlaceholder { get; init; } = "Suchen";
+    public string SearchPlaceholder { get => _searchPlaceholder ?? UiTexts.Get("Toolbar.Search"); init => _searchPlaceholder = value; }
 
     public IReadOnlyList<FilterField> Filters { get; init; } = [];
 
@@ -45,9 +45,9 @@ public sealed class ToolbarModel
     public bool DefaultDescending { get; init; }
 
     /// <summary>The names of the two orders in the sort dialog (a list by date: newest / oldest first; by name: A–Z / Z–A).</summary>
-    public string DescendingLabel { get; init; } = "Neueste zuerst";
+    public string DescendingLabel { get => _descendingLabel ?? UiTexts.Get("Toolbar.NewestFirst"); init => _descendingLabel = value; }
 
-    public string AscendingLabel { get; init; } = "Älteste zuerst";
+    public string AscendingLabel { get => _ascendingLabel ?? UiTexts.Get("Toolbar.OldestFirst"); init => _ascendingLabel = value; }
 
     /// <summary>The ways to show the list (list, tiles), as a switch at the end of the toolbar; empty: none.</summary>
     public IReadOnlyList<ViewOption> Views { get; init; } = [];
@@ -56,17 +56,24 @@ public sealed class ToolbarModel
 
     public int Matching { get; init; }
 
-    /// <summary>The noun in the plural ("Einträge") and for one ("Eintrag").</summary>
-    public string Noun { get; init; } = "Einträge";
+    /// <summary>The noun in the plural ("Einträge") and for one ("Eintrag"); without one the toolkit's (Einträge / entries).</summary>
+    public string Noun { get => _noun ?? UiTexts.Get("Toolbar.Items"); init => _noun = value; }
 
-    public string NounOne { get; init; } = "Eintrag";
+    public string NounOne { get => _nounOne ?? UiTexts.Get("Toolbar.Item"); init => _nounOne = value; }
 
     /// <summary>Query values that are neither search, filter nor sort and must survive an "Anwenden".</summary>
     public IReadOnlyDictionary<string, string?> Keep { get; init; } = new Dictionary<string, string?>();
 
-    public string Counted(int n) => n == 1 ? $"1 {NounOne}" : $"{UiHtml.Number(n)} {Noun}";
+    public string Counted(int n) => n == 1 ? UiTexts.Format("Toolbar.OneOf", NounOne) : UiTexts.Format("Toolbar.Many", UiHtml.Number(n), Noun);
 
-    public string CountText => Matching == Total ? Counted(Total) : $"{UiHtml.Number(Matching)} von {Counted(Total)}";
+    public string CountText => Matching == Total ? Counted(Total) : UiTexts.Format("Toolbar.SomeOf", UiHtml.Number(Matching), Counted(Total));
+
+    private string? _label;
+    private string? _searchPlaceholder;
+    private string? _descendingLabel;
+    private string? _ascendingLabel;
+    private string? _noun;
+    private string? _nounOne;
 
     public bool SearchActive => !string.IsNullOrWhiteSpace(Search);
 

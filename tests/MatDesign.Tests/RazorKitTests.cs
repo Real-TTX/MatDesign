@@ -27,6 +27,7 @@ namespace MatDesign.Tests;
 /// MatUi's Razor helpers (src/MatUi/Razor, docs/RAZOR.md): the markup the tag helpers draw, the list models, the partials compiled into the library, the
 /// page base, and that every class the helpers draw is a class of the toolkit (the bundle or matui-razor.css) – so the helpers never need an app's CSS.
 /// </summary>
+[Collection(UiTextsCollection.Name)]
 public sealed partial class RazorKitTests
 {
     private static ViewContext View(ModelStateDictionary? state = null, string query = "")

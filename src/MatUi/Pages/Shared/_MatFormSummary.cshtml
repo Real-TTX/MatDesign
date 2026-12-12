@@ -11,7 +11,7 @@
     <div class="mat-alert mat-alert--danger" role="alert" data-validation-summary>
         @UiHtml.Icon("x-circle")
         <div class="mat-alert__body">
-            <strong>Bitte prüfen</strong>
+            <strong>@UiHtml.Text("Summary.Title")</strong>
             <ul class="mat-alert__list">
                 @foreach (var kv in errors)
                 {

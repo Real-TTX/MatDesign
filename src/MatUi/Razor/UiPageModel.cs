@@ -31,5 +31,5 @@ public abstract class UiPageModel : PageModel
         => !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : LocalRedirect(fallback);
 
     /// <summary>Writes an error at its field (null: at the top of the form, in <c>_MatFormSummary</c>).</summary>
-    protected void AddError(string? field, string? message) => ModelState.AddModelError(field ?? string.Empty, message ?? "Das hat nicht geklappt.");
+    protected void AddError(string? field, string? message) => ModelState.AddModelError(field ?? string.Empty, message ?? UiTexts.Get("Page.Failed"));
 }

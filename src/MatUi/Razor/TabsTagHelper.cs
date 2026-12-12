@@ -12,7 +12,9 @@ namespace MatUi.Razor;
 public sealed class TabsTagHelper : TagHelper
 {
     /// <summary>The name screen readers read for the bar ("Bereiche" when none is given).</summary>
-    [HtmlAttributeName("label")] public string Label { get; set; } = "Bereiche";
+    [HtmlAttributeName("label")] public string Label { get => _label ?? UiTexts.Get("Tabs.Label"); set => _label = value; }
+
+    private string? _label;
 
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {

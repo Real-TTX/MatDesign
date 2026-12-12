@@ -4,13 +4,12 @@ using System.Globalization;
 namespace MatUi.Razor;
 
 /// <summary>
-/// Dates as the pages show them, in German, in <see cref="Zone"/> (the time zone of the server unless the app sets another at its start; the data keeps UTC).
+/// Dates as the pages show them, in the language of the texts (<see cref="UiTexts"/>: German "3. Nov. 2026", English "Nov 3, 2026"), in <see cref="Zone"/> (the
+/// time zone of the server unless the app sets another at its start; the data keeps UTC).
 /// </summary>
 public static class UiDates
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-    private static readonly string[] Months = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."];
-    private static readonly string[] Weekdays = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
     /// <summary>The zone the dates are shown in (default: the server's, <c>TZ</c>); an app may set it once at its start.</summary>
     public static TimeZoneInfo Zone { get; set; } = TimeZoneInfo.Local;
@@ -27,10 +26,10 @@ public static class UiDates
         var days = today.DayNumber - day.DayNumber;
         return days switch
         {
-            0 => "Heute",
-            1 => "Gestern",
-            > 1 and < 7 => Weekdays[(int)day.DayOfWeek],
-            _ => $"{day.Day}. {Months[day.Month - 1]}{(day.Year == today.Year ? string.Empty : " " + day.Year.ToString(Invariant))}",
+            0 => UiTexts.Get("Dates.Today"),
+            1 => UiTexts.Get("Dates.Yesterday"),
+            > 1 and < 7 => UiTexts.Get("Dates.Weekdays").Split('|')[(int)day.DayOfWeek],
+            _ => DayText(day, today),
         };
     }
 
@@ -44,37 +43,46 @@ public static class UiDates
         return (today.DayNumber - day.DayNumber) switch
         {
             0 => time,
-            1 => "Gestern, " + time,
-            _ => $"{day.Day}. {Months[day.Month - 1]}{(day.Year == today.Year ? string.Empty : " " + day.Year.ToString(Invariant))}, {time}",
+            1 => UiTexts.Format("Dates.YesterdayAt", time),
+            _ => UiTexts.Format("Dates.At", DayText(day, today), time),
         };
     }
 
-    /// <summary>A full stamp: "14.11.2026, 13:47".</summary>
-    public static string Stamp(DateTime? utc) => utc is null ? "–" : Local(utc.Value).ToString("dd.MM.yyyy, HH:mm", Invariant);
+    /// <summary>"3. Nov." / "Nov 3", with the year when it is not this year's.</summary>
+    private static string DayText(DateOnly day, DateOnly today)
+    {
+        var month = UiTexts.Get("Dates.Months").Split('|')[day.Month - 1];
+        return day.Year == today.Year
+            ? UiTexts.Format("Dates.Day", day.Day, month)
+            : UiTexts.Format("Dates.DayYear", day.Day, month, day.Year.ToString(Invariant));
+    }
 
-    /// <summary>"vor 3 Minuten", "vor 2 Stunden", "vor 5 Tagen".</summary>
+    /// <summary>A full stamp: "14.11.2026, 13:47" / "2026-11-14, 13:47".</summary>
+    public static string Stamp(DateTime? utc) => utc is null ? "–" : Local(utc.Value).ToString(UiTexts.Get("Dates.Stamp"), Invariant);
+
+    /// <summary>"vor 3 Minuten" / "3 minutes ago", hours, days.</summary>
     public static string Ago(DateTime utc)
     {
         var span = DateTime.UtcNow - DateTime.SpecifyKind(utc, DateTimeKind.Utc);
         if (span < TimeSpan.FromMinutes(1))
         {
-            return "gerade eben";
+            return UiTexts.Get("Dates.JustNow");
         }
 
         if (span < TimeSpan.FromHours(1))
         {
             var minutes = (int)span.TotalMinutes;
-            return minutes == 1 ? "vor 1 Minute" : $"vor {minutes} Minuten";
+            return minutes == 1 ? UiTexts.Get("Dates.MinuteAgo") : UiTexts.Format("Dates.MinutesAgo", minutes);
         }
 
         if (span < TimeSpan.FromDays(1))
         {
             var hours = (int)span.TotalHours;
-            return hours == 1 ? "vor 1 Stunde" : $"vor {hours} Stunden";
+            return hours == 1 ? UiTexts.Get("Dates.HourAgo") : UiTexts.Format("Dates.HoursAgo", hours);
         }
 
         var total = (int)span.TotalDays;
-        return total == 1 ? "vor 1 Tag" : $"vor {total} Tagen";
+        return total == 1 ? UiTexts.Get("Dates.DayAgo") : UiTexts.Format("Dates.DaysAgo", total);
     }
 
     /// <summary>The ISO day of a date in the local zone (the key of a group in a list).</summary>

@@ -23,13 +23,30 @@ public static partial class UiHtml
         return new HtmlString($"<svg class=\"{cls}\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#mat-i-{name}\"></use></svg>");
     }
 
+    /// <summary>
+    /// A text of <see cref="UiTexts"/> as markup in a page, with its placeholders filled in: the text itself escaped as a literal of the page would be (only
+    /// <c>&amp; &lt; &gt; "</c>, so umlauts stay letters), the arguments encoded as Razor encodes an expression (<c>@Model.Label</c>).
+    /// </summary>
+    public static IHtmlContent Text(string key, params object?[] args)
+    {
+        var template = UiTexts.Get(key).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
+        if (args.Length == 0)
+        {
+            return new HtmlString(template);
+        }
+
+        var encoder = System.Text.Encodings.Web.HtmlEncoder.Default;
+        var encoded = args.Select(a => (object)encoder.Encode(Convert.ToString(a, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty)).ToArray();
+        return new HtmlString(string.Format(System.Globalization.CultureInfo.InvariantCulture, template, encoded));
+    }
+
     public static string Initials(string name)
     {
         var letters = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
         return letters.Length == 0 ? "?" : letters;
     }
 
-    /// <summary>A size in bytes as people read it, German (1,4 MB; 512 B; – for none), the number and the unit held together by a no-break space.</summary>
+    /// <summary>A size in bytes as people read it in the language of the texts (1,4 MB; 1.4 MB; 512 B; – for none), the number and the unit held together by a no-break space.</summary>
     public static string Bytes(long? bytes)
     {
         if (bytes is null)
@@ -39,7 +56,8 @@ public static partial class UiHtml
 
         const char space = '\u00A0';
         var culture = System.Globalization.CultureInfo.InvariantCulture;
-        string Format(double value, string unit) => value.ToString(value < 10 ? "0.0" : "0", culture).Replace('.', ',') + space + unit;
+        var point = UiTexts.Get("Number.Decimal");
+        string Format(double value, string unit) => value.ToString(value < 10 ? "0.0" : "0", culture).Replace(".", point) + space + unit;
         return bytes.Value switch
         {
             < 1024 => $"{bytes.Value}{space}B",
@@ -49,16 +67,17 @@ public static partial class UiHtml
         };
     }
 
-    /// <summary>A number with a German thousands separator (12.345).</summary>
+    /// <summary>A number with the thousands separator of the language of the texts (12.345; 12,345).</summary>
     public static string Number(long value)
     {
         var text = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var group = UiTexts.Get("Number.Group");
         var sb = new StringBuilder();
         for (var i = 0; i < text.Length; i++)
         {
             if (i > 0 && (text.Length - i) % 3 == 0 && text[i - 1] != '-')
             {
-                sb.Append('.');
+                sb.Append(group);
             }
 
             sb.Append(text[i]);

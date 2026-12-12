@@ -10,6 +10,6 @@
     }
     else if (!Model.First && Model.ResetUrl is not null)
     {
-        <a class="mat-btn mat-btn--secondary" href="@Model.ResetUrl">@UiHtml.Icon("refresh")<span>Filter zurücksetzen</span></a>
+        <a class="mat-btn mat-btn--secondary" href="@Model.ResetUrl">@UiHtml.Icon("refresh")<span>@UiHtml.Text("Empty.Reset")</span></a>
     }
 </div>
