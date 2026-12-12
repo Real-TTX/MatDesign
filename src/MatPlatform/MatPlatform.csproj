@@ -7,7 +7,7 @@
     <AssemblyName>MatPlatform</AssemblyName>
     <IsPackable>false</IsPackable>
     <!-- The version of the package (semantic versioning). Change it together with MatPlatformInfo.Version (a test holds them equal). -->
-    <MatPlatformVersion>2.5.0</MatPlatformVersion>
+    <MatPlatformVersion>2.6.0</MatPlatformVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,6 +17,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.13" />
+    <!-- Microsoft.IdentityModel.Tokens brings 10.0.2, which has a known vulnerability (GHSA-jhxf-6qff-p2jg): pinned to the patched release. An app adds the same line. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

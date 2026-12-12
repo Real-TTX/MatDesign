@@ -5,7 +5,7 @@ builder for it, the endpoints (`/api`, `/api/health`, `/api/state[/{key}]`, `GET
 MatIdentity's tokens, the checks of the settings, a validator of a definition for the app's tests and the sign-in through MatIdentity (OpenID Connect).
 An app only **describes** itself and **supplies its values**.
 
-Version **2.5.0** (`MatPlatformVersion` in `MatPlatform.csproj`, the same as `MatPlatformInfo.Version`; semantic versioning: a change an app has to react to is a major).
+Version **2.6.0** (`MatPlatformVersion` in `MatPlatform.csproj`, the same as `MatPlatformInfo.Version`; semantic versioning: a change an app has to react to is a major).
 The first app on it is MatSplit (`src/MatSplit.Web/Platform/SplitPlatform.cs` there is the example to read).
 
 ## How an app gets it: a copy (CODE-03)
@@ -16,7 +16,7 @@ Like MatUi, an app **copies** the package; nothing is loaded from elsewhere and 
 node tools/matplatform-copy.js <folder of the app's web project>      # or: ./tools/matplatform-copy.ps1 -Target <folder>
 ```
 
-It writes every `.cs` file of `src/MatPlatform` to `<folder>/MatPlatform/` with the first line `// MatPlatform 2.5.0 – a copy from MatDesign, do not edit here`, and
+It writes every `.cs` file of `src/MatPlatform` to `<folder>/MatPlatform/` with the first line `// MatPlatform 2.6.0 – a copy from MatDesign, do not edit here`, and
 `matplatform.version` (the version, then the SHA-256 of each file as copied, with LF line ends). Copying again updates the files and removes the ones the package no longer has.
 **Never change the copy in the app**: change `src/MatPlatform` here (with a test in `tests/MatPlatform.Tests`), raise the version and copy it to the apps.
 
@@ -25,6 +25,8 @@ The app's project needs (the tool says so when they are missing; the files rely 
 ```xml
 <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
 <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.13" />
+<!-- Microsoft.IdentityModel.Tokens brings Microsoft.Bcl.Cryptography 10.0.2 (GHSA-jhxf-6qff-p2jg): pin the patched release. -->
+<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 ```
 
 ## The public API (namespace `MatPlatform`)
@@ -80,10 +82,11 @@ interface IMatPlatformActions       { Task<MatActionResult?> RunActionAsync(stri
 interface IMatPlatformHealth        { Task<IReadOnlyList<MatHealthCheck>> CheckHealthAsync(MatPlatformCall call, CancellationToken ct); }
 interface IMatIdentityUsers         { Task<MatIdentitySignInResult> SignInAsync(MatIdentityPerson person, HttpContext http, CancellationToken ct); }
 interface IMatIdentitySessions      { Task EndSessionsAsync(string? subject, string? sessionId, CancellationToken ct); } // 1.4.0, optional: the back-channel logout
+interface IMatIdentityAccountLinks  { Task<MatIdentitySignInResult> LinkVerifiedAsync(string account, MatIdentityPerson person, HttpContext http, CancellationToken ct); } // 2.6.0, optional: link by a confirmed address
 
 record MatPlatformCall(HttpContext Http, string Language, string Caller) { string T(string de, string en); }
 record MatIdentityPerson(string Subject, string? Email, string? Name, string? PreferredUserName, string? Role, string? IdToken, ClaimsPrincipal Principal)
-    { string? SessionId { init; } }  // 1.4.0: the claim sid of the ID token
+    { string? SessionId { init; }; bool EmailVerified { init; } }  // 1.4.0: the claim sid of the ID token; 2.6.0: the claim email_verified
 record MatIdentitySignInResult(bool Succeeded, string? Error) { string? LinkAccount; static Success(); static Refused(string error); static LinkRequired(string account); }
 record MatIdentityPendingLink(string Subject, string? Email, string? Name, string? PreferredUserName, string? Role, string? IdToken, string Account)
     { string? SessionId { init; }; static Store(HttpContext, MatIdentityPerson, string account); static Peek(HttpContext); static Take(HttpContext); static TakeFor(HttpContext, string account); static Clear(HttpContext);
@@ -102,13 +105,14 @@ MatPlatformBuilder: Language, T(de, en), App(id, name, description, version, ico
     static Build(describe, language = "de", auth?) -> MatApiDefinition
 MatSection.Tiles(keys...), MatSection.Form(label?, keys...), MatSection.Actions(ids...), MatSection.Link(label, url); MatField.When((key, value)...) for showIf
 MatPlatformOptions: DefaultLanguage = "de", CheckValues = true, AnonymousPermitPerMinute = 120, LanguageOf(http)
-MatIdentitySignInOptions: CookieScheme, LoginPath = "/Account/Login", SignedOutRedirect (?signedOut=1), FailedRedirect (?local=1&ssoError=1), LinkRedirect (?local=1&link=1), AccessDeniedPath = "/AccessDenied", RoleClaim = "role", Scopes, TrustForwardedProto = true,
+MatIdentitySignInOptions: CookieScheme, LoginPath = "/Account/Login", SignedOutRedirect (?signedOut=1), FailedRedirect (?local=1&ssoError=1), LinkRedirect (?local=1&link=1), UnverifiedRedirect (?local=1&ssoError=1&unverified=1, 2.6.0), AccessDeniedPath = "/AccessDenied", RoleClaim = "role", Scopes, TrustForwardedProto = true,
     BackchannelLogoutPath = "/signout-backchannel", LogoutTokenMaxAge = 5 minutes
 MatIdentitySignIn.BackchannelLogoutPath ("/signout-backchannel")
 MatForwardedProto.Apply(HttpContext), MatForwardedProto.IsHttps(header): the scheme from X-Forwarded-Proto (registered by AddMatIdentitySignIn, see below)
 MatFrameAncestors (1.5.0): Variable ("MAT_FRAME_ANCESTORS"), From(configuration), Parse(value) -> the origins, Apply(policy, origins) -> the policy with frame-ancestors, ApplyTo(headers, origins)
 MatIdentitySignIn.Scheme ("MatIdentity"), MatIdentitySignIn.SignOutAtIdentity(HttpContext http, string idToken) -> SignOutResult
 MatIdentitySignIn.CompleteSignInAsync(HttpContext http, MatIdentityPerson person, string? returnUrl) -> where the browser goes (what /signin-oidc does; for the apps' tests)
+MatIdentitySignIn.PersonFrom(ClaimsPrincipal principal, string? idToken, string roleClaim = "role") -> MatIdentityPerson (2.6.0: what the callback reads from the claims)
 MatApiAccess (X-Api-Key in constant time, or a bearer token of MatIdentity for the audience = client id), MatApiAccess.BearerScheme, MatApiAccess.CallerOf(http)
 MatPlatformSettings.From(configuration, appId): MAT_API_KEY, MATIDENTITY_AUTHORITY, MATIDENTITY_CLIENT_ID (default: the app id), MATIDENTITY_CLIENT_SECRET, MATIDENTITY_INTERNAL_URL
 MatSmtpSettings.From(configuration): MATSMTP_HOST, MATSMTP_PORT (default 2025), MATSMTP_USERNAME, MATSMTP_PASSWORD, MATSMTP_FROM, MATSMTP_TLS (none|starttls|tls)
@@ -190,6 +194,25 @@ an app without `AddMatPlatform` calls `builder.Services.AddMatFrameAncestors()` 
 
 The app needs nothing else: its own security headers (`X-Frame-Options: DENY`, `frame-ancestors 'none'`) may stay as they are.
 
+## Linking by `sub` and a confirmed address (2.6.0)
+
+People are linked by the claim `sub`, never by anything else. An existing local account that is not linked yet may be found by its address only when **MatIdentity confirmed
+the address** (`email_verified: true`: the person followed a link in a mail to it, or an administrator vouched for it); the app remembers the `sub` then, and from the next
+sign-in on finds the account by it. The package holds this rule for every app, so an app does not have to:
+
+- `MatIdentityPerson.EmailVerified` is the claim `email_verified` (true only for `true`; missing is false). `MatIdentitySignIn.PersonFrom(principal, idToken)` builds the person
+  from the claims like the callback does (for the apps' tests).
+- The app answers `LinkRequired(<account>)` as before. **Without a confirmed address** the package links nothing, keeps no pending link (an older one is deleted) and sends the
+  browser to `UnverifiedRedirect` (default `LoginPath?local=1&ssoError=1&unverified=1`: a page that knows only `ssoError` shows its message for a failed sign-in; a page may
+  say "confirm your address at MatIdentity first" for `unverified=1`). Not even the password of the account links it then.
+- **With a confirmed address** and an app whose `IMatIdentityUsers` class also implements the optional `IMatIdentityAccountLinks` (registered by `AddMatIdentitySignIn`, like
+  `IMatIdentitySessions`), the package calls `LinkVerifiedAsync(account, person, http, ct)`: the app checks the account again (unlinked, active, the same address), sets its
+  external subject to `person.Subject`, writes "linked with MatIdentity" to the activity log and signs the user in. It may still answer `LinkRequired` (the package keeps the
+  pending link: the password decides) or `Refused`.
+- **With a confirmed address and no hook** nothing changes: the pending link and the password, as in 1.x.
+
+An app gets the first rule by copying 2.6.0 (no code of its own); the link without a password needs `IMatIdentityAccountLinks` in the app.
+
 ## Back-channel logout (1.4.0)
 
 When a person signs out at MatIdentity, or an administrator ends their sessions there, MatIdentity posts a signed **logout token** to the app (OpenID Connect Back-Channel
@@ -267,7 +290,8 @@ What the app stored for its own server stays stored and is used again when the v
    answer `MatIdentitySignInResult.LinkRequired(<its id>)` and **do not link it**; else create the user; follow `Role` when it is set; sign in with the app's own cookie and
    keep `IdToken` with the session; refuse a disabled or deleted user, several matches or a match linked to another subject). **Linking needs proof of both identities**: the
    address in the app proves nothing (anyone may have typed it into their own profile, or registered with it as a user name), so a person who could link by it would be put into
-   an account whose password someone else knows. On `LinkRequired` the package keeps a `MatIdentityPendingLink` (the claims and the ID token, Data Protection, HttpOnly,
+   an account whose password someone else knows. 2.6.0: only a person whose address MatIdentity confirmed (`email_verified`) is linked by it at all (see "Linking by `sub` and a
+   confirmed address"); with `IMatIdentityAccountLinks` the app links such a person without the password. On `LinkRequired` the package keeps a `MatIdentityPendingLink` (the claims and the ID token, Data Protection, HttpOnly,
    Secure on https, SameSite=Lax, 10 minutes, the path of the app) and sends the browser to `LoginPath?local=1&link=1`. The sign-in page says so when `MatIdentityPendingLink.Peek`
    finds one (German and English: an account with this address exists here; sign in once with its password to connect it with MatIdentity) and offers to cancel
    (`MatIdentityPendingLink.Clear`). When the local sign-in has succeeded (after the app's second factor, if it has one), `MatIdentityPendingLink.TakeFor(http, <the id of the

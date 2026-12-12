@@ -554,11 +554,13 @@ Optional for every app, on as soon as the environment names MatIdentity:
 - **The person:** matched by the claim `sub`; the first sign-in creates the local user (name, e-mail from the claims). The app keeps its own table of users (for its foreign keys and
   its own data). **Linking an existing account needs proof of both identities:** MatIdentity proves the person (its e-mail is set by its administrators), but the address of a local
   account proves nothing (a user may type any address into their own profile, or register with it as a user name), so an account whose e-mail (or, without an e-mail column, user
-  name) matches is **never linked by the address alone** and no second account is made beside it. The app keeps a short-lived pending link (10 minutes, a protected cookie of the
+  name) matches is **never linked by the address alone** and no second account is made beside it. **An account is found by its address only when MatIdentity confirmed the
+  address** (`email_verified: true`); without that, nothing is linked, not even after the password, and the person is asked to confirm the address at MatIdentity first. With a
+  confirmed address an app may link the account at once and remember the `sub` (MatPlatform 2.6.0, `IMatIdentityAccountLinks`); otherwise the app keeps a short-lived pending link (10 minutes, a protected cookie of the
   app) and shows its local sign-in (`?local=1&link=1`: an account with this address exists here; sign in once with its password to connect it, or cancel); only when exactly
   that account signs in there (with its second factor, if the app has one) does it get the `sub`, and the app writes it to its activity log. Another account signing in links
   nothing; several matches or a match linked to another `sub` are refused; no match creates the user. In .NET apps MatPlatform does this (`MatIdentitySignInResult.LinkRequired`,
-  `MatIdentityPendingLink`).
+  `MatIdentityPendingLink`, `MatIdentityPerson.EmailVerified`).
 - **Who may come in:** MatIdentity decides before the app sees anyone. An app is open only to the people and groups an administrator gave it to (and to the
   administrators of MatIdentity), unless it is opened to everyone. Someone else never reaches the app; taking the app away ends their sign-in at the next renewal.
 - **The role:** per app the administrator chooses *Admin* (MatIdentity gives each person or group one of the app's `roles`; the claim `role` carries it and the
@@ -722,7 +724,7 @@ or the `SAMEORIGIN` that ASP.NET Core's anti-forgery tokens add) cannot be shown
    `people.scim`.
 
 **Shared code.** For .NET apps the endpoints, the key check, the checks of the settings, the validation of the definition and the OIDC wiring come as one package,
-**MatPlatform** ([src/MatPlatform](../src/MatPlatform/README.md), version 2.5.0), so that an app only describes its pages and supplies its values:
+**MatPlatform** ([src/MatPlatform](../src/MatPlatform/README.md), version 2.6.0), so that an app only describes its pages and supplies its values:
 `builder.AddMatPlatform<AppPlatform>(AppPlatform.Describe)` (a description with `o.App(...)`, `o.Page(...)`, `o.Tile(...)`, `o.Field(...)`, `o.LinkAction(...)` / `o.PostAction(...)`,
 `o.Role(...)`), the values from the interfaces `IMatPlatformState`, `IMatPlatformConfiguration`, `IMatPlatformActions` and `IMatPlatformHealth`, `.AddMatIdentitySignIn<AppUsers>(...)` with
 `IMatIdentityUsers` for the local user (and `IMatIdentitySessions` for the back-channel logout), and `app.MapMatPlatform()`. Contract 2 (2.0.0) adds `o.Provides(...)` and
