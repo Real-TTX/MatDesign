@@ -290,7 +290,7 @@ the host, and every module comes from its product.
 
 A Mat product that gets a MatCloud module later (MatBill, MatPaper, MatPhoto have none today) starts with this pattern: its web app ships the module.
 
-## 8. Open decisions
+## 8. Decisions (decided 2026-12-12, see the end)
 
 1. **Packaging**: a Razor class library plus an adapter, compiled into MatCloud by version (recommended), or a plugin loaded at run time, or a proxy
    to a MatDo container.
@@ -307,3 +307,17 @@ A Mat product that gets a MatCloud module later (MatBill, MatPaper, MatPhoto hav
    the one exception.
 9. **The feature stop** for `MatCloud.Apps.Do` from the yes to this concept (recommended), and for the Drive and the Note module once their core
    product is decided.
+
+### Decided on 2026-12-12
+
+The owner adopted every recommendation above: (1) a Razor class library plus an adapter, compiled in by version; (2) the product's own model in
+its own schema with its own migration history; (4) devices through the product's app API, clients first; (5) the import automatic at the first
+start, old items read only for 90 days; (6) push, reminders and webhooks on; (7) MatContactHub is not the core product of contacts; (8) a module
+without a Mat web app lives in its product's repository; (9) the feature stop for `MatCloud.Apps.Do` holds from now.
+
+Still open: (3) how a team member is found in MatCloud – the product asks its host (`IDoHost`), MatCloud answers by the exact sign-in name until
+the owner decides on an e-mail from MatIdentity; (7) whether MatDrive and MatNote are the core products of the Drive and the Note module – until
+then both stay in MatCloud and get no move.
+
+The work runs in parallel: `MatCloud.Modules` 1.0 (step 1) in MatCloud, the MatDo pilot (steps 2–5) in MatDo, and the moves of Clip, Calendar
+and Contacts into ThixClip, ThixCalendar and ThixOffice, which finish their MatCloud side once the contract package is published.
