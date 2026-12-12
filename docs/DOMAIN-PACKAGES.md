@@ -121,7 +121,9 @@ The Swift ports of the iOS apps, and a JavaScript port in a page, cannot take a 
 - **Swift:** the owning repository has a `Package.swift` with the product `<Product>Fixtures`. It holds only the fixtures as resources, plus
   `MatDoFixtures.data("quickadd")`. The iOS app's unit tests take it **by the commit of a version's tag** (XcodeGen `revision:`) and run every case
   against the port (`DomainFixtureTests.swift`). Raising the domain version in the app means raising that commit.
-- **JavaScript** (a page that does what the package does, such as the encryption of a protected note): the page's test reads the same files.
+- **JavaScript** (a page that does what the package does, such as the encryption of a protected note): the package packs its fixtures under
+  `fixtures/`; the consumer copies them from the restored package into its test output (`$(NuGetPackageRoot)<id>/<version>/fixtures/*.json`) and a test
+  runs the page's pure core (a file without DOM, e.g. `note-crypt-core.js`) in Node against them. In CI Node is required.
 - What a port cannot get from the fixtures (UI texts in the app's own catalog) it keeps, but every rule it has must appear in the fixtures.
 
 ## 8. Inventory (2026-12-12) and plan
@@ -133,7 +135,7 @@ MatCloud carries six modules (`MatCloud/src/Apps/*`). Here is what each one shar
 | **Do** | MatDo (web), MatDo Desktop (MatDoDesktop), MatDo iOS (MatDoMobile) | quick add parser, repetitions, dates and texts, records of the format, `TaskRules` | MatDo's original; a C# copy in the desktop app; a copy of that copy in MatCloud (`tools/thixdo-copy.js`, `thixdo.version`); a Swift port | **`MatDo.Domain`** (MatDo) | **done on dev (pilot)**: server, desktop and MatCloud take the package, the copies and the copy tool are gone; iOS passes the fixtures |
 | **Calendar** | ThixCalendar | the event models and the providers (Google, Microsoft Graph, ICS, OAuth) | a copy in MatCloud (`ThixCalendar/tools/providers-copy.js`, `thixcalendar.version`) plus stand-ins | **`ThixCalendar.Domain`** (ThixCalendar) | **done on dev (12.12.)**: 1.0.0 published; ThixCalendar takes it as a project, MatCloud as the package; `providers-copy.js`, the copy and the stand-ins are gone. No port, so no fixtures (the provider tests moved into the package). Open: ThixCalendar's `CloudItems` keeps records of its own for the items the contract also describes (`AccountData` = `CalendarAccountItem` …) |
 | **Contacts** | ThixContacts (ThixOffice) | normalize, validate, duplicates and merge, vCard 2.1/3.0/4.0, CSV | two C# implementations, identical but for the names (MatCloud `ContactRules`/…, ThixOffice.Pim `PersonRules`/…), and the fixtures twice | **`ThixContacts.Domain`** (ThixOffice), a **source package** (section 3a) | **done on dev (12.12.)**: 1.0.0 published; ThixOffice.Pim compiles the files as a link, MatCloud takes the package; MatCloud's implementation, its unit tests and its copy of the fixtures are gone; the names are `Contact*` |
-| **Note** | ThixNote | the note item of the general sync (`path`, `content`/`bytes`, `unprotected`), the encryption of a protected note (`QNSEC1`) | MatCloud rebuilt the item (`NoteData`), a JavaScript port of the encryption (`note-crypt.js`), the C# original in ThixNote | `ThixNote.Domain` (ThixNote) + fixtures for the JavaScript port | after Contacts |
+| **Note** | ThixNote | the note item of the general sync (`path`, `content`/`bytes`, `unprotected`), the encryption of a protected note (`QNSEC1`) | `NoteData` defined twice (ThixNote `NoteSync`, MatCloud `NoteService`), the encryption in C# (ThixNote) and as a JavaScript port (MatCloud `note-crypt.js`) | **`ThixNote.Domain`** (ThixNote) | **done on dev (12.12.)**: 1.0.0 published (`NoteEncryption`, `EncryptionKey`, the exceptions, `NoteData`, `NoteItems` with source-generated JSON and the hash; fixtures `encryption.json`, packed under `fixtures/`). ThixNote takes it as a project, MatCloud as the package; MatCloud's browser code is split into `note-crypt-core.js` (no page), which `NoteCryptFixtureTests` runs in Node against the package's fixtures |
 | **Clip** | ThixClip | only the API (`ClipContract`) | the MatCloud contract | none (contract) | nothing to do |
 | **Drive** | ThixDrive, ThixWrite/Calc/Show, ThixSync, ThixPdf | only the API (`DriveContract`) | the MatCloud contract | none (contract) | nothing to do |
 
@@ -142,11 +144,11 @@ modules, but they take part in the same family rule:
 
 | Product | Shared logic | How it is shared today | Package |
 | --- | --- | --- | --- |
-| MatDo | `ProjectCalendar` (a project's month or week, the later dates of a repeating task) | four copies: MatDo `Services/ProjectCalendar.cs`, MatDoDesktop `Business/ProjectCalendar.cs`, iOS `ProjectCalendar.swift`, MatCloud `src/Apps/MatCloud.Apps.Do/Business/DoCalendar.cs` (12.12.2026) | into `MatDo.Domain` 1.1 (generic over the row) + fixtures |
+| MatDo | `ProjectCalendar` (a project's month or week, the later dates of a repeating task) | four copies: MatDo `Services/ProjectCalendar.cs`, MatDoDesktop `Business/ProjectCalendar.cs`, MatCloud `DoCalendar`, iOS `ProjectCalendar.swift` | **done on dev (12.12.)**: `MatDo.Domain` 1.1.0 (`MatDo.Domain.Calendar`: `ProjectCalendar.Days<T>` with a row's fields, `CalendarTask`, `CalendarDay<T>`/`CalendarItem<T>`); MatDo, MatDoDesktop and MatCloud take it (the copies are gone), iOS passes `calendar.json` |
 | MatPhoto | the engine (develop settings, XMP `thixphoto:`) | MatPhoto has a port of MatPhotoDesktop's engine ("change both") | `MatPhoto.Domain`: check the extent first |
 | MatPaper, MatBill | filing, numbering, the item shapes of the clients | to be checked for each product (the desktop apps speak the server's API) | only where real logic is doubled |
 
-**Order:** one product at a time, each on `dev`: Calendar (done), Contacts (done), then Note, then MatDo 1.1 (`ProjectCalendar`), then the Mat products after a
+**Order:** one product at a time, each on `dev`: Calendar, Contacts, Note and MatDo 1.1 (`ProjectCalendar`) are done (12.12.), then the Mat products after a
 check. Each one follows the same steps:
 
 1. Create the package from the original (`git mv`, no rewrite).
