@@ -70,7 +70,7 @@ An outside repository cannot reference `MatCloud.Core` (the whole platform with 
 small package of its own, **`MatCloud.Modules`**, published from MatCloud's repository like a domain package (same feed, same workflow, a tag
 `MatCloud.Modules/v<x>`):
 
-- `ICloudModule`, `AppUsage` and the host services a module may ask for: the account that acts, an account by id or by sign-in name, whether the app
+- `ICloudModule`, `Actor`, `AppUsage`, the outcome types and the host services a module may ask for: the account that acts, an account by id or by sign-in name, whether the app
   is on, the guard of device routes (`ForApp`), the signal of a change (`RevisionSignals`), the layout of the app pages.
 - The members that take `AppDbContext` today (`MaintainAsync`, `DeleteDataAsync`, `UsageAsync`) take the request's services instead; MatCloud's own
   modules get their `AppDbContext` from them. `ConfigureModel` stays for MatCloud's own modules only.
@@ -93,6 +93,56 @@ SDK needs a new major and one release of each; that should be rare.
 - **MatCloud as a proxy in front of a MatDo container** (`/Do` forwarded to a MatDo of its own). One code base, but two servers to run per cloud, two
   account stores to keep alike, and the devices would need MatDo's sign-in besides MatCloud's. MatCloud is meant to run as one image.
 - **Keep MatCloud's re-implementation and port every feature** (teams next). That is the copy the owner ruled out.
+
+## 1a. The architecture: four layers, and the rules that keep them apart
+
+The owner: "Architektur ist mir sehr sehr wichtig! Kein Spaghetti!" So the layers and the directions between them are fixed here, and each rule has
+a test that fails, not only a sentence.
+
+| Layer | Package (repository) | Knows | Never knows |
+| --- | --- | --- | --- |
+| **1. Contract** | `MatCloud.Modules` (MatCloud) | .NET and ASP.NET Core only | MatCloud's database, entities, pages, business layer; any product |
+| **2. Domain** | `MatDo.Domain` (MatDo) | the .NET base library (DOMAIN-PACKAGES.md) | storage, web, hosts |
+| **3. Product** | `MatDo.Web` (MatDo): data, business layer, pages, app API | the domain, EF Core, ASP.NET Core, its own seam `IDoHost` | MatCloud in any form (not even the contract), MatDo's standalone shell |
+| **4. Adapter** | `MatDo.CloudModule` (MatDo) | the contract and the product | `MatCloud.Core` and every other assembly of MatCloud |
+| Host | MatCloud (`src/MatCloud`, `MatCloud.Core`) and MatDo (`src/MatDo`) | the contract (MatCloud), the adapter and the product as packages; the product as a project (MatDo) | the inside of a product |
+
+**The contract is thin and versioned.** `MatCloud.Modules` holds `ICloudModule`, `Actor`, `AppUsage`, the outcome types and the interfaces of
+the host services (section 1), nothing else: no implementation, no entity, no `DbContext`, no page. It has a SemVer version of its own; MatCloud's
+own code implements it, and a change of a member is a new major. It is the only thing of MatCloud an outside repository may compile against.
+
+**The product's business layer does not depend on its host.** Inside `MatDo.Web` every service takes three things and nothing else:
+
+- **who acts**: MatDo's own `DoActor` (person id, name, administrator or not, browser or device, language, zone). MatCloud's `Actor` never
+  reaches the business layer; the adapter turns it into a `DoActor` at the edge, as MatDo's shell turns its cookie into one;
+- **its storage**: MatDo's own `MatDoDb`, on a connection the host gives (section 2). Never the host's `DbContext`, never the host's tables;
+- **the host's few answers** through `IDoHost` (people by id, one person for a team, the base path, the public address, the clock).
+
+Never `HttpContext` below the pages, never the host's `CurrentUser`, never a static of the host. So the same services, with the same tests, run in
+MatDo alone and in MatCloud. The product's tests run against a fake `IDoHost`; the adapter's tests prove only the translation.
+
+**Rules against ways back** (each one a test, in brackets where it runs):
+
+1. **MatCloud references a product module only as a package**, through its version property (`MatDoModuleVersion`). There is no project of a product
+   module under `MatCloud/src/Apps`, and no file of one is copied into MatCloud (MatCloud: a test reads `MatCloud.csproj` and the folder).
+2. **No module code of a product in MatCloud's repository**: no page, partial, script or stylesheet that overrides one of the product (a Razor page of
+   the host at the same path would silently win over the library's), no subclass, no "small fix here". A fault of the module is fixed in the
+   product's repository and comes with its next version (MatCloud: a test lists the routes of the product's assembly and fails when the host serves
+   one of them from its own assembly).
+3. **The adapter references nothing of MatCloud but the contract**, and the product nothing of MatCloud at all (MatDo: a test reads
+   `Assembly.GetReferencedAssemblies()` of `MatDo.CloudModule` and `MatDo.Web`; MatCloud: the start refuses an adapter that references
+   `MatCloud.Core`).
+4. **The contract never learns a product.** No `MatDo` type, id or special case in `MatCloud.Modules`; what one module needs and others might too
+   becomes a general member (`DbContexts`, `SyncCollections`), or stays in the module.
+5. **MatDo's shell takes `MatDo.Web` as a project, MatCloud as a package**, as with the domain package: the product is always tested against its own
+   code of the same commit.
+6. **The standalone MatDo has no line for MatCloud.** Whatever only MatCloud needs is in the adapter.
+
+**A feature stop for the re-implementations.** From the owner's yes to this concept, `MatCloud.Apps.Do` gets only fixes of faults and security,
+no new features; a feature for `/Do` goes into MatDo. On 12.12. the board and the calendar were still added to MatCloud's `/Do` as a re-implementation
+(MatCloud f20ee99, live in 0.1.95); that work is thrown away at the switch, and the rule is there so that it does not happen again. The same stop
+holds for the Drive and the Note module once the owner decides that MatDrive or MatNote is their core product (section 7). The modules that are the
+only web side of their product (Calendar, Clip, Contacts) carry on as before until they move (section 7).
 
 ## 2. Storage inside MatCloud
 
@@ -188,8 +238,9 @@ account's stream.
 
 Each step lands on `dev` with green CI. `main` and every live rollout stay the owner's decision.
 
-1. **MatCloud: `MatCloud.Modules` 1.0.** The SDK cut out of `MatCloud.Core` (section 1), `DbContexts` and `SyncCollections` added; MatCloud's six
-   modules move onto it without a change in behaviour; `domain.yml`-like publishing. Done: the package is published and MatCloud's tests are green.
+0. **The feature stop** for `MatCloud.Apps.Do` (section 1a) from the owner's yes; a line in MatCloud's `CLAUDE.md` and `docs/MODULES.md` says so.
+1. **MatCloud: `MatCloud.Modules` 1.0.** The contract cut out of `MatCloud.Core` (sections 1 and 1a), `DbContexts` and `SyncCollections` added; MatCloud's six
+   modules move onto it without a change in behaviour; `domain.yml`-like publishing; the tests of rules 1 to 4 of section 1a. Done: the package is published and MatCloud's tests are green.
 2. **MatDo: the split.** `MatDo.Web` out of `MatDo` (`git mv`, no rewrite), the seam `IDoHost`, `People` out of `Users`, the tables into schema
    `matdo`, links and scripts free of fixed addresses. Done: the standalone MatDo behaves as before (its tests, its e2e in the headless shell, its
    app API unchanged), and a migration test moves a copy of matdo.rltx.de's data.
@@ -203,22 +254,39 @@ Each step lands on `dev` with green CI. `main` and every live rollout stay the o
 6. **Rollout** (the owner's yes): backup of server1, MatCloud with the module, the import runs, the clients update; then `MatCloud.Apps.Do`, its
    tests and its scripts are deleted, and the old items go after 90 days.
 7. **Docs**: MatCloud `docs/MODULES.md` (a module from a product), `ARCHITECTURE.md`; MatDo `README`/`CLAUDE.md`; this file, CLOUD.md and APPS.md.
+8. **The other modules** (section 7): Clip, Calendar, Contacts and Note move into their products' repositories, one at a time; the Drive and the
+   Note module follow MatDo's pattern instead if the owner names MatDrive or MatNote their core product. Done: `MatCloud/src/Apps` is empty.
 
-## 7. The other modules
+## 7. All six modules
 
-The rule asks one question per module: **is there a core product with a web app whose code MatCloud's module repeats?**
+The rule asks one question per module: **is there a core product with a web app whose code MatCloud's module repeats?** Read from `origin/dev`
+on 2026-12-12; "shared" means code taken as a package or a project.
 
-| Module | Core product | Web code outside MatCloud | What follows |
-| --- | --- | --- | --- |
-| **Do** | MatDo | yes, MatDo | **the pilot** (this concept) |
-| **Drive** | ThixDrive, the Thix office apps; and **MatDrive**, a Mat web app for files (my drive, shared drives, shares and links, versions, WebDAV) | MatDrive, if it is the core product of files | the strongest second case: MatCloud's Drive and MatDrive are two servers of files, and Matthix.Apps does not put them in one family. **A decision of the owner**: is MatDrive the core product of the Drive? If yes, the same pattern, after MatDo |
-| **Contacts** | ThixContacts (ThixOffice), desktop-first | none: MatContactHub is a directory for telephone systems (contacts from REST, SQL Server and CSV, served by LDAP), a different product | as Calendar: the module is ThixContacts' only web code, and its logic is `ThixContacts.Domain` already. Only if the owner wants MatContactHub to become the contacts product would this change |
-| **Calendar** | ThixCalendar, desktop-first, no web app | none | nothing is repeated: the module is ThixCalendar's only web code, and the shared logic is `ThixCalendar.Domain`. Later, once the SDK is stable, the module may move into ThixCalendar's repository (`ThixCalendar.CloudModule`), so a change of the product and its web side land in one commit. Not urgent |
-| **Note** | ThixNote, desktop-first (every note a plain file, sync through MatCloud); and **MatNote**, a Mat web app for notes (folders, tags, links, shares, several people) | MatNote, if it is the core product of the Note module | Matthix.Apps does not put ThixNote and MatNote in one family: today they are two products, and the module is ThixNote's web side (`ThixNote.Domain` done). **A decision of the owner**: should MatNote become the core product of notes, with ThixNote as its desktop client? Only then does the pattern apply |
-| **Clip** | ThixClip, desktop-first, no web app | none | as Calendar; its logic is the contract |
+| Module | Desktop / iOS product | Mat web app with the same subject | Shared with it today | What follows |
+| --- | --- | --- | --- | --- |
+| **Do** | MatDo Desktop, MatDo for iPhone | **MatDo** (the same family) | only `MatDo.Domain` | **the pilot**: this concept |
+| **Drive** | ThixDrive, the Thix office apps (`DriveContract`) | **MatDrive** (my drive, shared drives, shares and links, versions, WebDAV, NAS) | **nothing**: MatCloud's Drive is a complete second file server | **A decision of the owner**: is MatDrive the core product of files? If yes, the pattern after MatDo, with one more condition: MatDrive's module must answer MatCloud's `DriveContract`, which ThixDrive and the office apps speak (or they move to MatDrive's API, as MatDo's clients move to MatDo's) |
+| **Note** | ThixNote (every note a plain file, `QNSEC1` protection) | **MatNote** (folders, tags, links, shares, several people) | **nothing**: MatNote does not take `ThixNote.Domain`; only ThixNote and MatCloud do | **A decision of the owner**: should MatNote become the core product of notes, with ThixNote as its desktop client? Matthix.Apps does not put them in one family today, and their models differ (files vs. a database, ThixNote's encryption). If yes, MatNote first takes `ThixNote.Domain`, then the pattern applies |
+| **Contacts** | ThixContacts (ThixOffice) | MatContactHub | **nothing**: MatContactHub does not take `ThixContacts.Domain` | **A decision of the owner**: is MatContactHub the core product of contacts? Matthix.Apps describes it as a directory for telephone systems (contacts from REST, SQL Server and CSV, served by LDAP), not as an address book; the recommendation is **no**, so the module is ThixContacts' web side |
+| **Calendar** | ThixCalendar | none | – | the module is ThixCalendar's only web side (logic: `ThixCalendar.Domain`) |
+| **Clip** | ThixClip | none | – | the module is ThixClip's only web side (logic: the contract) |
 
-For a desktop-first product without a web app the rule reads: MatCloud's module is its web side, it takes the product's domain package, and it never
-repeats it. Whether that web side lives in MatCloud or in the product's repository is a question of convenience, not of copies.
+### Where the web side of a product without a Mat web app lives
+
+Calendar and Clip, and Contacts and Note as long as the owner names no Mat core product for them, have no web app outside MatCloud: the module is
+the product's only web side. There are three places for its code:
+
+| Place | For | Against |
+| --- | --- | --- |
+| **The product's repository** (`ThixCalendar/src/ThixCalendar.CloudModule`, `ThixClip/src/ThixClip.CloudModule`, `ThixOffice/src/ThixContacts.CloudModule`, `ThixNote/src/ThixNote.CloudModule`) | where its domain package already lives (DOMAIN-PACKAGES.md section 3); a change of the product, its domain and its web side is one commit with one CI run; MatCloud then holds no module code at all, so rule 1 of section 1a has **no exception** | a desktop repository builds an ASP.NET Core library too (its CI gets a job for it); a module change needs a package version before MatCloud has it |
+| A repository of its own per module (`ThixCalendarCloud`) | separate from the desktop build | a third place for one product, two releases for one feature; nothing gained over the product's repository |
+| Stays in MatCloud, as the one exception | no move | MatCloud keeps product code, rule 1 needs an exception and a list, and the next module will ask for one too: the start of the spaghetti |
+
+**Recommended: the product's repository**, built exactly like `MatDo.CloudModule` (adapter on the contract, a library for the pages and the
+business layer, the product's domain package as a project), after the MatDo pilot has proved the contract. The order is by size and risk: Clip
+(smallest, contract only), Calendar, Contacts, then Note. Each move is mechanical: the files move (their history stays in MatCloud's log), the
+namespace changes, MatCloud takes the package, the project leaves `src/Apps`. At the end `MatCloud/src/Apps` is empty: MatCloud is the platform and
+the host, and every module comes from its product.
 
 A Mat product that gets a MatCloud module later (MatBill, MatPaper, MatPhoto have none today) starts with this pattern: its web app ships the module.
 
@@ -233,5 +301,9 @@ A Mat product that gets a MatCloud module later (MatBill, MatPaper, MatPhoto hav
    (recommended); clients first, server second.
 5. **Moving the data**: automatically at the first start, old items read only for 90 days (recommended), or by an administrator's button.
 6. **Push, reminders and webhooks in MatCloud**: on, as in MatDo (recommended), or left out at first.
-7. **Drive and Note**: is MatDrive the core product of MatCloud's Drive, and MatNote that of its Note module (with ThixNote as its desktop
-   client)? Contacts has no such counterpart (MatContactHub is a directory for telephone systems).
+7. **Drive, Note and Contacts**: is MatDrive the core product of MatCloud's Drive, MatNote that of its Note module (with ThixNote as its
+   desktop client), MatContactHub that of its Contacts (recommended: no, it is a directory for telephone systems)?
+8. **Where a module without a Mat web app lives**: in its product's repository (recommended), in a repository of its own, or in MatCloud as
+   the one exception.
+9. **The feature stop** for `MatCloud.Apps.Do` from the yes to this concept (recommended), and for the Drive and the Note module once their core
+   product is decided.
