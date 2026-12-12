@@ -9267,7 +9267,11 @@ function seenAt(page, selector) {
         await page.fill('#Name', who.editor);
         await page.selectOption('#Role', 'editor');
         await page.fill('#Password', 'short');
+        // the browser only checks required, so the weak password goes to the server and the page comes back: wait for that page, or the
+        // Generate click below lands on the page that is going away and the field of the new one is empty (the check was flaky)
         await page.click('main form button.mat-btn--primary');
+        await page.waitForSelector('.mat-field.is-invalid:has(#Password)', { timeout: 10000 }).catch(() => {});
+        await page.waitForLoadState('networkidle');
         expectTrue((await page.locator('.mat-field:has(#Password) .mat-error').textContent()).length > 0 || await page.locator('.mat-field.is-invalid').count() > 0, 'the weak password is refused');
         await page.click('[data-generate-password]');
         editorGenerated = await page.inputValue('#Password');
