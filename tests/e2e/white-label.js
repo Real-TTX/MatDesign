@@ -38,7 +38,12 @@ const R = text => text.replace(/mat-/g, PREFIX + '-');
 const press = (p, selector) => Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click(selector)]);
 
 (async () => {
-  const browser = await chromium.launch({ ...__launchTarget('msedge'), headless: true }).catch(() => chromium.launch({ ...__launchTarget('chrome'), headless: true }));
+  // --disable-partial-raster: the pixel compare below needs a page that is drawn the same way every time. With partial raster (the default) Chrome draws only the part of a tile
+  // that changed and keeps the rest from an earlier frame, so a slanted line that sits on a fraction of a pixel comes out in one of two ways, depending on which frames happened to
+  // be drawn before the screenshot: the handle of the magnifier of /Components at 390 px (x 52-55, y 235-238, 4 pixels, 8 levels) differed between the ORIGINAL page and itself in
+  // 2 of 300 tries on the Linux runner, and in nearly every try with PaintHolding off; with this switch in 0 of 1,200 tries (December 2026). It changes how a tile is drawn, not what.
+  const args = ['--disable-partial-raster'];
+  const browser = await chromium.launch({ ...__launchTarget('msedge'), headless: true, args }).catch(() => chromium.launch({ ...__launchTarget('chrome'), headless: true, args }));
   const consoleErrors = [];
   const failedRequests = [];
   const desktop = { viewport: { width: 1360, height: 900 }, reducedMotion: 'reduce' };
@@ -351,8 +356,8 @@ const press = (p, selector) => Promise.all([p.waitForNavigation({ waitUntil: 'lo
       if (ia.width !== ib.width || ia.height !== ib.height) { return { size: [ia.width, ia.height, ib.width, ib.height], exact: -1, loud: -1, total: 0 }; }
       const read = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
       const da = read(ia), db = read(ib);
-      // a pixel is "different" when a colour channel is off by more than 4 of 255 ("loud"); a smaller difference is the anti-aliasing of an edge, which the very same page does not repeat exactly either
-      // (the original against the original differs there too), and it is counted on its own ("exact")
+      // a pixel is "different" when a colour channel is off by more than 4 of 255 ("loud"); a smaller difference is counted on its own ("exact"): it was the anti-aliasing noise of partial raster
+      // (9 pixels in a run), and without it a run on the Linux runner has 0 (20 runs of the whole check in December 2026)
       let exact = 0, loud = 0, box = null, most = 0;
       for (let i = 0; i < da.length; i += 4) {
         const m = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2]), Math.abs(da[i + 3] - db[i + 3]));
@@ -399,17 +404,9 @@ const press = (p, selector) => Promise.all([p.waitForNavigation({ waitUntil: 'lo
       compared += d.total;
       exactTotal += Math.max(d.exact, 0);
       loudTotal += Math.max(d.loud, 0);
-      // a few pixels on ONE edge (all in one column or one row) are the anti-aliasing of a border that sits on a fraction of a pixel: Chrome on the Linux runner
-      // draws it a little louder now and then (4 pixels of the left line of an example, x 295, y 558-631). A change of the toolkit (a colour, a space, a radius) changes hundreds.
-      // The same holds for a slanted line: the handle of the magnifier of the search field of /Components at 390 px (x 52-55, y 235-238, 4 pixels on its diagonal) failed twice in December.
-      // So a few loud pixels inside 4 x 4 pixels are one spot of anti-aliasing too; anything larger, or more pixels, is still a difference.
-      const edgeNoise = d.box && d.loud <= 8 && (d.box[0] === d.box[2] || d.box[1] === d.box[3]);
-      const spotNoise = d.box && d.loud <= 8 && d.box[2] - d.box[0] < 4 && d.box[3] - d.box[1] < 4;
-      if (edgeNoise || spotNoise) {
-        if (spotNoise && !edgeNoise) { console.log(`        ${what}: ${d.loud} pixels of anti-aliasing in one spot (x ${d.box[0]}-${d.box[2]}, y ${d.box[1]}-${d.box[3]}, at most ${d.most} levels) let through`); }
-        return;
-      }
-      expect(d.loud, 0, `${what}: pixels that differ by more than 4 levels, of ${d.total} (${JSON.stringify(d.size)}${d.box ? ', at x ' + d.box[0] + '-' + d.box[2] + ', y ' + d.box[1] + '-' + d.box[3] : ''})`);
+      // No loud pixel is let through, not on an edge, not in a spot: the few that came and went on the runner (4 pixels of the left line of an example, x 295, y 558-631, in October; the handle
+      // of the magnifier at 390 px in December) were partial raster, which the browser is started without (above). A change of the toolkit (a colour, a space, a radius) changes hundreds.
+      expect(d.loud, 0, `${what}: pixels that differ by more than 4 levels, of ${d.total} (${JSON.stringify(d.size)}${d.box ? ', at x ' + d.box[0] + '-' + d.box[2] + ', y ' + d.box[1] + '-' + d.box[3] + ', at most ' + d.most + ' levels' : ''})`);
     }
     for (const [label, options] of looks) {
       for (const scene of scenes) {
