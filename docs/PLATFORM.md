@@ -686,6 +686,27 @@ and it delivers it (directly or through a smarthost). Optional for every app tha
 - In .NET apps **MatPlatform** reads them (`MatSmtpSettings.From(configuration)`: `IsConfigured`, `Host`, `Port`, `Username`, `Password`, `FromAddress`, `Tls` with
   `UseStartTls` / `UseTls`) and describes the fixed state (`Describe(language)` for the sentence, `Fix(field, language)` for a field of `/api/configure`).
 
+## Connected to MatCloud (`MatCloudConnection`, 2.7.0)
+
+A Mat app connects to **one account of MatCloud** (the account of the company that runs it) and then sends mail through it and keeps backups there ([CLOUD.md](CLOUD.md)
+section 4, MatCloud `docs/CONTRACT.md` "Sign-in", "Mail", "Backups"). It signs in like a Thix app, as a device of its own app id (`matbill`, `matpaper`: one line in MatCloud's
+`CloudApps`, contract 1.30.0), with the platform `server`:
+
+- **Connect:** in the app's Connections area (or its settings page, while the app is not on the platform) the button **"Mit MatCloud verbinden"** asks for the address
+  (default `https://matcloud.info`), shows the code of `POST /api/v1/devices/link` and opens MatCloud's confirm page. The app asks `POST /api/v1/devices/link/poll` in the
+  background until it was confirmed, refused or expired. The token is kept in the data folder (`matplatform/matcloud.json`, protected with ASP.NET Core Data Protection, never
+  shown or logged). **Trennen** signs the device out (`/devices/logout`) and forgets it.
+- **Lost:** MatCloud answers `401` when the device was removed there: the connection becomes *Lost* with a sentence, the app offers to connect again.
+- **Mail:** `GET /api/v1/mail` before the app offers "über MatCloud", `POST /api/v1/mail/send` from the cloud's sender address with the company as sender name and its address as
+  Reply-To. The order of the ways is CLOUD.md section 3 (MatSMTP, own SMTP, MatCloud); the app always says where a mail goes.
+- **Backups:** the app hands a stream of its backup (the database and the files, encrypted by the app when it has a password) to `PUT /api/v1/backups/{name}`, lists, downloads
+  and deletes them; MatCloud keeps the last 10 per app and device.
+
+In .NET apps **MatPlatform** has it: `services.AddMatCloudConnection(o => { o.App = "matbill"; o.AppName = "MatBill"; o.AppVersion = …; o.DataDirectory = "/data"; o.PublicUrl = … })`,
+then `MatCloudConnection` (`GetStatusAsync`, `ConnectAsync`, `PollAsync`, `CancelConnect`, `DisconnectAsync`, `CheckAsync`, `GetMailStatusAsync`, `SendMailAsync`, `ListBackupsAsync`,
+`UploadBackupAsync`, `DownloadBackupAsync`, `DeleteBackupAsync`; a refusal is a `MatCloudException` with MatCloud's German message, its status and its field). It needs nothing else of
+MatPlatform and no copy of MatCloud's contract. The capability `cloud.account` names it for a broker; today nobody binds it (the app connects itself).
+
 ## Shown inside another app: `MAT_FRAME_ANCESTORS`
 
 Mattiverse opens apps in the window of its home screen, which is a frame. An app that guards itself against being framed (`X-Frame-Options`, `frame-ancestors 'none'`,

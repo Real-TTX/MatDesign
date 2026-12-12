@@ -194,6 +194,27 @@ an app without `AddMatPlatform` calls `builder.Services.AddMatFrameAncestors()` 
 
 The app needs nothing else: its own security headers (`X-Frame-Options: DENY`, `frame-ancestors 'none'`) may stay as they are.
 
+## Connected to MatCloud (2.7.0)
+
+`MatCloudConnection.cs` (docs/PLATFORM.md "Connected to MatCloud", docs/CLOUD.md section 4): the connection of a Mat app with one account of MatCloud. Self-contained (only ASP.NET
+Core's Data Protection and `IHttpClientFactory`), so an app that is not on the platform yet (MatBill) copies the package and uses this file alone.
+
+```csharp
+builder.Services.AddMatCloudConnection(o =>
+{
+    o.App = "matbill";              // the app id in MatCloud's CloudApps
+    o.AppName = "MatBill";          // user agent and device name
+    o.AppVersion = AppVersion.Current;
+    o.DataDirectory = "/data";      // keeps matplatform/matcloud.json (the token protected)
+    o.PublicUrl = publicUrl;        // the device is called "MatBill (bill.example.com)"
+});
+```
+
+- `GetStatusAsync()` → `MatCloudStatus` (`NotConnected`, `Pending` with `Code`/`VerificationUrl`, `Connected` with server and account, `Lost` with the reason) for the page.
+- `ConnectAsync(server)` starts the sign-in in the browser and polls in the background; `PollAsync()` asks once (tests, a page that polls); `CancelConnect()`, `DisconnectAsync()`, `CheckAsync()`.
+- `GetMailStatusAsync()`, `SendMailAsync(MatCloudMail)`; `ListBackupsAsync()`, `UploadBackupAsync(name, stream, keep, encrypted)`, `DownloadBackupAsync(id, destination)`, `DeleteBackupAsync(id)`.
+- A refusal is a `MatCloudException` (German message of MatCloud, `Status`, `Field`); `401` turns the connection into `Lost`.
+
 ## Linking by `sub` and a confirmed address (2.6.0)
 
 People are linked by the claim `sub`, never by anything else. An existing local account that is not linked yet may be found by its address only when **MatIdentity confirmed
