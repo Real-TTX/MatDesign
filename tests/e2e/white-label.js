@@ -38,7 +38,7 @@ const R = text => text.replace(/mat-/g, PREFIX + '-');
 const press = (p, selector) => Promise.all([p.waitForNavigation({ waitUntil: 'load' }), p.click(selector)]);
 
 (async () => {
-  const browser = await chromium.launch({ channel: 'msedge', headless: true }).catch(() => chromium.launch({ channel: 'chrome', headless: true }));
+  const browser = await chromium.launch({ ...__launchTarget('msedge'), headless: true }).catch(() => chromium.launch({ ...__launchTarget('chrome'), headless: true }));
   const consoleErrors = [];
   const failedRequests = [];
   const desktop = { viewport: { width: 1360, height: 900 }, reducedMotion: 'reduce' };
@@ -353,19 +353,20 @@ const press = (p, selector) => Promise.all([p.waitForNavigation({ waitUntil: 'lo
       const da = read(ia), db = read(ib);
       // a pixel is "different" when a colour channel is off by more than 4 of 255 ("loud"); a smaller difference is the anti-aliasing of an edge, which the very same page does not repeat exactly either
       // (the original against the original differs there too), and it is counted on its own ("exact")
-      let exact = 0, loud = 0, box = null;
+      let exact = 0, loud = 0, box = null, most = 0;
       for (let i = 0; i < da.length; i += 4) {
         const m = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2]), Math.abs(da[i + 3] - db[i + 3]));
         if (m > 0) {
           exact++;
           if (m > 4) {
             loud++;
+            most = Math.max(most, m);
             const px = (i / 4) % ia.width, py = Math.floor(i / 4 / ia.width);
             box = box ? [Math.min(box[0], px), Math.min(box[1], py), Math.max(box[2], px), Math.max(box[3], py)] : [px, py, px, py];
           }
         }
       }
-      return { size: [ia.width, ia.height], exact, loud, total: ia.width * ia.height, box };
+      return { size: [ia.width, ia.height], exact, loud, total: ia.width * ia.height, box, most };
     }, [a.toString('base64'), b.toString('base64')]);
 
     // The documentation shows the names of the classes and of the product as text. The original page gets the same text as the renamed one (the text nodes go through the same rules, the classes and the
@@ -400,8 +401,14 @@ const press = (p, selector) => Promise.all([p.waitForNavigation({ waitUntil: 'lo
       loudTotal += Math.max(d.loud, 0);
       // a few pixels on ONE edge (all in one column or one row) are the anti-aliasing of a border that sits on a fraction of a pixel: Chrome on the Linux runner
       // draws it a little louder now and then (4 pixels of the left line of an example, x 295, y 558-631). A change of the toolkit (a colour, a space, a radius) changes hundreds.
+      // The same holds for a slanted line: the handle of the magnifier of the search field of /Components at 390 px (x 52-55, y 235-238, 4 pixels on its diagonal) failed twice in December.
+      // So a few loud pixels inside 4 x 4 pixels are one spot of anti-aliasing too; anything larger, or more pixels, is still a difference.
       const edgeNoise = d.box && d.loud <= 8 && (d.box[0] === d.box[2] || d.box[1] === d.box[3]);
-      if (edgeNoise) { return; }
+      const spotNoise = d.box && d.loud <= 8 && d.box[2] - d.box[0] < 4 && d.box[3] - d.box[1] < 4;
+      if (edgeNoise || spotNoise) {
+        if (spotNoise && !edgeNoise) { console.log(`        ${what}: ${d.loud} pixels of anti-aliasing in one spot (x ${d.box[0]}-${d.box[2]}, y ${d.box[1]}-${d.box[3]}, at most ${d.most} levels) let through`); }
+        return;
+      }
       expect(d.loud, 0, `${what}: pixels that differ by more than 4 levels, of ${d.total} (${JSON.stringify(d.size)}${d.box ? ', at x ' + d.box[0] + '-' + d.box[2] + ', y ' + d.box[1] + '-' + d.box[3] : ''})`);
     }
     for (const [label, options] of looks) {
@@ -471,3 +478,18 @@ const press = (p, selector) => Promise.all([p.waitForNavigation({ waitUntil: 'lo
   console.log(`\n${results.length - failed.length} of ${results.length} checks passed.`);
   process.exit(failed.length === 0 ? 0 : 1);
 })().catch(e => { console.error('FAILED to run:', e.message); annotate(__filename, 'FAILED to run: ' + e.message.split('\n')[0]); process.exit(2); });
+
+// On Windows, Playwright's own headless shell instead of Edge or Chrome: an installed browser that starts with a fresh profile tries to sign in to Windows with an empty password
+// once, and enough of those lock the account of the PC. Linux (CI) keeps the channel.
+function __launchTarget(channel) {
+  if (process.platform !== 'win32') return { channel };
+  const fs = require('fs'), path = require('path');
+  const root = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
+  const shells = fs.existsSync(root) ? fs.readdirSync(root).filter(d => d.startsWith('chromium_headless_shell-')) : [];
+  shells.sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
+  for (const d of shells) {
+    const exe = path.join(root, d, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe');
+    if (fs.existsSync(exe)) return { executablePath: exe };
+  }
+  return { channel };
+}
