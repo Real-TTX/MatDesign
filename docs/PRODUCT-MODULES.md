@@ -316,8 +316,8 @@ start, old items read only for 90 days; (6) push, reminders and webhooks on; (7)
 without a Mat web app lives in its product's repository; (9) the feature stop for `MatCloud.Apps.Do` holds from now.
 
 Still open: (3) how a team member is found in MatCloud – the product asks its host (`IDoHost`), MatCloud answers by the exact sign-in name until
-the owner decides on an e-mail from MatIdentity; (7) whether MatDrive and MatNote are the core products of the Drive and the Note module – until
-then both stay in MatCloud and get no move.
+the owner decides on an e-mail from MatIdentity; (7) decided the same day: **MatDrive is the core product of the Drive module, MatNote that of the Note module** (with ThixNote as
+MatNote's desktop client); the feature stop holds for `MatCloud.Apps.Drive` and `MatCloud.Apps.Note` too, and both follow MatDo's pattern.
 
 The work runs in parallel: `MatCloud.Modules` 1.0 (step 1) in MatCloud, the MatDo pilot (steps 2–5) in MatDo, and the moves of Clip, Calendar
 and Contacts into ThixClip, ThixCalendar and ThixOffice, which finish their MatCloud side once the contract package is published.
