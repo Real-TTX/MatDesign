@@ -12,6 +12,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+
+## [0.15.1] - 2026-12-12
 ### Changed
 
 - Two apps wear the colour of their new icon (Matthix.Apps `docs/ICONS.md`): `[data-app="matstat"]` sets `--mat-app-accent: #4338ca` (indigo; white text on it, 7.9:1) instead of `#2563eb`, which it shared with MatCMS; `[data-app="matarchive"]` sets `--mat-app-accent: #14b8a6` (teal, still dark text on it through `--mat-app-on-accent: #0b1020`, 7.6:1) and `--mat-app-accent-text: #128477` (links, 4.5:1 on white) instead of `#4fd1c5` and `#1d7f77`.
