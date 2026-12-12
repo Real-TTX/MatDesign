@@ -211,10 +211,10 @@ The rule asks one question per module: **is there a core product with a web app 
 | Module | Core product | Web code outside MatCloud | What follows |
 | --- | --- | --- | --- |
 | **Do** | MatDo | yes, MatDo | **the pilot** (this concept) |
-| **Drive** | ThixDrive, Thix office apps; and **MatDrive**, a Mat web app for files with shares and versions | MatDrive, if it is the core product of files | the strongest second case: MatCloud's Drive and MatDrive are two servers of files. **A decision of the owner**: is MatDrive the core product of the Drive? If yes, the same pattern, after MatDo |
-| **Contacts** | ThixContacts (ThixOffice), desktop-first; maybe **MatContactHub**, a Mat web app for contacts | MatContactHub, if it is the same product | **A decision of the owner**, as for the Drive. Until then the module is the only web code of ThixContacts, and its logic is `ThixContacts.Domain` already |
+| **Drive** | ThixDrive, the Thix office apps; and **MatDrive**, a Mat web app for files (my drive, shared drives, shares and links, versions, WebDAV) | MatDrive, if it is the core product of files | the strongest second case: MatCloud's Drive and MatDrive are two servers of files, and Matthix.Apps does not put them in one family. **A decision of the owner**: is MatDrive the core product of the Drive? If yes, the same pattern, after MatDo |
+| **Contacts** | ThixContacts (ThixOffice), desktop-first | none: MatContactHub is a directory for telephone systems (contacts from REST, SQL Server and CSV, served by LDAP), a different product | as Calendar: the module is ThixContacts' only web code, and its logic is `ThixContacts.Domain` already. Only if the owner wants MatContactHub to become the contacts product would this change |
 | **Calendar** | ThixCalendar, desktop-first, no web app | none | nothing is repeated: the module is ThixCalendar's only web code, and the shared logic is `ThixCalendar.Domain`. Later, once the SDK is stable, the module may move into ThixCalendar's repository (`ThixCalendar.CloudModule`), so a change of the product and its web side land in one commit. Not urgent |
-| **Note** | ThixNote, desktop-first, no web app | none | as Calendar (`ThixNote.Domain` done) |
+| **Note** | ThixNote, desktop-first (every note a plain file, sync through MatCloud); and **MatNote**, a Mat web app for notes (folders, tags, links, shares, several people) | MatNote, if it is the core product of the Note module | Matthix.Apps does not put ThixNote and MatNote in one family: today they are two products, and the module is ThixNote's web side (`ThixNote.Domain` done). **A decision of the owner**: should MatNote become the core product of notes, with ThixNote as its desktop client? Only then does the pattern apply |
 | **Clip** | ThixClip, desktop-first, no web app | none | as Calendar; its logic is the contract |
 
 For a desktop-first product without a web app the rule reads: MatCloud's module is its web side, it takes the product's domain package, and it never
@@ -233,4 +233,5 @@ A Mat product that gets a MatCloud module later (MatBill, MatPaper, MatPhoto hav
    (recommended); clients first, server second.
 5. **Moving the data**: automatically at the first start, old items read only for 90 days (recommended), or by an administrator's button.
 6. **Push, reminders and webhooks in MatCloud**: on, as in MatDo (recommended), or left out at first.
-7. **Drive and Contacts**: is MatDrive the core product of MatCloud's Drive, and MatContactHub that of its Contacts?
+7. **Drive and Note**: is MatDrive the core product of MatCloud's Drive, and MatNote that of its Note module (with ThixNote as its desktop
+   client)? Contacts has no such counterpart (MatContactHub is a directory for telephone systems).
