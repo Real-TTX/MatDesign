@@ -352,7 +352,7 @@ The word mark beside the logo stays (2026-12-03, `DESK-03`):
 - The icons `MatIcon.vote` and `MatIcon.commit-graph` that the sprite got with MatUi 0.13.0 and 0.13.2.
 
 To take it: copy again. A program that hides and shows the word mark after a change of the window state, the theme or the activation to get it back drops that
-(ThixPhoto: `PhotoSidebar.RefreshTitleBar`, ThixSense: `MainWindow.RefreshWordMark`). A program on the 0.3.0 with `grid-small` (ThixLauncher) also gets the ribbon of 0.3.0
+(ThixPhoto: `PhotoSidebar.RefreshTitleBar`, ThixSense: `MainWindow.RefreshWordMark`). A program on the 0.3.0 with `grid-small` (MatLauncher) also gets the ribbon of 0.3.0
 and 0.3.1 with it; nothing to change.
 
 ## 0.3.1

@@ -82,8 +82,8 @@ and backups through it work, is [CLOUD.md](CLOUD.md).
 
 ## Thix apps (desktop)
 
-Every Thix app with a MatCloud id signs in **in the browser, with the hand-over of ThixLauncher and with a password** (MatCloud CONTRACT.md "Sign-in"),
-is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with its updates); the exceptions are in the row.
+Every Thix app with a MatCloud id signs in **in the browser, with the hand-over of MatLauncher and with a password** (MatCloud CONTRACT.md "Sign-in"),
+is built for **Windows and macOS** and is in **MatLauncher's catalog** (with its updates); the exceptions are in the row.
 
 | App | MatCloud (id · contract) | What it keeps there | Backup | Server | Mail |
 | --- | --- | --- | --- | --- | --- |
@@ -101,7 +101,7 @@ is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with it
 | ThixClip (`feature/matcloud`) | `clip` · ⏳ 1.2.0 | **module** clip | ❌ | – | ❌ |
 | ThixNote (`feature/matcloud`) | `note` · ⏳ 1.2.0 | sync (MatCloud shows the notes as a module) | ❌ | – | ❌ |
 | ThixCalendar (`feature/matcloud`) | `calendar` · ⏳ 1.3.0 | **module** calendar, sync: accounts, settings | ❌ | – | ❌ |
-| ThixLauncher | `launcher` · 1.22.0 | sync: apps and settings; hands its sign-in to the apps; the store ticket | ❌ | the store on thixapps.de | ❌ |
+| MatLauncher | `launcher` · 1.22.0 | sync: apps and settings; hands its sign-in to the apps; the store ticket | ❌ | the store on thixapps.de | ❌ |
 | ThixFred | `fred` · ⏳ 1.1.0 | sync: settings, themes, searches, scripts | ❌ | – | ❌ (no hand-over yet) |
 | ThixScribe | `scribe` · 1.10.0 | sync: projects, manuscript, world, timeline | ✅ timed project backups (local folder) | – | ❌ |
 | ThixDock | `dock` · 1.11.0 | sync: connections, registries, templates, stacks | ❌ | – | ❌ |
@@ -113,14 +113,14 @@ is built for **Windows and macOS** and is in **ThixLauncher's catalog** (with it
 | ThixSpace | `space` · 1.6.0 | sync: sources, analyses | ❌ | – | ❌ |
 | ThixShot | ⏳ `shot` (not registered) · 1.4.1 | **Drive**: uploads to the folder "ThixShot" | ❌ | – | ❌ (browser sign-in only) |
 | ThixTunnel | ⏳ `tunnel` registered, no code | – | export file (local) | – | ❌ |
-| ThixData | ❌ no id | – | – | – | ❌ (in ThixLauncher's catalog) |
+| ThixData | ❌ no id | – | – | – | ❌ (in MatLauncher's catalog) |
 | ThixInstall | ❌ | its own ThixInstall.Cloud | – | own cloud | ❌ (not in the catalog) |
 
 ## Open across the family
 
 - **Mail through MatCloud** (CLOUD.md 2–3): built in MatCloud (contract 1.23.0, on `main`). No app uses it yet. ThixBill is the pilot.
 - **Backups to MatCloud** (CLOUD.md 5): only ThixSync, through the Drive. The general service for every app is step 3 (it takes the next free contract version: 1.24.0 went to ThixDesk, 1.25.0 to its saved connections).
-- **ThixDesk** (`desk`, contract 1.25.0; 1.24.0 registered the app id, 1.25.0 changes its description and names its collections `servers`, `favorites`, `computers`, `groups`, the cloud itself did not change): the registration is on MatCloud `main`; ThixLauncher's catalog has it (`feature/thixdesk`); its repository is public and has releases (0.2.39 on 2026-12-08, with `release-channel/thixdesk-update.json` from its `desktop` workflow on main, which answers 200), and ThixLauncher's `main` has its catalog entry, so the launcher can load it. Not checked here: the page of the store (thixapps.de) itself.
+- **ThixDesk** (`desk`, contract 1.25.0; 1.24.0 registered the app id, 1.25.0 changes its description and names its collections `servers`, `favorites`, `computers`, `groups`, the cloud itself did not change): the registration is on MatCloud `main`; MatLauncher's catalog has it (`feature/thixdesk`); its repository is public and has releases (0.2.39 on 2026-12-08, with `release-channel/thixdesk-update.json` from its `desktop` workflow on main, which answers 200), and MatLauncher's `main` has its catalog entry, so the launcher can load it. Not checked here: the page of the store (thixapps.de) itself.
 - **Mat apps in MatCloud** (CLOUD.md 4): none yet. MatBill comes first, through MatPlatform `MatCloudConnection`.
 - **One style for the desktop APIs:** MatBill `/api/app/v1`, MatPhoto `/api/apps/v1` and MatPaper `/api/v1` differ in name, but all pair with a code in the browser
   that ends in a bearer key. A new one follows MatBill's form (`/api/app/v1/device/start`, `/device/poll`).

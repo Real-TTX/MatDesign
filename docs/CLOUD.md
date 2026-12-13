@@ -7,14 +7,14 @@ for Windows and macOS) and the Mat apps (web apps). Which app already does what 
 
 MatCloud offers a small set of **services** to every app it knows: sign-in, the general sync, mail and backups. Every app uses them the same way, through the contract
 it copies (`MatCloud.Contract`, `MatCloudClient`). There is **no code per app in MatCloud**: an app is known by one line in `CloudApps` (its id, its name, a sentence) and its
-brand. A **module** (pages in the browser, an API of its own) remains the exception for apps that need more than the services (ThixClip, ThixNote, ThixCalendar, ThixDrive,
+brand. A **module** (pages in the browser, an API of its own) remains the exception for apps that need more than the services (ThixClip, ThixNote, ThixCalendar, MatDrive,
 ThixContacts). A Mat app uses the same services as a Thix app: it signs in like a device, from its Connections area.
 
 ## 1. The services
 
 | Service | Routes | For | State |
 | --- | --- | --- | --- |
-| Sign-in | `/api/v1/devices/link` (in the browser, every account), `/devices/login` (password), `/devices/handoff` (ThixLauncher) | every app | live |
+| Sign-in | `/api/v1/devices/link` (in the browser, every account), `/devices/login` (password), `/devices/handoff` (MatLauncher) | every app | live |
 | General sync | `/api/v1/sync/changes`, `/wait`, `/push` | every app without a module | live |
 | **Mail** | `/api/v1/mail`, `/api/v1/mail/send` | every app | **live (6.12.2026), step 1** |
 | **Backups** | `/api/v1/backups` | every app | **new, step 3** |

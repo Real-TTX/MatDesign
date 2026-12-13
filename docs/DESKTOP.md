@@ -235,7 +235,7 @@ the setup, in Info, and in Installed apps; the first line of the tray menu is th
 ```
 
 It is embedded in the program (a resource `installer.json`) and is the `installer` of its update manifest (`SETUP-06`, CI copies the file into the manifest). The Options step of the
-setup (`SETUP-02`) builds its switches from it (a file type is a switch of its own); ThixLauncher and ThixInstall read it from the manifest, ask the same questions with the same defaults
+setup (`SETUP-02`) builds its switches from it (a file type is a switch of its own); MatLauncher and ThixInstall read it from the manifest, ask the same questions with the same defaults
 and pass the answers to the quiet install (`--quiet` / `--update` / `--configure` with the options of `SETUP-05`). File types are registered **per user, without administrator rights**:
 on Windows a ProgID `<Product>.<ext>` under `HKCU\Software\Classes` (the name, `DefaultIcon`, `shell\open\command` = `"<exe>" "%1"`), the ProgID in `.<ext>\OpenWithProgids` and as the
 default of `.<ext>`, `Applications\<exe>\SupportedTypes`, then `SHChangeNotify`; on macOS the bundle's `Info.plist` declares every file type of `installer.json` (`CFBundleDocumentTypes`,
