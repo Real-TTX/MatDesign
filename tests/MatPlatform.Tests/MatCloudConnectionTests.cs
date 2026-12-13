@@ -210,6 +210,22 @@ public sealed class MatCloudConnectionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Connecting_again_ends_with_the_new_token_even_when_the_old_one_was_refused_meanwhile()
+    {
+        using var connection = await ConnectedAsync();
+        await connection.ConnectAsync("http://localhost", pollInBackground: false);
+
+        // MatCloud replaced the device: the old token is refused before the new one arrived.
+        _cloud.Current = "device-token-456";
+        await Assert.ThrowsAsync<MatCloudException>(() => connection.GetMailStatusAsync());
+        Assert.Equal(MatCloudState.Pending, (await connection.GetStatusAsync()).State);
+
+        Assert.Equal(MatCloudState.Connected, (await connection.PollAsync()).State);
+        Assert.True((await connection.GetMailStatusAsync()).Available);
+        Assert.Equal("Bearer device-token-456", _cloud.LastAuthorization);
+    }
+
+    [Fact]
     public async Task Disconnect_signs_the_device_out_and_forgets_it()
     {
         using var connection = await ConnectedAsync();
@@ -261,6 +277,9 @@ public sealed class MatCloudConnectionTests : IAsyncLifetime
     {
         public const string Token = "device-token-123";
 
+        /// <summary>The token the next approved sign-in gets (MatCloud replaces the device of the same name: the old token is refused from then on).</summary>
+        public string Current { get; set; } = Token;
+
         private string _state = "Pending";
         private bool _deviceRemoved;
         private readonly Dictionary<string, byte[]> _backups = [];
@@ -296,7 +315,7 @@ public sealed class MatCloudConnectionTests : IAsyncLifetime
                 if (!open)
                 {
                     LastAuthorization = http.Request.Headers.Authorization;
-                    if (_deviceRemoved || LastAuthorization != "Bearer " + Token)
+                    if (_deviceRemoved || LastAuthorization != "Bearer " + Current)
                     {
                         http.Response.StatusCode = 401;
                         await http.Response.WriteAsJsonAsync(new { message = "Bitte neu anmelden." });
@@ -315,7 +334,7 @@ public sealed class MatCloudConnectionTests : IAsyncLifetime
                 return Results.Json(new { code = "ABCD-EFGH", verificationUrl = "http://localhost/Connect?code=ABCD-EFGH", pollToken = "poll-1", expiresInSeconds = 600, intervalSeconds = 1 });
             });
             app.MapPost("/api/v1/devices/link/poll", () => _state == "Approved"
-                ? Results.Json(new { state = "Approved", login = new { token = Token, deviceId = 42, account = Account() } })
+                ? Results.Json(new { state = "Approved", login = new { token = Current, deviceId = 42, account = Account() } })
                 : Results.Json(new { state = _state }));
             app.MapPost("/api/v1/devices/logout", () =>
             {
