@@ -32,11 +32,11 @@ and backups through it work, is [CLOUD.md](CLOUD.md); how a product with a web a
 
 | App | Identity | Mail | API | MatUi | Store | Backup | MatCloud |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MatDock | ✅ | MatSMTP (backup results) | ⏳ v1 1.5.0 | 0.13.1 | ✅ | ✅ FTP, SFTP, SMB, WebDAV, S3, local, download | ❌ |
-| Matcad | ✅ | – | ✅ v2 2.4.0 | 0.13.1 | ✅ | ✅ download and restore | ❌ |
-| Matddns (`main`) | ✅ | MatSMTP (notifications) | ⏳ v1 1.5.0 | 0.13.1 | ✅ | settings export and import | ❌ |
-| MatIdentity | provides it | MatSMTP (invite, verify, password reset) | ✅ v2 2.4.0 | 0.13.1 | ✅ | settings as JSON (no secrets) | ❌ |
-| MatSMTP | ✅ | provides it | ✅ v2 2.2.0 | 0.13.1 | ✅ | ✅ encrypted, SMB, download | ❌ |
+| MatDock | ✅ | MatSMTP (backup results) | ✅ v2 2.6.0 | 0.13.1 | ✅ | ✅ FTP, SFTP, SMB, WebDAV, S3, local, download | ❌ |
+| Matcad | ✅ | – | ✅ v2 2.6.0 | 0.13.1 | ✅ | ✅ download and restore | ❌ |
+| Matddns (`main`) | ✅ | MatSMTP (notifications) | ✅ v2 2.6.0 | 0.13.1 | ✅ | settings export and import | ❌ |
+| MatIdentity | provides it | MatSMTP (invite, verify, password reset) | ✅ v2 2.6.0 | 0.13.1 | ✅ | settings as JSON (no secrets) | ❌ |
+| MatSMTP | ✅ | provides it | ✅ v2 2.6.0 | 0.13.1 | ✅ | ✅ encrypted, SMB, download | ❌ |
 | MatOS (Mattiverse) | ✅ | MatSMTP or own | – (the broker) | 0.14.0 | – | ✅ backs up every app: plans, MatDock, FTP, SFTP, SMB, WebDAV, S3 | ❌ (MatCloud is in its catalog) |
 | **MatCloud** | ✅ | ✅ **provides mail to every app** (through MatSMTP or own) | ✅ v2 2.4.0 | 0.13.0 | ✅ beta (consumes `mail.smtp` in the catalog) | ✅ **provides backups to every app** (contract 1.29.0, CLOUD.md 5) | – (it is the cloud) |
 
@@ -44,28 +44,28 @@ and backups through it work, is [CLOUD.md](CLOUD.md); how a product with a web a
 
 | App | Identity | Mail | API | MatUi | Store | Backup | Desktop API | MatCloud |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MatDesk | ✅ optional, plus accounts of its own (supporters register themselves on a public server) | MatSMTP (a link for a new password) | ✅ v2 2.5.0 | 0.15.0 | ✅ beta (catalog entry in MatOS, port 7093, image `ghcr.io/real-ttx/matdesk`) | ❌ | ✅ **Desk-API v1** (`/app/api/desk/*`, browser sign-in with PKCE, `kind: "matdesk"`), the same as Matgate's, for ThixDesk and QuickDesk; the viewer in the browser is Matgate's screen page. **Devices (feature `unattended`):** ThixDesk's "unattended access" makes a device of the signed-in account through the same API (token for the agent, the fixed PC id, list, remove; at most 25 per account, a setting; administrators see and remove every device, but connect only to the ones they made by hand); **permanent access from QuickDesk (feature `quickdesk-unattended`, a setting, on by default):** in a running session that the person at the PC allowed, the supporter offers it, the person decides in a dialog of their own, and only then a one-time permit installs the agent as a device of that supporter (program entry "Fernwartung durch …") | ❌ |
-| MatBu | ✅ | MatSMTP (job mails) | ✅ v2 2.4.0 | 0.13.1 | ✅ | it is a backup app (SMB, volumes) | – | ❌ |
-| MatDrive | ✅ | MatSMTP (shares) | ✅ v2 2.5.0 | 0.13.1 | ✅ | versions of files only | – | ❌ |
-| MatHub | ✅ | MatSMTP (test mail) | ✅ v2 2.4.0 | 0.13.1 | ❌ | ❌ | – | ❌ |
-| MatOffice | ✅ | MatSMTP (invites) | ✅ v2 2.5.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
-| MatShape | ✅ | MatSMTP (invites) | ✅ v2 2.2.1 | 0.13.1 | ✅ | ❌ | – | ❌ |
-| MatBoard | ✅ | MatSMTP (invites) | ✅ v2 2.2.1 | 0.13.1 | ✅ | ❌ | – | ❌ |
-| MatDo | ✅ | – (Web Push) | ✅ v2 2.5.0 | 0.13.1 | ✅ | ❌ | – | ❌ (its clients – MatDo desktop and MatDo for iPhone – keep their cloud list in MatCloud `do`; MatCloud shows that list in the browser, see below) |
+| MatDesk | ✅ optional, plus accounts of its own (supporters register themselves on a public server) | MatSMTP (a link for a new password) | ✅ v2 2.6.0 | 0.15.0 | ✅ beta (catalog entry in MatOS, port 7093, image `ghcr.io/real-ttx/matdesk`) | ❌ | ✅ **Desk-API v1** (`/app/api/desk/*`, browser sign-in with PKCE, `kind: "matdesk"`), the same as Matgate's, for ThixDesk and QuickDesk; the viewer in the browser is Matgate's screen page. **Devices (feature `unattended`):** ThixDesk's "unattended access" makes a device of the signed-in account through the same API (token for the agent, the fixed PC id, list, remove; at most 25 per account, a setting; administrators see and remove every device, but connect only to the ones they made by hand); **permanent access from QuickDesk (feature `quickdesk-unattended`, a setting, on by default):** in a running session that the person at the PC allowed, the supporter offers it, the person decides in a dialog of their own, and only then a one-time permit installs the agent as a device of that supporter (program entry "Fernwartung durch …") | ❌ |
+| MatBu | ✅ | MatSMTP (job mails) | ✅ v2 2.6.0 | 0.13.1 | ✅ | it is a backup app (SMB, volumes) | – | ❌ |
+| MatDrive | ✅ | MatSMTP (shares) | ✅ v2 2.6.0 | 0.13.1 | ✅ | versions of files only | – | ❌ |
+| MatHub | ✅ | MatSMTP (test mail) | ✅ v2 2.6.0 | 0.13.1 | ❌ | ❌ | – | ❌ |
+| MatOffice | ✅ | MatSMTP (invites) | ✅ v2 2.6.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatShape | ✅ | MatSMTP (invites) | ✅ v2 2.6.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatBoard | ✅ | MatSMTP (invites) | ✅ v2 2.6.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatDo | ✅ | – (Web Push) | ✅ v2 2.6.0 | 0.13.1 | ✅ | ❌ | – | ❌ (its clients – MatDo desktop and MatDo for iPhone – keep their cloud list in MatCloud `do`; MatCloud shows that list in the browser, see below) |
 | MatPaper | ✅ | **MatCloud** (documents by mail, to the tax advisor by default), MatSMTP when it is bound | ✅ v2 2.7.0 | 0.13.1 | ✅ | export and import tasks (SMB), backup tasks **to MatCloud** | ✅ `/api/v1`, code in the browser (`mp_…`), for ThixPaper | ✅ `matpaper` · 1.30.0: mail, backups (System › App connections) |
-| MatPhoto | ✅ | MatSMTP (test mail) | ✅ v2 2.4.0 | 0.13.1 | ✅ | import only | ✅ `/api/apps/v1`, code in the browser (`mpa_…`), for ThixPhoto | ❌ |
-| MatRoom | ✅ | MatSMTP (shared projects) | ✅ v2 2.5.0 | 0.14.0 | ✅ beta | ❌ | – | ❌ |
-| MatVote | ✅ | MatSMTP (invitations) | ✅ v2 2.4.0 | 0.13.1 | ✅ | CSV of votes | – | ❌ |
-| MatGit | ✅ | MatSMTP (notifications) | ✅ v2 2.4.0 | 0.13.2 | ✅ | ❌ | – | ❌ |
-| MatContactHub | ✅ | MatSMTP (test mail) | ✅ v2 2.4.0 | 0.13.1 | ✅ | vCard, CSV | – | ❌ |
-| MatDown | ✅ | MatSMTP (download finished) | ✅ v2 2.4.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
-| MatGame | ✅ | – | ✅ v2 2.4.0 | 0.13.1 | ✅ | ❌ | ✅ `/api/matgame`, code in the browser, for the games | ❌ |
-| MatAi | ✅ | MatSMTP (automation reports) | ✅ v2 2.4.0 | 0.13.1 | ✅ beta | ❌ | provides `ai.openai` | ❌ |
-| MatSplit | ✅ | – (on purpose) | ✅ v2 2.5.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
-| MatMail | ✅ | – (a mail client itself) | ⏳ v1 1.4.0 | 0.13.1 | ✅ | ✅ encrypted, SMB, download, restore | – | ❌ |
-| MatFile | ✅ | – | ⏳ v1 1.4.0 | ❌ own CSS | ✅ | ❌ | – | ❌ |
-| MatPlay | ✅ | – | ⏳ v1 1.4.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
-| MatTrakr | ✅ | – | ⏳ v1 1.4.0 | 0.13.1 | ✅ | ✅ download, replace the database | – | ❌ |
+| MatPhoto | ✅ | MatSMTP (test mail) | ✅ v2 2.6.0 | 0.13.1 | ✅ | import only | ✅ `/api/apps/v1`, code in the browser (`mpa_…`), for ThixPhoto | ❌ |
+| MatRoom | ✅ | MatSMTP (shared projects) | ✅ v2 2.6.0 | 0.14.0 | ✅ beta | ❌ | – | ❌ |
+| MatVote | ✅ | MatSMTP (invitations) | ✅ v2 2.6.0 | 0.13.1 | ✅ | CSV of votes | – | ❌ |
+| MatGit | ✅ | MatSMTP (notifications) | ✅ v2 2.6.0 | 0.13.2 | ✅ | ❌ | – | ❌ |
+| MatContactHub | ✅ | MatSMTP (test mail) | ✅ v2 2.6.0 | 0.13.1 | ✅ | vCard, CSV | – | ❌ |
+| MatDown | ✅ | MatSMTP (download finished) | ✅ v2 2.6.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatGame | ✅ | – | ✅ v2 2.6.0 | 0.13.1 | ✅ | ❌ | ✅ `/api/matgame`, code in the browser, for the games | ❌ |
+| MatAi | ✅ | MatSMTP (automation reports) | ✅ v2 2.6.0 | 0.13.1 | ✅ beta | ❌ | provides `ai.openai` | ❌ |
+| MatSplit | ✅ | – (on purpose) | ✅ v2 2.6.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatMail | ✅ | – (a mail client itself) | ✅ v2 2.6.0 | 0.13.1 | ✅ | ✅ encrypted, SMB, download, restore | – | ❌ |
+| MatFile | ✅ | – | ✅ v2 2.6.0 | ❌ own CSS | ✅ | ❌ | – | ❌ |
+| MatPlay | ✅ | – | ✅ v2 2.6.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
+| MatTrakr | ✅ | – | ✅ v2 2.6.0 | 0.13.1 | ✅ | ✅ download, replace the database | – | ❌ |
 | MatBiz | ✅ | – | ⏳ v1 1.1.0 | 0.13.1 | ✅ preview | ✅ encrypted, SMB, download | – | ❌ |
 | MatCMS (site + Cloud) | ✅ back office | MatCMS Cloud relay, then MatSMTP, then own | ✅ v2 2.4.0 | 0.11.0 | ✅ | ✅ to MatCMS Cloud, download, schedules | – | ❌ |
 | MatDesign | ✅ | – | ✅ v2 2.5.0 | source | ✅ alpha | ❌ | – | ❌ |
