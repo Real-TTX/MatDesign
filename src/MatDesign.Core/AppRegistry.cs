@@ -90,7 +90,7 @@ public static class AppRegistry
         new("matai", "MatAi", "The AI engine of the Mat family", Infrastructure, "#a21caf", "sparkles", "MatAi",
             FoundAccent: "#a21caf", LogoColor: "#a21caf", Port: 2310, CssPrefix: "mat-, ai-", TokenScheme: "--mat-*",
             Notes: "New app (2026-11-28): the AI gateway of the family (OpenAI-compatible, policies, chat; provides ai.openai), on MatUi from the start. Deep orchid, white text 6.3:1; close to MatDrive (0.40) but kept: it is the colour of its logo, two sparkles."),
-        new("matgate", "Matgate", "One login for your home network", Infrastructure, "#0a7d57", "shield", "Matgate",
+        new("matgate", "MatGate", "One login for your home network", Infrastructure, "#0a7d57", "shield", "MatGate",
             Port: 8088, Notes: "No stylesheet of its own in the repository (the UI comes from Apache Guacamole), so the accent is a proposal."),
         new("matbu", "MatBu", "Backup and sync", Infrastructure, "#0b7f8a", "archive", "MatBu",
             FoundAccent: "#0b7f8a", LogoColor: "#0b7f8a", CssPrefix: "(none)", TokenScheme: "--teal, --ink, --card",
