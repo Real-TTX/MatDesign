@@ -21,7 +21,7 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | The tray: the menu in the order of the rule, the icons with the dot of the state, the clicks, a notification of its own, the Info window | `Tray/MatTrayMenu.cs`, `MatTray.cs`, `MatTrayIcons.cs`, `MatNotification.cs`, `Windows/MatInfoWindow.cs` | `TRAY-01` … `TRAY-05` |
 | The header and the footer of a dialog (Info, the setup, a program's own dialogs) | `Windows/MatDialogChrome.cs` | `SETUP-01`, `SETUP-07`, `AGENT-05` |
 | The setup window for Setup, Update and Uninstall, its steps as building blocks | `Setup/MatSetupWindow.cs`, `MatSetupStep.cs` | `SETUP-01`, `SETUP-02`, `SETUP-04`, `SETUP-07` |
-| One instance per user session (a named mutex and a named pipe; .NET makes them a lock file and a Unix socket on macOS and Linux) | `MatSingleInstance.cs` | `DESK-05` |
+| One instance per user session (a named mutex and a named pipe; .NET makes them a lock file and a Unix socket on macOS and Linux, a short path in a folder of the user) | `MatSingleInstance.cs` | `DESK-05` |
 | The definition of a ribbon, free of any user interface (tabs, groups, items, their state, the order in which groups shrink, the key tips): what a web app could draw too | `Ribbon/MatRibbonModel.cs` (only System) | `DESK-11` |
 | The ribbon of a document program, drawn from the definition; the quick access of the title bar | `Ribbon/MatRibbon.cs`, `MatRibbonViews.cs`, `MatQuickAccess.cs` | `DESK-11`, `DESK-07`, `COLOR-08` |
 | The backstage behind the file tab (the version at its foot opens About) and the status bar with the zoom | `Controls/MatBackstage.cs`, `MatStatusBar.cs` | `DESK-11`, `SETUP-07` |
@@ -277,6 +277,14 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.5.3
+
+**One instance with a long temporary folder on macOS** (2026-12-13): a socket path may have 103 bytes on macOS (107 on Linux), and `$TMPDIR` of macOS alone is about 50; with the
+product, the hash of a data folder and the user in the name of the pipe the path was longer, and MatPhoto started with its own `MATPHOTO_DATA_DIR` ended at once (the listener
+thread threw). On macOS and Linux `PipeName` is now the absolute path `<temp>/mat-<user hash>/<product>-<hash>` (`MatSingleInstance.SocketPath`), in a folder made with 0700 and
+taken only when it is the user's and no link; when that path is too long, the same under `/tmp`. A socket that still cannot be made never ends the program: the first instance runs on
+without hearing second starts (`ListenFailure`). Windows keeps its named pipe as it was. Nothing to change in a program: copy again.
 
 ## 0.5.2
 
