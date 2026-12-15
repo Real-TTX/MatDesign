@@ -86,6 +86,23 @@ a generated class that only Visual Studio writes. This concept replaces the way,
   data of a format, a parser's keywords). It keeps a new German-only text from coming back.
 - **The snapshots** are drawn in both languages (`--snapshot <folder> --language en`), and someone looks at the English ones before the program is released.
 
+## 6a. What the pilot taught (MatDo, 2026-12-15)
+
+MatDo (repository MatDoDesktop, branch `feature/languages`) has about 800 texts: 550 in the windows, 250 in the core library. With the checklist they became pairs in four
+independent parts (pages, more pages, controls and dialogs, core) without one failing German test, and the English check found three texts that a review had missed. Notes for the next program:
+
+- **Journal and history lines are data.** A list's journal keeps German summaries ("Datum, Priorität geändert"), the same on every computer. The history shows the ones it knows in
+  English (`TaskService.SummaryText`); the journal itself is not changed.
+- **The sample data follows the language** (the list *Personal*, the projects *Home and garden*, *Work* ...). So everything that finds a sample by its name (the snapshot, the self test)
+  finds it through the same pair. The self test runs in German.
+- **A comparison with a text breaks in English.** For example `group.Title == "Überfällig"` became `T("Überfällig", "Overdue")`. Search for `== "` before calling a program done.
+- **Constants become properties.** A `const string` with a text becomes `static string X => T(...)`, and a value computed once at start is fine because the language only changes with a restart.
+- **A generic class with a type parameter `T`** writes `MatLanguage.T(...)`. The compiler says where.
+- **Names on the disk stay German and say so.** In English: "MatDo creates readable folders here, named in German: Projekte, Aufgaben ...". The English check lists such parts as allowed.
+- **Data a domain package has in one language** (MatDo.Domain's palette names) is mapped in the program until the package has both.
+- **The snapshot stores the language it draws in** (`AppSettings.Language`), else the setting row offers a restart in the pictures.
+- **Dates:** the date pickers take `ShortDatePattern` of the culture. In English on a German system that is `09/12/2026` (en-DE), as section 2.6 intends.
+
 ## 7. If a third language comes
 
 The German text of a pair is its key. A tool can read every `T("…", "…")`, `F(…)` and `{mat:T …}` of a program into a catalogue (`de`, `en`, a column for the new language) and turn the calls into
@@ -94,7 +111,7 @@ The German text of a pair is its key. A tool can read every `T("…", "…")`, `
 ## 8. The rollout
 
 1. **MatDesktop 0.6.0** (this branch): `MatLanguage`, `TExtension`, `MatLanguageRow`, `MatRestart`, the texts, tests; `DESK-08` names the pair instead of resx.
-2. **MatDo (ThixDo), the pilot**: every page in both languages, the setting, the checks of section 6. What the pilot teaches goes back into this document before the next program.
+2. **MatDo (MatDoDesktop), the pilot** (done 2026-12-15, branch `feature/languages`): every page in both languages, the setting, the checks of section 6; what it taught is section 6a.
 3. **The others, one pull request each**, in the order of use: MatPhoto, MatPaper, MatBill, MatDesk, MatDrive, MatLauncher, ThixOffice (the largest: the ribbon's words, the functions of
    ThixCalc already have locales of their own), then the rest. A program with a domain package raises it first when its texts are German only.
 4. **The Mat web apps are not part of this.** MatUi and MatPlatform already speak both languages by the request; a web app's own pages are their own matter.
