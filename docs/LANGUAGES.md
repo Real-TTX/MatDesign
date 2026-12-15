@@ -101,6 +101,9 @@ independent parts (pages, more pages, controls and dialogs, core) without one fa
 - **Names on the disk stay German and say so.** In English: "MatDo creates readable folders here, named in German: Projekte, Aufgaben ...". The English check lists such parts as allowed.
 - **Data a domain package has in one language** (MatDo.Domain's palette names) is mapped in the program until the package has both.
 - **The snapshot stores the language it draws in** (`AppSettings.Language`), else the setting row offers a restart in the pictures.
+- **The test app starts the program again.** `App.Initialize` applies the language of the settings, so a test that pinned German before the app started is English again on an English runner of CI
+  (it passed on the German development computer and failed in CI). The program has a language for tests that `Initialize` takes first (`App.LanguageForTests`), and a variable that plays an
+  English system on any computer (`MATDO_TEST_SYSTEM_CULTURE=en-US`): run the tests once with it before a push.
 - **Dates:** the date pickers take `ShortDatePattern` of the culture. In English on a German system that is `09/12/2026` (en-DE), as section 2.6 intends.
 
 ## 7. If a third language comes
