@@ -106,6 +106,18 @@ independent parts (pages, more pages, controls and dialogs, core) without one fa
   English system on any computer (`MATDO_TEST_SYSTEM_CULTURE=en-US`): run the tests once with it before a push.
 - **Dates:** the date pickers take `ShortDatePattern` of the culture. In English on a German system that is `09/12/2026` (en-DE), as section 2.6 intends.
 
+## 6b. MatPhoto, the second program (2026-12-16)
+
+About 1,500 texts in six independent parts (four of the windows, two of the core library), done the same way; the English check found four things, none of them a missed text:
+
+- **Work begun before the choice kept the old language.** A worker, a timer or an async flow keeps the culture it began with. The English test runs after German tests in one process,
+  so a page drawn from such a flow was German. **MatDesktop 0.6.1** reads the cultures of the process (`DefaultThreadCurrentUICulture`), and a core library's one line does the same (section 2.5).
+  In a program, the language is chosen before anything else starts, so this was only visible in the tests. It is still the safer rule.
+- **Something read once per process** (the video engine's reason, "the video libraries are missing") keeps the language of its first reading. The test lists it as allowed.
+- **Names a program makes once count as data.** The default presets of a new installation are named in the language of the program; after that they belong to the person and are synced as they are.
+- **Names from a table of countries** (`RegionInfo` in German for the album names) are shown in the language of the program wherever they are only shown (`CountryDisplayName`). The album names on the disk stay German.
+- **AI prompts** have a language setting of their own (`AiSettings.Language`); the program's language does not change them.
+
 ## 7. If a third language comes
 
 The German text of a pair is its key. A tool can read every `T("…", "…")`, `F(…)` and `{mat:T …}` of a program into a catalogue (`de`, `en`, a column for the new language) and turn the calls into
@@ -115,6 +127,6 @@ The German text of a pair is its key. A tool can read every `T("…", "…")`, `
 
 1. **MatDesktop 0.6.0** (this branch): `MatLanguage`, `TExtension`, `MatLanguageRow`, `MatRestart`, the texts, tests; `DESK-08` names the pair instead of resx.
 2. **MatDo (MatDoDesktop), the pilot** (done 2026-12-15, branch `feature/languages`): every page in both languages, the setting, the checks of section 6; what it taught is section 6a.
-3. **The others, one pull request each**, in the order of use: MatPhoto, MatPaper, MatBill, MatDesk, MatDrive, MatLauncher, ThixOffice (the largest: the ribbon's words, the functions of
+3. **The others, one pull request each**, in the order of use: MatPhoto (done 2026-12-16, section 6b), MatPaper, MatBill, MatDesk, MatDrive, MatLauncher, ThixOffice (the largest: the ribbon's words, the functions of
    ThixCalc already have locales of their own), then the rest. A program with a domain package raises it first when its texts are German only.
 4. **The Mat web apps are not part of this.** MatUi and MatPlatform already speak both languages by the request; a web app's own pages are their own matter.
