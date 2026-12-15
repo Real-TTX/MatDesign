@@ -33,7 +33,7 @@ a generated class that only Visual Studio writes. This concept replaces the way,
    later thread. Everything else follows that one place without a reference to MatDesktop:
    - MatDesktop's own texts (`MatText.Language` is set too),
    - the program's pairs in its UI project (`MatLanguage.T`),
-   - its core library, which has no MatDesktop: a copy of the one line `T(de, en) => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de" ? de : en`,
+   - its core library, which has no MatDesktop: a copy of the one line `T(de, en) => (CultureInfo.DefaultThreadCurrentUICulture ?? CultureInfo.CurrentUICulture).TwoLetterISOLanguageName == "de" ? de : en` (the culture of the process first: 0.6.1),
    - a domain package: `Languages.Current = MatLanguage.Code` for MatDo.Domain, the same for the others.
 6. **Dates and numbers follow the same choice.** When the system has the chosen language its culture is kept (the user's own formats). Otherwise it is the chosen language with the region of
    the system (`en-DE`: English words, the euro, the week from Monday), else the language's default culture. A program never writes a date with a fixed pattern such as `dd.MM.yyyy` for a

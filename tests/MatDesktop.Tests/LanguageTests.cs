@@ -81,6 +81,29 @@ public sealed class LanguageTests : IDisposable
     }
 
     [Fact]
+    public void Work_that_began_before_the_choice_speaks_the_language_of_the_process()
+    {
+        MatLanguage.Apply("de");
+        // a worker that set its thread's culture (or an async flow that kept the culture it began with) before the program chose English
+        using var ready = new ManualResetEventSlim();
+        using var go = new ManualResetEventSlim();
+        string? text = null;
+        var worker = new Thread(() =>
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
+            ready.Set();
+            go.Wait();
+            text = MatLanguage.T("Speichern", "Save") + "|" + MatText.Get("language.title") + "|" + MatLanguage.F("{0:N1}", "{0:N1}", 1.5);
+        });
+        worker.Start();
+        ready.Wait();
+        MatLanguage.Apply("en");
+        go.Set();
+        worker.Join();
+        Assert.Equal($"Save|Language|{1.5.ToString("N1", MatLanguage.Culture)}", text);
+    }
+
+    [Fact]
     public void Without_a_setting_the_system_decides_from_the_culture_it_had_before()
     {
         MatLanguage.Apply("de");

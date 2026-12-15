@@ -27,8 +27,17 @@ public static class MatLanguage
     /// <summary>The culture of the system as it was before <see cref="Apply"/> changed the cultures (for the label "Like the system (Deutsch)").</summary>
     public static CultureInfo SystemCulture => _systemUi ?? CultureInfo.CurrentUICulture;
 
-    /// <summary>True when the program speaks German: read from <see cref="CultureInfo.CurrentUICulture"/>, so a core library that copies this one line decides the same.</summary>
-    public static bool IsGerman => IsGermanCulture(CultureInfo.CurrentUICulture);
+    /// <summary>
+    /// True when the program speaks German: read from the UI culture of the process (<see cref="CultureInfo.DefaultThreadCurrentUICulture"/>, which <see cref="Apply"/> sets), else of the thread,
+    /// so a core library that copies this one line decides the same, and work that runs on a thread or in an async flow that began before <see cref="Apply"/> (a timer, a worker) speaks the language too.
+    /// </summary>
+    public static bool IsGerman => IsGermanCulture(UiCulture);
+
+    /// <summary>The UI culture in force: the one of the process when <see cref="Apply"/> set it, else the thread's.</summary>
+    public static CultureInfo UiCulture => CultureInfo.DefaultThreadCurrentUICulture ?? CultureInfo.CurrentUICulture;
+
+    /// <summary>The culture of formatting in force: the one of the process when <see cref="Apply"/> set it, else the thread's.</summary>
+    public static CultureInfo Culture => CultureInfo.DefaultThreadCurrentCulture ?? CultureInfo.CurrentCulture;
 
     /// <summary><see cref="German"/> or <see cref="English"/>: the language in force, for a domain package (<c>Languages.Current = MatLanguage.Code</c>).</summary>
     public static string Code => IsGerman ? German : English;
@@ -97,7 +106,7 @@ public static class MatLanguage
     public static string T(string de, string en) => IsGerman ? de : en;
 
     /// <summary>A text with values (<c>{0}</c>), formatted in the culture in force: <c>F("{0} Aufgaben", "{0} tasks", count)</c>.</summary>
-    public static string F(string de, string en, params object?[] values) => string.Format(CultureInfo.CurrentCulture, T(de, en), values);
+    public static string F(string de, string en, params object?[] values) => string.Format(Culture, T(de, en), values);
 
     /// <summary>The choices of the setting "Language" with their labels: the system (with its language in brackets), Deutsch, English. A language is named in itself, never translated.</summary>
     public static IReadOnlyList<MatLanguageChoice> Choices =>

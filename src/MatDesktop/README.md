@@ -278,6 +278,13 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
 
+## 0.6.1
+
+**The language of the process, not of a thread** (2026-12-15, the rollout to MatPhoto): `MatLanguage.IsGerman`, `T`, `F` and `MatText` read the cultures `Apply` set for the
+process (`CultureInfo.DefaultThreadCurrentUICulture`, `MatLanguage.UiCulture` and `Culture`), not the thread's: work in a timer, a worker or an async flow that began before `Apply`
+(and kept the culture it began with) spoke the old language. A core library's one line reads the same (`CultureInfo.DefaultThreadCurrentUICulture ?? CultureInfo.CurrentUICulture`).
+To take it: copy again.
+
 ## 0.6.0
 
 **German and English in the program, not only in its shell** (2026-12-15, `DESK-08`, [docs/LANGUAGES.md](../../docs/LANGUAGES.md)): every program had set `MatText.Language = "de"` to match its

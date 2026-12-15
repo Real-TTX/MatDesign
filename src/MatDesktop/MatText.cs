@@ -262,7 +262,7 @@ public static class MatText
     public static string? Language { get; set; }
 
     /// <summary>True when the texts are German.</summary>
-    public static bool IsGerman => ChoosesGerman(Language, CultureInfo.CurrentUICulture);
+    public static bool IsGerman => ChoosesGerman(Language, CultureInfo.DefaultThreadCurrentUICulture ?? CultureInfo.CurrentUICulture);
 
     /// <summary>The choice: the language of the setting when there is one, else German for a German user interface (<c>de</c>, <c>de-AT</c> ...) and English for every other.</summary>
     public static bool ChoosesGerman(string? language, CultureInfo culture)
