@@ -17,7 +17,7 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | The menu of the program in the menu bar of macOS (About, the settings, hide, quit) | `MatAppMenu.cs` | `DESK-03`, `DESK-08` |
 | Where a window starts: where it was, or centred when that lies outside the screens connected now; maximised or full screen again | `Windows/MatWindowPlacement.cs`, `Controls/MatWindow.cs` | `DESK-06` |
 | Setting rows, form fields, facts, a value to copy, the state as a dot and a word | `Controls/MatSettingRow.cs`, `MatFacts.cs`, `MatCopyField.cs`, `MatStateDot.cs`, `MatState.cs` | `DESK-04`, `TRAY-02`, `COLOR-04`, `AGENT-02` |
-| The version, the texts in English and German | `MatVersion.cs`, `MatText.cs` | `SETUP-07`, `DESK-08` |
+| The version, the texts in English and German, the language of the program (the choice, the pairs `T(de, en)` and `{mat:T de, en}`, the setting row, the restart) | `MatVersion.cs`, `MatText.cs`, `MatLanguage.cs`, `MatRestart.cs`, `Controls/MatLanguageRow.cs` | `SETUP-07`, `DESK-08` |
 | The tray: the menu in the order of the rule, the icons with the dot of the state, the clicks, a notification of its own, the Info window | `Tray/MatTrayMenu.cs`, `MatTray.cs`, `MatTrayIcons.cs`, `MatNotification.cs`, `Windows/MatInfoWindow.cs` | `TRAY-01` … `TRAY-05` |
 | The header and the footer of a dialog (Info, the setup, a program's own dialogs) | `Windows/MatDialogChrome.cs` | `SETUP-01`, `SETUP-07`, `AGENT-05` |
 | The setup window for Setup, Update and Uninstall, its steps as building blocks | `Setup/MatSetupWindow.cs`, `MatSetupStep.cs` | `SETUP-01`, `SETUP-02`, `SETUP-04`, `SETUP-07` |
@@ -277,6 +277,22 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.6.0
+
+**German and English in the program, not only in its shell** (2026-12-15, `DESK-08`, [docs/LANGUAGES.md](../../docs/LANGUAGES.md)): every program had set `MatText.Language = "de"` to match its
+German-only pages. Now:
+
+- `MatLanguage` (only System): `Apply(setting)` at the start of `App.Initialize` (`de`, `en` or null = the system) sets the UI culture and the culture of formatting of the process and of every later
+  thread, and `MatText.Language`; `T(de, en)` and `F(de, en, values)` are the pairs of a program's texts, German first; `Code` for a domain package; `Choices` the three entries of the setting.
+  The formats keep the system's culture when it has the chosen language, else the language with the system's region (`en-DE`).
+- `{mat:T Einstellungen, Settings}` in AXAML (`TExtension`).
+- `MatLanguageRow`: the setting row Language (Sprache) for the settings page; `LanguageChanged` to save, *Restart now* while another language is chosen (`RestartRequested`).
+- `MatRestart` (only System): `Start()` and, in the first line of `Main`, `WaitForPrevious(args)`, so the new process waits until the old one has ended and is the first instance.
+- `MatText`: `language.*`.
+
+To take it: copy again and follow the checklist of docs/LANGUAGES.md (section 5). A program that copies it and changes nothing else still shows German pages, but its shell now follows the
+system until it calls `MatLanguage.Apply`; keep `MatText.Language = "de"` until its pages are in both languages.
 
 ## 0.5.3
 

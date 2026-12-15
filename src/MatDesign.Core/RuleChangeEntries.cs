@@ -246,5 +246,6 @@ public static partial class RuleChanges
         Chg("2026-12-02", "COLOR-06", "329e887f", "The flat surfaces are the standard look: a look may put the main button and the logo on a shadow of the accent, airy one glow behind the page."),
         Chg("2026-12-02", "SPACE-02", "00017a93", "In a look cards and dialogs have 12 px, buttons, inputs and menu items 8 px."),
         Chg("2026-12-02", "SPACE-03", "10432cff", "In a look a card lies on a soft shadow, in airy without its line; nothing lifts on hover there either."),
+        Chg("2026-12-15", "DESK-08", "dd18b127", "A text exists in both languages as a pair where it is used or as a resource (no longer resx only); the setting Language takes effect at the next start (docs/LANGUAGES.md)."),
     ];
 }

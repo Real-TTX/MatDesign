@@ -38,7 +38,7 @@ const LF = String.fromCharCode(10);
 const MARK_CS = '// MatDesktop ';
 const MARK_XAML = '<!-- MatDesktop ';
 const TOKENS = ['Tokens/MatTokens.g.cs', 'Tokens/MatColor.cs', 'Tokens/MatPalette.cs'];
-const PLAIN = [...TOKENS, 'Tokens/MatIconPaths.g.cs', 'MatText.cs', 'MatVersion.cs', 'MatState.cs', 'MatDesktopInfo.cs', 'MatSingleInstance.cs', 'Tray/MatTrayMenu.cs', 'Ribbon/MatRibbonModel.cs', 'Windows/MatWindowPlacement.cs', 'Setup/MatLegacyInstall.cs'];
+const PLAIN = [...TOKENS, 'Tokens/MatIconPaths.g.cs', 'MatText.cs', 'MatLanguage.cs', 'MatRestart.cs', 'MatVersion.cs', 'MatState.cs', 'MatDesktopInfo.cs', 'MatSingleInstance.cs', 'Tray/MatTrayMenu.cs', 'Ribbon/MatRibbonModel.cs', 'Windows/MatWindowPlacement.cs', 'Setup/MatLegacyInstall.cs'];
 const destination = path.join(folder, 'MatDesktop');
 const sha = text => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 
