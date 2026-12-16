@@ -118,6 +118,18 @@ About 1,500 texts in six independent parts (four of the windows, two of the core
 - **Names from a table of countries** (`RegionInfo` in German for the album names) are shown in the language of the program wherever they are only shown (`CountryDisplayName`). The album names on the disk stay German.
 - **AI prompts** have a language setting of their own (`AiSettings.Language`); the program's language does not change them.
 
+## 6c. MatPaper, MatBill and MatDesk (2026-12-16)
+
+- **The tests need German formats, not only German words.** On the macOS runner (a US system) the German program formats numbers as the US region does (`29.99`), which is right
+  for a person and wrong for a test that compares `29,99`. Every test project pins the formats to de-DE before the first `Apply` (`GermanTexts`); the variable that plays an
+  English runner sets only the UI language.
+- **Business documents are not the program (MatBill).** The paper, the PDF, the e-invoice, the mail draft to a customer, the defaults printed on them and the export's files stay
+  German whatever the program speaks. Where the UI shows such a value (a payment method), the form stores the German value and shows a pair (`MethodLabel`).
+- **Names of a library's catalog are data (MatPaper).** The default document types a new library gets stay German; the English check treats the catalog as data.
+- **A program without settings follows the system (QuickDesk).** `MatLanguage.Apply(null)`; texts shared by two programs (`src/Shared`) use `T` of MatDesktop in both.
+- **Word tables that already had both languages** (MatDesk's `DeskSettingsWords`, `UsbWords`, `AnonymousWords`) follow the program's language now instead of a language of their own.
+- **Texts from another repository** (Mat.Agent in Matgate's submodule) stay as they are until that repository follows: the agent's report messages and installer names are German.
+
 ## 7. If a third language comes
 
 The German text of a pair is its key. A tool can read every `T("…", "…")`, `F(…)` and `{mat:T …}` of a program into a catalogue (`de`, `en`, a column for the new language) and turn the calls into
@@ -127,6 +139,6 @@ The German text of a pair is its key. A tool can read every `T("…", "…")`, `
 
 1. **MatDesktop 0.6.0** (this branch): `MatLanguage`, `TExtension`, `MatLanguageRow`, `MatRestart`, the texts, tests; `DESK-08` names the pair instead of resx.
 2. **MatDo (MatDoDesktop), the pilot** (done 2026-12-15, branch `feature/languages`): every page in both languages, the setting, the checks of section 6; what it taught is section 6a.
-3. **The others, one pull request each**, in the order of use: MatPhoto (done 2026-12-16, section 6b), MatPaper, MatBill, MatDesk, MatDrive, MatLauncher, ThixOffice (the largest: the ribbon's words, the functions of
+3. **The others, one pull request each**, in the order of use: MatPhoto (done 2026-12-16, section 6b), MatPaper, MatBill and MatDesk with QuickDesk (done 2026-12-16, section 6c), MatBill, MatDesk, MatDrive, MatLauncher, ThixOffice (the largest: the ribbon's words, the functions of
    ThixCalc already have locales of their own), then the rest. A program with a domain package raises it first when its texts are German only.
 4. **The Mat web apps are not part of this.** MatUi and MatPlatform already speak both languages by the request; a web app's own pages are their own matter.
