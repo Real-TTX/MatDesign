@@ -1,6 +1,6 @@
 # German and English in the desktop programs
 
-A concept (2026-12-15), with MatDo (repository ThixDo) as the pilot; on 2026-12-16 every other desktop program but ThixOffice followed (section 8). It says how a desktop program of the family speaks German and English (`DESK-08`), what MatDesktop gives it for
+A concept (2026-12-15), with MatDo (repository ThixDo) as the pilot; on 2026-12-16 every other desktop program followed (section 8). It says how a desktop program of the family speaks German and English (`DESK-08`), what MatDesktop gives it for
 that (0.6.0) and how every other program follows.
 
 ## 1. Where the programs stand
@@ -130,7 +130,7 @@ About 1,500 texts in six independent parts (four of the windows, two of the core
 - **Word tables that already had both languages** (MatDesk's `DeskSettingsWords`, `UsbWords`, `AnonymousWords`) follow the program's language now instead of a language of their own.
 - **Texts from another repository** (Mat.Agent in Matgate's submodule) stay as they are until that repository follows: the agent's report messages and installer names are German.
 
-## 6d. The other 20 programs (2026-12-16)
+## 6d. The other 21 programs (2026-12-16)
 
 One session per program followed [LANGUAGES-ROLLOUT.md](LANGUAGES-ROLLOUT.md); each left a hand-over note. What more than one program taught, or what the next program would trip over:
 
@@ -182,6 +182,11 @@ snapshot in English and read every window through a hook in `Snapshot.Save` (`In
 setup and toast without navigation code, and a new page in the snapshot is checked by itself; data are collected from the sample, not typed into the test. The snapshot
 saves its language with `SettingsService.Update` (`Remember` keeps only its own fields, else the row shows "Restart now").
 
+**ThixOffice.** What is written into a document stays German: its content, the names of styles, designs, colour schemes and watermark texts (ThixWrite), pivot
+captions such as "Summe von …". ThixCalc's formula language stays German (function names and their descriptions); only the categories have English names. The calendar
+names that are synced with ThixCalendar ("Eigene Kalender", "Kalender") are data. "Restart now" closes the windows and opens the documents again in the new process
+(ThixPdf does the same). Shortcuts in tooltips are written as they are read ("Entf", "Bild auf"), not as raw key names.
+
 **Smaller things.**
 
 - Domain packages that MatCloud uses (ThixNote.Domain) keep their German exceptions; the UI shows a pair by the exception's type. ThixCalendar.Domain 2.1.0 has a language
@@ -208,5 +213,5 @@ The German text of a pair is its key. A tool can read every `T("…", "…")`, `
 3. **The others** (done 2026-12-16, each on `dev` of its repository, CI green on Windows; on macOS green once the Mac mini runner had a keychain, PowerShell
    and a screen): MatPhoto (section 6b); MatPaper, MatBill and MatDesk with QuickDesk (section 6c); MatLauncher, MatDrive Desktop, MatGate Desktop, ThixBar, ThixCalendar,
    ThixCleaner, ThixClip, ThixDock, ThixFlash, ThixFred, ThixGit, ThixGlide, ThixInstall, ThixNote, ThixPdf, ThixScribe, ThixSense, ThixShot, ThixSpace, ThixSync and
-   ThixTunnel (section 6d). ThixOffice, the largest, follows. A program with a domain package raises it first when its texts are German only.
+   ThixTunnel (section 6d); ThixOffice with ThixWrite, ThixCalc, ThixShow, ThixContacts, ThixMail and ThixData, the largest (section 6d). A program with a domain package raises it first when its texts are German only.
 4. **The Mat web apps are not part of this.** MatUi and MatPlatform already speak both languages by the request; a web app's own pages are their own matter.
