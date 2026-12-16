@@ -1,6 +1,6 @@
 # Rolling German and English out to a desktop program
 
-The runbook of the rollout of [LANGUAGES.md](LANGUAGES.md) (read its sections 2, 4, 5 and 6a–6c first). It is what was done for MatDo, MatPhoto, MatPaper, MatBill and MatDesk,
+The runbook of the rollout of [LANGUAGES.md](LANGUAGES.md) (read its sections 2, 4, 5 and 6a–6d first; 6d lists the traps the English check found in 20 programs). It is what was done for MatDo, MatPhoto, MatPaper, MatBill and MatDesk,
 written down so that every other program goes the same way. `<App>` is the program's name as in its projects (`MatDo`, `MatPhoto` …), `<repo>` its folder under
 `C:\Users\Matthias\Desktop\Development` (often still the old `Thix…` name). The finished programs are the models: their branch `feature/languages` is merged into `dev`,
 the files are in `..\_wt\MatPaper-lang` (or the repository's `dev`).
@@ -100,4 +100,4 @@ Verlauf History · Aufgabe Task · Erledigt Done/Completed · Heute Today · Mor
 
 ## 7. When the program is done
 
-The program's line in LANGUAGES.md section 8 (with the date) and, when it taught something new, a line in section 6c - in MatDesign's `dev`.
+The program's line in LANGUAGES.md section 8 (with the date) and, when it taught something new, a line in section 6d - in MatDesign's `dev`.

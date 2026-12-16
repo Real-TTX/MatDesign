@@ -1,6 +1,6 @@
 # German and English in the desktop programs
 
-A concept (2026-12-15), with MatDo (repository ThixDo) as the pilot. It says how a desktop program of the family speaks German and English (`DESK-08`), what MatDesktop gives it for
+A concept (2026-12-15), with MatDo (repository ThixDo) as the pilot; on 2026-12-16 every other desktop program but ThixOffice followed (section 8). It says how a desktop program of the family speaks German and English (`DESK-08`), what MatDesktop gives it for
 that (0.6.0) and how every other program follows.
 
 ## 1. Where the programs stand
@@ -130,6 +130,72 @@ About 1,500 texts in six independent parts (four of the windows, two of the core
 - **Word tables that already had both languages** (MatDesk's `DeskSettingsWords`, `UsbWords`, `AnonymousWords`) follow the program's language now instead of a language of their own.
 - **Texts from another repository** (Mat.Agent in Matgate's submodule) stay as they are until that repository follows: the agent's report messages and installer names are German.
 
+## 6d. The other 20 programs (2026-12-16)
+
+One session per program followed [LANGUAGES-ROLLOUT.md](LANGUAGES-ROLLOUT.md); each left a hand-over note. What more than one program taught, or what the next program would trip over:
+
+**Texts that keep the language of their first use.** The English check of almost every program found the same trap: a text computed once per process stays in the
+language of the first test that read it, and the next test (German or English, by the order) fails.
+
+- `static readonly X[] … = [T(…)]`, `{ get; } = T(…)` and `Lazy<>` without a language (ThixGit's rebase actions, ThixShot's editor tools, ThixDock's demo target) become
+  properties (`=>`). After the agents: search for `static readonly .* T(` and `{ get; } = T(`.
+- A catalogue built once (ThixSync's `ConnectionCatalog`, ThixCleaner's cleaners and tweaks, ThixBar's templates) is built once per language (two `Lazy`), so instances stay
+  the same within a language.
+- A result kept per process (MatLauncher's `UpdateService.LastResult`) is computed again in English before the check reads it.
+- An agent once wrote `X => T(X, …)` in the property `X` itself (endless recursion): search for it after the agents.
+
+**Formats that were German by hand.** ThixBar, ThixSense, ThixSpace, ThixDock and ThixSync had a fixed `CultureInfo("de-DE")` for numbers and sizes. Replace it by the
+culture in force (`MatLanguage.Culture` or a `…Format.Culture` property) before the text agents start, keep the fixed German culture only where a file needs it (ThixSense's
+CSV logs), and let a test check en-US and de-DE. Numbers a person types are read with the culture's decimal point too (`Ui.TryParseNumber`).
+
+- **Calendars** (ThixCalendar): weekdays, months, the first day of the week (`DateTimeFormat.FirstDayOfWeek`) and week numbers (ISO 8601 where the week starts on Monday,
+  else the culture's rule) follow the culture through a set of helpers in `Ui`; the work week starts on Monday, the 12-hour clock only where the culture has it. The German
+  output stays byte for byte.
+- **Short English dates in lists** take the month's abbreviation (`27 Nov, 14:32`), else the column wraps.
+- **macOS (ICU) writes U+202F before "PM"** in en-US times: a test that compares `2:32 PM` fails on macOS.
+
+**Processes of their own.** A process the program starts does not read the program's setting.
+
+- An elevated helper (ThixFlash's worker, ThixSense's UAC job, ThixGlide's `--elevated`) gets the language with its job (`WorkerMessage.UiCulture`, `ElevatedJob.Language`)
+  and sets it before it answers. ThixCleaner's helper runs as root on macOS and reads no settings: it speaks the system's language.
+- A service under LocalSystem (ThixInstall) gets the language with every pipe request (`AgentRequest.Language`) and keeps the last one for what it says by itself; tests
+  reset it. ThixSense's sensor service and its protocol stay German.
+- Lines of an elevated process are compared in both languages (`StartsWithEither`, ThixInstall): it speaks the language of the account it runs under.
+- A test that starts the real program a second time (ThixCleaner's `--clean`) gives it `Language: "de"` in its settings, else it speaks English on an English runner.
+- A command line that prints texts of the core library (ThixSync's CLI) pins de-DE; its own texts stay German.
+
+**What goes over the wire or into a document stays German.** Messages to the other computer (ThixGlide's verdicts, ThixSync Remote's errors), a server's `ApiError`, what
+is written into a PDF (ThixPdf's signature image, header and footer, watermark, stamps), an exported book (ThixScribe, like MatBill's invoice), the protocol of a backup
+(ThixCleaner) and the names of conflict copies (MatDrive, ThixSync) are data. Error codes the client translates would be the way for the wire; until then the client shows
+what arrives.
+
+**Names that are stored but shown.** A name the program stores and compares stays German in the data and is shown as a pair: ThixSpace's summary node ("3 kleinere
+Elemente", `ScanNode.DisplayName`), ThixPdf's signature styles, ThixCleaner's profile "Standard", stored run messages compared through helpers that know both languages
+(`RunSession.IsNothingToRemove`). Defaults created once (ThixSpace's first sources, ThixNote's welcome note and first library, ThixSense's log names) are made in the
+program's language and are data afterwards, like MatPhoto's presets.
+
+**Words a person types work in both languages** (ThixFred, ThixPdf): a command shows its name in the program's language and keeps both names in its keywords, so
+"herunterfahren" and "shut down" find it; a test holds it.
+
+**The English check through the snapshot.** Programs with a complete snapshot (ThixNote, ThixDock, ThixCleaner, ThixGit, ThixPdf) let `LanguageTests` draw the whole
+snapshot in English and read every window through a hook in `Snapshot.Save` (`InspectForTests`, `LookForTests`), switching every tab once. It covers every page, dialog,
+setup and toast without navigation code, and a new page in the snapshot is checked by itself; data are collected from the sample, not typed into the test. The snapshot
+saves its language with `SettingsService.Update` (`Remember` keeps only its own fields, else the row shows "Restart now").
+
+**Smaller things.**
+
+- Domain packages that MatCloud uses (ThixNote.Domain) keep their German exceptions; the UI shows a pair by the exception's type. ThixCalendar.Domain 2.1.0 has a language
+  of its own (`Languages.Current`, default German) that the program sets and MatCloud's module does not.
+- A program with its own look and no MatDesktop theme (ThixInstall) has its own language row with the same texts (`language.*`).
+- Texts with a backslash (pipes, registry paths) move from AXAML to code-behind.
+- The setup's command-line errors (`InstallerOptions`, exit code 2, console only) and the description of a Windows service stay German; a shortcut's description and
+  the Explorer's context menu follow the language (written at install or start).
+- After a disk ran full during the work, files written in that moment were 0 bytes: check `git diff --stat` for files that only lost lines.
+- An intermediate build while agents still write can hold the old text in a newer DLL: build once with `--no-incremental` after the agents.
+
+Still German, as data, for follow-up work: the app catalogue of MatLauncher, ThixInstall and thixapps.de, ThixFlash's download catalogue, the file type names in
+ThixNote's macOS `Info.plist`, and ThixScribe's export (a language of the book per project would change that).
+
 ## 7. If a third language comes
 
 The German text of a pair is its key. A tool can read every `T("…", "…")`, `F(…)` and `{mat:T …}` of a program into a catalogue (`de`, `en`, a column for the new language) and turn the calls into
@@ -139,6 +205,8 @@ The German text of a pair is its key. A tool can read every `T("…", "…")`, `
 
 1. **MatDesktop 0.6.0** (this branch): `MatLanguage`, `TExtension`, `MatLanguageRow`, `MatRestart`, the texts, tests; `DESK-08` names the pair instead of resx.
 2. **MatDo (MatDoDesktop), the pilot** (done 2026-12-15, branch `feature/languages`): every page in both languages, the setting, the checks of section 6; what it taught is section 6a.
-3. **The others, one pull request each**, in the order of use: MatPhoto (done 2026-12-16, section 6b), MatPaper, MatBill and MatDesk with QuickDesk (done 2026-12-16, section 6c), MatBill, MatDesk, MatDrive, MatLauncher, ThixOffice (the largest: the ribbon's words, the functions of
-   ThixCalc already have locales of their own), then the rest. A program with a domain package raises it first when its texts are German only.
+3. **The others** (done 2026-12-16, each on `dev` of its repository, CI green on Windows; on macOS green once the Mac mini runner had a keychain, PowerShell
+   and a screen): MatPhoto (section 6b); MatPaper, MatBill and MatDesk with QuickDesk (section 6c); MatLauncher, MatDrive Desktop, MatGate Desktop, ThixBar, ThixCalendar,
+   ThixCleaner, ThixClip, ThixDock, ThixFlash, ThixFred, ThixGit, ThixGlide, ThixInstall, ThixNote, ThixPdf, ThixScribe, ThixSense, ThixShot, ThixSpace, ThixSync and
+   ThixTunnel (section 6d). ThixOffice, the largest, follows. A program with a domain package raises it first when its texts are German only.
 4. **The Mat web apps are not part of this.** MatUi and MatPlatform already speak both languages by the request; a web app's own pages are their own matter.
