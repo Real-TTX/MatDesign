@@ -222,6 +222,12 @@ first install and keeps what an installed program has. An unknown option, a wron
 checks the SHA-256, runs nothing that differs, starts the new version, which has to confirm its start (a file or a call) within a set time; otherwise the old version is put back and
 the version is marked failed, so that it is not tried again and again (the agents keep `pending.json` and `last-update.json` for it). Users and the policy `DisableUpdates` can switch automatic updates off.
 
+**Installed by MatLauncher** (`SETUP-06a`, MatLauncher `docs/MANAGED-APPS.md`). A program MatLauncher installed does not update itself: MatLauncher keeps a file per app in
+`%LOCALAPPDATA%\Thix\MatLauncher\managed` (macOS `~/Library/Application Support/Thix/MatLauncher/managed`) that names the app's program and the launcher. Every
+desktop program carries `LauncherLink` in its Core (a copy of MatLauncher `tools/app-side/LauncherLink.cs`; a new program: `node tools/managed-rollout.mjs <repo>`
+there): while `LauncherLink.IsManaged`, `UpdateService.CanUpdate` is false and Settings › Updates shows the card "Updates kommen über den MatLauncher" with "Im MatLauncher
+öffnen" (`--show-app <id>`). The launcher never updates a program while it is open – it waits until it is closed or asks. Without the launcher the program updates itself.
+
 **The version** (`SETUP-07`) reads `Version 1.4.2 · release` (`Version nightly-212-20261115 · nightly`, `Version local-20261115 · local`) at the foot of the menu, in About, in the footer of
 the setup, in Info, and in Installed apps; the first line of the tray menu is the name and the number. A local build says that it gets no updates.
 
