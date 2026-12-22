@@ -161,6 +161,9 @@ Replace the app's own frame with the shell:
 | Icons at the right end of the header bar (`mat-topbar__actions`), at most four; the main action (scan, add) filled with the accent, last: `mat-btn--primary mat-btn--icon` instead of `mat-btn--ghost`, and a second one beside it as `mat-btn--secondary mat-btn--icon` | `SHELL-17` |
 | Sign-in, setup and error pages without a menu: a centred card (`mat-auth`) | `SHELL-11` |
 | A search of the whole app in the header bar, after the breadcrumb and before the icons: `<div class="mat-topbar__search">` around a `mat-search` in a `<form role="search">` (section 4: search with suggestions); below 640 px it is one icon button that opens a full-screen panel, and it is not one of the four icons | `SHELL-20`, `FORM-23` |
+| Several things that stay open (connections, documents, terminals): tabs in the header bar in the place of the breadcrumb, `<header class="mat-topbar mat-topbar--tabs">` with `<div class="mat-worktabs" role="tablist" data-worktabs>`, a plus beside it and `mat-topbar__tools` at the end. Copy the example of the components page; ask before something unsaved is closed by cancelling `mat:worktab-close` | `SHELL-21` |
+| The menu folded to its icons, if the content needs the width: `<button class="mat-btn mat-btn--ghost mat-btn--icon mat-topbar__fold" data-nav-fold aria-label="Menu" aria-controls="mat-nav" aria-expanded="true">` after the burger. `matui.boot.js` in the head sets it before the page is drawn; `data-nav="rail"` on `<html>` from the server is only the start until the user chooses | `SHELL-22` |
+| Folders the user made, in the menu below the items: `mat-nav__find` with a field `data-tree-filter="id"` and `<ul class="mat-tree mat-tree--nav" id="id" data-tree>` inside `mat-nav__scroll` | `LIST-17` |
 
 Saving the theme: `data-theme-save-url` on the theme button posts the choice (`theme=system|light|dark`) so it can be kept per user; without it the choice stays in the browser.
 
@@ -190,9 +193,9 @@ A text that goes into the markup of a page (a label, a hint, the words of a `dat
 The script tells a page what happened with `CustomEvent`s named `mat:<noun>-<verb>` (`CODE-13`). **These are all of them**, and what is written here is part of the contract (docs/VERSIONING.md): a new one is added to this table, to the header of `matui.js`
 and to the changelog, and a unit test fails for a script that sends one that is not in the table or whose row says something else than the code does. A `detail` that names an element is the element itself.
 
-- **On the element, bubbling:** all but the first four are sent on the element they are about and bubble, so `document.addEventListener('mat:rating-change', e => ...)` hears every rating of the page. A listener on the element is the same with less to filter.
-- **On `<html>`, not bubbling:** `mat:theme`, `mat:accent`, `mat:scheme` and `mat:navset` are sent on the root element and do not bubble: listen on `document.documentElement` (`window` hears them only in the capture phase). `mat:theme` is also sent once when the script starts.
-- **Cancelable:** `mat:otp-complete`, `mat:schedule-select`, `mat:search-select` and `mat:wizard-step` are; `preventDefault()` stops what the script would do next (the form that `data-submit` would send, a link that would be followed, the choice that would be made, the step that would be shown).
+- **On the element, bubbling:** all but the first five are sent on the element they are about and bubble, so `document.addEventListener('mat:rating-change', e => ...)` hears every rating of the page. A listener on the element is the same with less to filter.
+- **On `<html>`, not bubbling:** `mat:theme`, `mat:accent`, `mat:scheme`, `mat:navset` and `mat:nav-fold` are sent on the root element and do not bubble: listen on `document.documentElement` (`window` hears them only in the capture phase). `mat:theme` is also sent once when the script starts.
+- **Cancelable:** `mat:otp-complete`, `mat:schedule-select`, `mat:search-select`, `mat:wizard-step`, `mat:worktab-select` and `mat:worktab-close` are; `preventDefault()` stops what the script would do next (the form that `data-submit` would send, a link that would be followed, the choice that would be made, the step that would be shown).
 - **A white-labelled copy** (`CODE-09`) sends the same events under its prefix: `acme:theme`.
 
 | Event | Sent on | When | `detail` | Bubbles | Cancelable |
@@ -201,6 +204,7 @@ and to the changelog, and a unit test fails for a script that sends one that is 
 | `mat:accent` | `<html>` | `MatUi.accent.set(name)`, `MatUi.accent.custom(hex)` and, once at the start, a `data-custom-accent` on `<html>` | `accent`: the name, `null` when it was removed or `custom` (then `color` is the `#rrggbb`) | no | no |
 | `mat:scheme` | `<html>` | The colour scheme was chosen: a `data-scheme-set` button, `MatUi.scheme.set` | `scheme`: `standard`, `paper`, `contrast` or `oled` | no | no |
 | `mat:navset` | `<html>` | The menu switcher shows another menu: an entry that is a button (not a link), `MatUi.nav.set` | `set`: the id of the menu | no | no |
+| `mat:nav-fold` | `<html>` | The menu was folded to its icons or unfolded: the button `data-nav-fold`, a parent pressed in the folded menu, `MatUi.nav.fold` | `folded`: true or false | no | no |
 | `mat:dialog-open` | the `dialog.mat-dialog` | A dialog was opened: `data-dialog-open`, `data-autoopen`, `MatUi.dialog.open`, `MatUi.confirm`, `alert` or `prompt` | none | yes | no |
 | `mat:group-toggle` | the `tbody.mat-group` | A group of a grouped table opened or closed (not when it was already so) | `group`: its name, `open`: true or false | yes | no |
 | `mat:item-action` | the `li.mat-item` | A sliding option of a row was pressed | `item`, `list`, `action`: its `data-item-action`, else its text in lower case | yes | no |
@@ -216,6 +220,8 @@ and to the changelog, and a unit test fails for a script that sends one that is 
 | `mat:tree-toggle` | the `li.mat-tree__item` | A parent opened or closed (not when what was remembered is restored) | `tree`, `item`, `open`: true or false | yes | no |
 | `mat:tree-load` | the `li.mat-tree__item` | A lazy parent (`data-lazy`) opens for the first time: answer with `MatUi.tree.setChildren(item, html)` | `tree`, `item`, `id`, `value` | yes | no |
 | `mat:tree-filter` | the `ul.mat-tree` | The filter field of a tree changed which items are shown | `tree`, `text`, `shown` and `total`: the number of items | yes | no |
+| `mat:worktab-select` | the `.mat-worktab` | Another tab of the header bar is about to come to the front: a click, Enter, `MatUi.worktabs.select`, or its neighbour was closed | `tab`, `panel`: the element of its `aria-controls` or null | yes | **yes**: the tab that is in front stays |
+| `mat:worktab-close` | the `.mat-worktab` | A tab is about to be closed: its X, a middle click, Delete, `MatUi.worktabs.close` | `tab`, `panel`: the element of its `aria-controls` or null | yes | **yes**: the tab stays (to ask first, or to take it away yourself) |
 | `mat:upload-change` | the `.mat-upload` | The list of files changed | `files`: all of them now, `added`, `removed`, `source`: `picker`, `drop`, `paste`, `remove`, `reset` or `api` | yes | no |
 | `mat:upload-refused` | the `.mat-upload` | Files were not taken (type, size, number, a folder, a duplicate) | `refused`: each with its reason, `source` as above | yes | no |
 | `mat:search-results` | the `.mat-search` | Suggestions were drawn, or the question failed | `query`, `count`, `source`: `local`, `server` or `error` | yes | no |

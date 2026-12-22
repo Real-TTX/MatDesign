@@ -58,7 +58,7 @@ revision, and a change becomes a numbered, immutable **release** of the design s
   so an app that sets none sees no change; the list, with types and defaults, is read from the CSS
 
 **The documentation**
-- **70 components with 228 examples**, an **overview of tiles by group** and a **page for each** (one click from the tile, Previous and Next with the arrow keys), each example with its **code beside it** – coloured, with *Copy* –
+- **72 components with 236 examples**, an **overview of tiles by group** and a **page for each** (one click from the tile, Previous and Next with the arrow keys), each example with its **code beside it** – coloured, with *Copy* –
   and for each component how to use it: the classes it uses, its properties and the rules it follows
 - **Every group in a real page**: the page of a sample app next to the components, on a desktop or a phone,
   the component outlined

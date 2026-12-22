@@ -69,8 +69,16 @@
         </aside>
 
         <div class="mat-main">
-            <header class="mat-topbar">
+            <header class="mat-topbar@(shell.WorkTabs.Count > 0 ? " mat-topbar--tabs" : "")">
                 <button type="button" class="mat-burger" data-nav-toggle aria-label="Open the menu" aria-controls="mat-nav" aria-expanded="false">@Ui.Icon("menu")</button>
+                @* folds the menu to its icons on a wide screen (SHELL-22); on a phone the burger stands here *@
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-topbar__fold" data-nav-fold aria-label="Menu" aria-controls="mat-nav" aria-expanded="true">@Ui.Icon("sidebar")</button>
+                @if (shell.WorkTabs.Count > 0)
+                {
+                    <partial name="_WorkTabs" model="shell.WorkTabs" />
+                }
+                else
+                {
                 <nav class="mat-crumbs" aria-label="Breadcrumb">
                     <ol>
                         @if (crumbs.Count == 0)
@@ -95,6 +103,7 @@
                         }
                     </ol>
                 </nav>
+                }
                 @if (ViewData["Shell"] is null)
                 {
                     @* The search of the site (SHELL-20, FORM-23): a field in the header bar of every page of the site and of the Studio, not of a sample app in a preview. It is a form that works without the script. *@

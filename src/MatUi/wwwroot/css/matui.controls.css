@@ -310,6 +310,9 @@ a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); b
 @keyframes mat-shimmer { to { background-position: -200% 0; } }
 
 .mat-divider { border: 0; border-top: 1px solid var(--mat-border); margin: var(--mat-space-4) 0; }
+/* With a word in the middle ("or", between two ways to sign in): a div with the text in a span, not an hr. */
+.mat-divider--text { display: flex; align-items: center; gap: var(--mat-space-3); border-top: 0; margin: 0; color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
+.mat-divider--text::before, .mat-divider--text::after { content: ""; flex: 1; border-top: 1px solid var(--mat-border-strong); }
 
 /* Steps of a wizard. */
 .mat-steps { display: flex; gap: var(--mat-space-2); list-style: none; }

@@ -52,6 +52,7 @@ public static partial class ComponentProperties
         new("check", "Checkbox and radio button", ["choices", "checks"]),
         new("nav", "Menu item", ["navmenu"]),
         new("topbar", "Header bar", ["topbar"]),
+        new("worktabs", "Open things as tabs", ["worktabs"]),
         new("search", "Search field", ["search", "topbar"]),
     ];
 
