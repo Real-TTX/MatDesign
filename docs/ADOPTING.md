@@ -195,7 +195,7 @@ and to the changelog, and a unit test fails for a script that sends one that is 
 
 - **On the element, bubbling:** all but the first five are sent on the element they are about and bubble, so `document.addEventListener('mat:rating-change', e => ...)` hears every rating of the page. A listener on the element is the same with less to filter.
 - **On `<html>`, not bubbling:** `mat:theme`, `mat:accent`, `mat:scheme`, `mat:navset` and `mat:nav-fold` are sent on the root element and do not bubble: listen on `document.documentElement` (`window` hears them only in the capture phase). `mat:theme` is also sent once when the script starts.
-- **Cancelable:** `mat:otp-complete`, `mat:schedule-select`, `mat:search-select`, `mat:wizard-step`, `mat:worktab-select` and `mat:worktab-close` are; `preventDefault()` stops what the script would do next (the form that `data-submit` would send, a link that would be followed, the choice that would be made, the step that would be shown).
+- **Cancelable:** `mat:otp-complete`, `mat:schedule-select`, `mat:search-select`, `mat:worktab-select`, `mat:worktab-close` and `mat:wizard-step` are; `preventDefault()` stops what the script would do next (the form that `data-submit` would send, a link that would be followed, the choice that would be made, the step that would be shown).
 - **A white-labelled copy** (`CODE-09`) sends the same events under its prefix: `acme:theme`.
 
 | Event | Sent on | When | `detail` | Bubbles | Cancelable |
@@ -220,8 +220,8 @@ and to the changelog, and a unit test fails for a script that sends one that is 
 | `mat:tree-toggle` | the `li.mat-tree__item` | A parent opened or closed (not when what was remembered is restored) | `tree`, `item`, `open`: true or false | yes | no |
 | `mat:tree-load` | the `li.mat-tree__item` | A lazy parent (`data-lazy`) opens for the first time: answer with `MatUi.tree.setChildren(item, html)` | `tree`, `item`, `id`, `value` | yes | no |
 | `mat:tree-filter` | the `ul.mat-tree` | The filter field of a tree changed which items are shown | `tree`, `text`, `shown` and `total`: the number of items | yes | no |
-| `mat:worktab-select` | the `.mat-worktab` | Another tab of the header bar is about to come to the front: a click, Enter, `MatUi.worktabs.select`, or its neighbour was closed | `tab`, `panel`: the element of its `aria-controls` or null | yes | **yes**: the tab that is in front stays |
-| `mat:worktab-close` | the `.mat-worktab` | A tab is about to be closed: its X, a middle click, Delete, `MatUi.worktabs.close` | `tab`, `panel`: the element of its `aria-controls` or null | yes | **yes**: the tab stays (to ask first, or to take it away yourself) |
+| `mat:worktab-select` | the `.mat-worktab` | Another tab of the header bar is about to come to the front: a click, Enter, `MatUi.worktabs.select`, or its neighbour was closed. `preventDefault()` leaves the tab that is in front | `tab`, `panel`: the element of its `aria-controls` or null | yes | yes |
+| `mat:worktab-close` | the `.mat-worktab` | A tab is about to be closed: its X, a middle click, Delete, `MatUi.worktabs.close`. `preventDefault()` keeps it (to ask first, or to take it away yourself) | `tab`, `panel`: the element of its `aria-controls` or null | yes | yes |
 | `mat:upload-change` | the `.mat-upload` | The list of files changed | `files`: all of them now, `added`, `removed`, `source`: `picker`, `drop`, `paste`, `remove`, `reset` or `api` | yes | no |
 | `mat:upload-refused` | the `.mat-upload` | Files were not taken (type, size, number, a folder, a duplicate) | `refused`: each with its reason, `source` as above | yes | no |
 | `mat:search-results` | the `.mat-search` | Suggestions were drawn, or the question failed | `query`, `count`, `source`: `local`, `server` or `error` | yes | no |
@@ -436,7 +436,7 @@ categories, an icon can be in several, with *General* and *Home automation* firs
 ## 4c. Change the shape of a control: component properties (`SPACE-06`)
 
 If the app wants its buttons square, its cards roomier or its tabs thicker, it does **not** override `.mat-btn`: it sets one of the documented properties `--mat-<component>-<aspect>`
-(71 of them: `--mat-btn-radius`, `--mat-card-pad`, `--mat-table-pad-y` ...; every one with its type and its default on **Foundations → Tokens → Component properties**, on the page of the component and at
+(75 of them: `--mat-btn-radius`, `--mat-card-pad`, `--mat-table-pad-y` ...; every one with its type and its default on **Foundations → Tokens → Component properties**, on the page of the component and at
 `/api/properties`). They have **no value in the toolkit**: each use is `var(--mat-btn-radius, var(--mat-radius))`, so an app that sets none looks exactly as before. Where you set it decides who gets it:
 
 ```css

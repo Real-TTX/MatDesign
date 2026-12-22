@@ -512,7 +512,6 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 .mat-topbar__sep { flex: none; width: 1px; height: 18px; margin: 0 6px; background: var(--mat-border-strong); }
 /* The button that folds the menu to its icons (SHELL-22) stands where the burger stands on a phone; there the burger takes its place. */
 .mat-topbar > .mat-topbar__fold { flex: none; margin-left: calc(var(--mat-space-2) * -1); color: var(--mat-text-muted); }
-@media (max-width: 900px) { .mat-topbar > .mat-topbar__fold { display: none; } }
 @media (pointer: coarse) {
   .mat-worktab { min-width: max(var(--mat-worktabs-tab-min-width, 132px), 156px); height: 44px; }
   .mat-worktab--fixed { min-width: 44px; }
@@ -583,6 +582,7 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
   /* The drawer and its backdrop cover the top bar (which has the burger): the logo stays visible above the items, and the X closes it. */
   .mat-backdrop { z-index: calc(var(--mat-z-topbar) + 1); }
   .mat-nav__brand > .mat-nav__close { display: inline-flex; }
+  .mat-topbar > .mat-topbar__fold { display: none; }
   .mat-nav {
     position: fixed;
     z-index: calc(var(--mat-z-topbar) + 2);

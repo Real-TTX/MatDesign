@@ -138,8 +138,8 @@ public sealed partial class WorkAreaTests(WebApplicationFactory<Program> factory
     {
         var html = Example("navmenu", "The user's own things as a tree");
 
-        Assert.Matches(@"<ul class=""mat-tree mat-tree--nav"" id=""nav-tree-demo"" data-tree[^>]*aria-label=", html);
-        Assert.Contains("data-tree-filter=\"nav-tree-demo\"", html);
+        Assert.Matches(@"<ul class=""mat-tree mat-tree--nav"" id=""servers-tree"" data-tree[^>]*aria-label=", html);
+        Assert.Contains("data-tree-filter=\"servers-tree\"", html);
         Assert.Contains("<div class=\"mat-nav__find\">", html);
     }
 }

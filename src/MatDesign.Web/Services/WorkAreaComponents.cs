@@ -88,6 +88,11 @@ internal static class WorkAreaComponents
                         {Tool("bell", "Notifications")}
                       </div>
                     </header>
+                    <div class="mat-stack">
+                      {Panel("wt-report", "The report, with a change that is not saved.", active: true)}
+                      {Panel("wt-plan", "The project plan.")}
+                      {Panel("wt-notes", "The notes.")}
+                    </div>
                     """, "A long name ends in dots; the tabs shrink to a least width, then the strip scrolls (a mouse wheel moves it sideways) and the plus stays beside it. The icons of the whole app keep their place at the right end (SHELL-17).", Frame: "bar"),
                 new("Tabs that are pages", $"""
                     <header class="mat-topbar mat-topbar--tabs">
@@ -141,9 +146,9 @@ internal static class WorkAreaComponents
                         <li><a class="mat-nav__item" href="#">{I("key")}<span>Keys</span></a></li>
                       </ul>
                       <div class="mat-nav__find">
-                        <div class="mat-input-icon">{I("search")}<input class="mat-input mat-input--sm" type="search" placeholder="Find a server" aria-label="Find a server" autocomplete="off" data-tree-filter="nav-tree-demo" /></div>
+                        <div class="mat-input-icon">{I("search")}<input class="mat-input mat-input--sm" type="search" id="servers-find" placeholder="Find a server" aria-label="Find a server" autocomplete="off" data-tree-filter="servers-tree" /></div>
                       </div>
-                      <ul class="mat-tree mat-tree--nav" id="nav-tree-demo" data-tree data-tree-key="demo-nav" aria-label="Servers">
+                      <ul class="mat-tree mat-tree--nav" id="servers-tree" data-tree data-tree-key="demo-nav" aria-label="Servers">
                         <li class="mat-tree__item" data-expanded>
                           <div class="mat-tree__row"><span class="mat-tree__icon mat-tree__icon--folder">{I("folder")}{I("folder-open")}</span><span class="mat-tree__label">Customers</span><span class="mat-badge mat-badge--soft mat-tree__count">2</span></div>
                           <ul class="mat-tree__group">

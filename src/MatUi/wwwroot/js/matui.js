@@ -1973,6 +1973,8 @@
         e.preventDefault();
         strip.scrollLeft += e.deltaY;
       }, { passive: false });
+      // the bar gets narrower (a smaller window, tools of the thing in front that come into it): the tab in front stays in view
+      if (window.ResizeObserver) { new ResizeObserver(function () { var front = $('.mat-worktab.is-active', strip); if (front) { wtShow(strip, front); } }).observe(strip); }
     });
   }
 

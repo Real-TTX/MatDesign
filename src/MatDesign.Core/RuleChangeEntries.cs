@@ -250,7 +250,7 @@ public static partial class RuleChanges
         Chg("2026-12-22", "SHELL-08", "3a21acf7", "Where the header bar carries the open things as tabs (SHELL-21), they stand in the place of the breadcrumb."),
         Chg("2026-12-22", "SHELL-17", "9e05fb7b", "The tools of the thing in front (SHELL-21) stand before the icons of the whole app and are not counted with them."),
         Chg("2026-12-22", "LIST-09", "ec6d50e5", "Row actions may be quiet: with a mouse they show on the row that is pointed at or has the focus, on a touch screen always."),
-        Chg("2026-12-22", "LIST-17", "4467fbea", "The folders a user made may stand in the menu as a tree in the rows of the menu, with a search field above it."),
+        Chg("2026-12-22", "LIST-17", "1643fdb7", "The folders a user made may stand in the menu as a tree in the rows of the menu, with a search field above it."),
         Add("2026-12-22", "SHELL-21", "603241bb", "New: documents, connections and terminals that stay open are tabs in the header bar, with their state, an X, a plus and the tools of the one in front."),
         Add("2026-12-22", "SHELL-22", "34fd63b6", "New: a button at the start of the header bar folds the menu to a rail of its icons."),
     ];

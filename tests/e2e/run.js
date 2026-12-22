@@ -11414,6 +11414,9 @@ function seenAt(page, selector) {
       await page.hover('[data-worktabs] .mat-worktab:last-child');
       await page.mouse.wheel(0, -300);
       await page.waitForFunction(b => document.querySelector('[data-worktabs]').scrollLeft < b, before, { timeout: 3000 });
+      // tools that come into the bar make the strip narrower: the tab in front does not slide out of it
+      await page.evaluate(() => { const w = document.createElement('div'); w.className = 'mat-topbar__tools'; for (let i = 0; i < 6; i++) { w.innerHTML += '<button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="Tool"></button>'; } document.querySelector('.mat-topbar').appendChild(w); });
+      await page.waitForFunction(() => { const s = document.querySelector('[data-worktabs]').getBoundingClientRect(), t = document.querySelector('.mat-worktab.is-active').getBoundingClientRect(); return t.left >= s.left - 1 && t.right <= s.right + 1; }, null, { timeout: 3000 });
     });
     await ctx.close();
   }
