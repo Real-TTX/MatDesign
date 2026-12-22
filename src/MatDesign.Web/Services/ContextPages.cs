@@ -60,6 +60,8 @@ public static class ContextPages
             "The toolbar above, the table, the pagination directly under it and the actions below. Search, Filter and Sort work in this page.",
             [
                 new("toolbar", ".mat-toolbar"),
+                new("views", ".mat-views", "list&views=1"),
+                new("columns", "dialog.mat-dialog[open]", "list&views=1", "[data-dialog-open=\"sample-columns\"]"),
                 new("table", ".mat-table-wrap"),
                 new("pager", ".mat-pager"),
                 new("gallery", ".mat-gallery", "gallery"),

@@ -45,6 +45,7 @@ public static partial class ComponentProperties
         new("pill", "Status pill", ["pills"]),
         new("badge", "Badge", ["pills"]),
         new("tabs", "Tabs", ["tabs"]),
+        new("views", "Saved views", ["views"]),
         new("table", "Table", ["table"]),
         new("alert", "Alert", ["alerts"]),
         new("toast", "Toast", ["toasts"]),

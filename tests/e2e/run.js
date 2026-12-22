@@ -312,6 +312,194 @@ function seenAt(page, selector) {
     await ctx.close();
   }
 
+  // ---------------------------------------------------------------------------------------------------- the saved views of a list and its columns (LIST-19)
+  console.log('\nViews');
+  {
+    const LIST = '/Preview?app=matmail&view=list&views=1';
+    const { ctx, page } = await open(desktopOptions, LIST);
+    const item = name => page.locator('.mat-views__item').filter({ hasText: name });
+    const heads = () => page.$$eval('.mat-table thead th', list => list.map(t => t.textContent.trim()).slice(0, -1));
+    const query = () => [...new URL(page.url()).searchParams.entries()];
+    const go = async (act) => { await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle' }), act()]); };
+    // the fields of a form as they are posted, in their order
+    const posted = async (act) => {
+      const [request] = await Promise.all([page.waitForRequest(r => r.method() === 'POST'), page.waitForNavigation({ waitUntil: 'networkidle' }), act()]);
+      return [...new URLSearchParams(request.postData() || '').entries()];
+    };
+    const only = (fields, name) => fields.filter(f => f[0] === name).map(f => f[1]);
+
+    await check('the views stand above the toolbar, the current one is marked; a click on a view loads its address, and a reload shows the same', async () => {
+      const row = await page.locator('.mat-views').boundingBox(), toolbar = await page.locator('.mat-toolbar').boundingBox();
+      expectTrue(row.y + row.height <= toolbar.y, 'the views are not above the toolbar');
+      expect(await page.locator('.mat-views__item[aria-current="page"] > span:first-child').allTextContents(), ['All'], 'the current view');
+      const href = await item('Needs review').getAttribute('href');
+      await go(() => item('Needs review').click());
+      expect(page.url(), BASE + href, 'the address');
+      for (const again of [false, true]) {
+        if (again) { await page.reload({ waitUntil: 'networkidle' }); }
+        expect(await page.locator('.mat-views__item[aria-current="page"] > span:first-child').allTextContents(), ['Needs review'], 'the current view');
+        expect([...new Set(await page.locator('.mat-table .mat-pill').allTextContents())], ['Review'], 'the rows');
+        expect(await page.locator('.is-changed, .mat-views__save').count(), 0, 'a view as it was saved is changed');
+      }
+      const line = await page.$$eval('.mat-views__item', list => list.map(a => getComputedStyle(a).borderBottomColor));
+      expect(line[1], (await accentOf(page)).accent, 'the line of the current view');
+      expect(line[0], 'rgba(0, 0, 0, 0)', 'the line of another view');
+    });
+    await check('a filter on top of a view marks it as changed, with a dot and a word, and Save view posts its key and the state of the list', async () => {
+      await page.click('[data-dialog-open="sample-filter"]');
+      await page.selectOption('#sample-f-category', { index: 1 });
+      const category = await page.inputValue('#sample-f-category');
+      await go(() => page.click('#sample-filter button[type=submit]'));
+      const current = page.locator('.mat-views__item.is-changed');
+      expect(await current.count(), 1, 'changed views');
+      expect((await current.textContent()).replace(/\s+/g, ' ').trim(), 'Needs review 3 changed', 'what a screen reader reads');
+      expect(await current.evaluate(a => [getComputedStyle(a, '::after').width, getComputedStyle(a, '::after').backgroundColor]), ['7px', (await accentOf(page)).accent], 'the dot');
+      const before = page.url();
+      const fields = await posted(() => page.click('.mat-views__save button'));
+      expect([only(fields, 'view'), only(fields, 'status'), only(fields, 'category')], [['review'], ['Review'], [category]], 'what is posted');
+      expect(new URL(page.url()).searchParams.get('category'), category, 'the list comes back as it was: ' + before);
+    });
+    await check('New view asks for a name: the focus is in it, an empty name is not sent, and the state of the list goes along', async () => {
+      await page.goto(BASE + LIST + '&saved=failed&status=Failed&cols=name,date', { waitUntil: 'networkidle' });
+      await page.click('.mat-views__add');
+      expect(await page.evaluate(() => document.activeElement.id), 'sample-view-name', 'the focus');
+      const field = await page.locator('#sample-view-name').boundingBox(), save = page.locator('#sample-view-new .mat-dialog__foot button').first();
+      expectTrue((await save.boundingBox()).y > field.y + field.height, 'the buttons are not under the fields');
+      const url = page.url();
+      await save.click();
+      expect([page.url(), await page.locator('#sample-view-name').getAttribute('aria-invalid'), (await page.locator('#sample-view-name-error').textContent()).trim()], [url, 'true', 'Please fill in this field.'], 'after an empty name');
+      await page.fill('#sample-view-name', 'x'.repeat(50));
+      expect((await page.inputValue('#sample-view-name')).length, 40, 'the length of a name');
+      await page.fill('#sample-view-name', 'Failed & old');
+      await page.click('#sample-view-new .mat-switch:has(#sample-view-default)');
+      const fields = await posted(() => page.keyboard.press('Enter'));
+      expect([only(fields, 'name'), only(fields, 'default'), only(fields, 'shared'), only(fields, 'status'), only(fields, 'cols'), only(fields, 'view')],
+        [['Failed & old'], ['true'], [], ['Failed'], ['name,date'], []], 'what is posted');
+    });
+    await check('Views: a handle moves a view with the keyboard and with the pointer, never above the ones of the app, and Apply posts the order and every name', async () => {
+      await page.goto(BASE + LIST, { waitUntil: 'networkidle' });
+      await page.click('.mat-views__manage');
+      const dialog = page.locator('#sample-views-manage');
+      const titles = () => dialog.locator('.mat-item__title').allTextContents();
+      expect(await titles(), ['All', 'Needs review', 'Failed', 'Finance', 'Family'], 'the views');
+      expectTrue(await dialog.evaluate(d => d.contains(document.activeElement)), 'the focus is not in the dialog');
+      const lefts = await dialog.locator('.mat-item__title').evaluateAll(list => [...new Set(list.map(t => Math.round(t.getBoundingClientRect().left)))]);
+      expect(lefts.length, 1, 'the names do not stand in one line: ' + lefts.join());
+      const review = dialog.locator('[data-item-key="review"] .mat-item__handle');
+      await review.focus();
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Escape');
+      expect([await dialog.evaluate(d => d.open), await titles()], [true, ['All', 'Needs review', 'Failed', 'Finance', 'Family']], 'Escape puts the row back and leaves the dialog open');
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Space');
+      expect(await titles(), ['All', 'Failed', 'Finance', 'Needs review', 'Family'], 'after the keys');
+      // the pointer: Family up to the top of the ones that can be moved
+      await page.waitForTimeout(300);
+      const from = await dialog.locator('[data-item-key="family"] .mat-item__handle').boundingBox(), to = await dialog.locator('[data-item-key="all"]').boundingBox();
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 12 });
+      await page.mouse.up();
+      expect(await titles(), ['All', 'Family', 'Failed', 'Finance', 'Needs review'], 'after the pointer');
+      const fields = await posted(() => dialog.locator('> form > .mat-dialog__foot button[type=submit]').click());
+      expect(only(fields, 'order'), ['family', 'failed', 'finance', 'review'], 'the order');
+      expect(fields.filter(f => f[0].startsWith('rename[')), [['rename[review]', 'Needs review'], ['rename[failed]', 'Failed'], ['rename[finance]', 'Finance'], ['rename[family]', 'Family']], 'the names');
+      expect(only(fields, 'delete'), [], 'nothing is deleted');
+    });
+    await check('Rename is a dialog of its own: Cancel puts the name back, Save posts the new one; Delete asks first and posts the key', async () => {
+      await page.click('.mat-views__manage');
+      const dialog = page.locator('#sample-views-manage'), rename = key => dialog.locator(`[data-item-key="${key}"] [data-dialog-open]`);
+      expect(await dialog.locator('.mat-itemlist input:not([type=hidden])').count(), 0, 'a field in a row');
+      await rename('failed').click();
+      const name = page.locator('input[name="rename[failed]"]');
+      expect(await page.evaluate(() => document.activeElement.name), 'rename[failed]', 'the focus');
+      await name.fill('Not this one');
+      await page.keyboard.press('Escape');
+      expect([await dialog.evaluate(d => d.open), await name.inputValue()], [true, 'Failed'], 'after Escape');
+      await rename('failed').click();
+      await name.fill('');
+      await page.locator('dialog[open] dialog[open] button[type=submit]').click();
+      expect(await name.getAttribute('aria-invalid'), 'true', 'an empty name is refused');
+      await name.fill('Broken');
+      const renamed = await posted(() => page.keyboard.press('Enter'));
+      expect([only(renamed, 'rename[failed]'), only(renamed, 'rename[review]'), only(renamed, 'delete')], [['Broken'], ['Needs review'], []], 'what Rename posts');
+
+      await page.click('.mat-views__manage');
+      const url = page.url();
+      await dialog.locator('[data-item-key="finance"] button[name="delete"]').click();
+      const ask = page.locator('dialog[open]').last();
+      expectTrue((await ask.textContent()).includes('Delete the view “Finance”?'), 'the question: ' + await ask.textContent());
+      await ask.locator('.mat-btn--secondary').click();
+      expect([page.url(), await dialog.evaluate(d => d.open)], [url, true], 'after No');
+      await dialog.locator('[data-item-key="finance"] button[name="delete"]').click();
+      const gone = await posted(() => page.locator('dialog[open]').last().locator('.mat-btn--danger').click());
+      expect(only(gone, 'delete'), ['finance'], 'the key');
+    });
+    await check('Columns: one is taken out and two change places with the keyboard; the address has cols in the new order and the table follows; Reset brings the own columns back', async () => {
+      await page.goto(BASE + LIST + '&saved=review&status=Review', { waitUntil: 'networkidle' });
+      expect(await heads(), ['Name', 'Category', 'Status', 'Size', 'Date'], 'the own columns');
+      await page.click('[data-dialog-open="sample-columns"]');
+      const dialog = page.locator('#sample-columns');
+      expect(await dialog.locator('#sample-columns-name').evaluate(i => [i.checked, i.disabled]), [true, true], 'the column that names the row');
+      await dialog.locator('label:has(#sample-columns-size)').click();
+      await dialog.locator('[data-item-key="category"] .mat-item__handle').focus();
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Space');
+      await go(() => dialog.locator('button[type=submit]').click());
+      expect(query().filter(([k]) => k === 'cols').map(([, v]) => v), ['name', 'status', 'category', 'date'], 'cols');
+      expect(query().filter(([k]) => ['saved', 'status', 'views'].includes(k)).map(p => p.join('=')).sort(), ['saved=review', 'status=Review', 'views=1'], 'the state');
+      expect(await heads(), ['Name', 'Status', 'Category', 'Date'], 'the columns of the table');
+      expect(await page.locator('.mat-views__item.is-changed').count(), 1, 'the view is changed by its columns');
+      await page.click('[data-dialog-open="sample-columns"]');
+      expect(await dialog.locator('.mat-item__title').allTextContents(), ['Name', 'Status', 'Category', 'Date', 'Size'], 'the dialog shows them in their order, the hidden one last');
+      await go(() => dialog.locator('.mat-btn-row a').click());
+      expect([new URL(page.url()).searchParams.has('cols'), await heads()], [false, ['Name', 'Category', 'Status', 'Size', 'Date']], 'after Reset');
+    });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(phoneOptions, '/Preview?app=matmail&view=list&views=1&saved=family&category=Family&q=a');
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await check('on a phone the row scrolls in itself, the page does not, and the current view is in sight', async () => {
+      const row = await page.$eval('.mat-views__list', l => ({ over: l.scrollWidth - l.clientWidth, at: l.scrollLeft, left: l.getBoundingClientRect().left, right: l.getBoundingClientRect().right }));
+      expectTrue(row.over > 20 && row.at > 0, 'the row does not scroll: ' + JSON.stringify(row));
+      expect(await wide(), 0, 'the page scrolls sideways by');
+      const current = await page.locator('.mat-views__item[aria-current="page"]').boundingBox();
+      expectTrue(current.x >= row.left - 1 && current.x + current.width <= row.right + 1, `the current view is at ${current.x} to ${current.x + current.width}, the row from ${row.left} to ${row.right}`);
+    });
+    await check('on a phone the three tools are icons of 44 px with their names, and the dialogs fit the screen', async () => {
+      const tools = await page.$$eval('.mat-views__tools .mat-btn', list => list.map(b => { const r = b.getBoundingClientRect(), t = b.querySelector('span').getBoundingClientRect(); return { name: b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), text: t.width <= 1 }; }));
+      expect(tools, ['Save view', 'New view', 'Views'].map(name => ({ name, w: 44, h: 44, text: true })), 'the tools');
+      for (const opener of ['.mat-views__add', '.mat-views__manage', '[data-dialog-open="sample-columns"]']) {
+        await page.locator(opener).tap();
+        const d = await page.$eval('dialog[open]', e => { const b = e.querySelector('.mat-dialog__body'); return { over: b.scrollWidth - b.clientWidth, w: Math.round(e.getBoundingClientRect().width) }; });
+        expect(d, { over: 0, w: 390 }, 'the dialog of ' + opener);
+        await page.locator('dialog[open] > form > .mat-dialog__head [data-dialog-close]').tap();
+      }
+      expect(await wide(), 0, 'the page scrolls sideways by');
+    });
+    await check('on a phone the columns say which values the card of a row shows and in which order (TABLE-02)', async () => {
+      await page.goto(BASE + '/Preview?app=matmail&view=list&views=1&cols=name,date,status', { waitUntil: 'networkidle' });
+      const cells = await page.$$eval('.mat-table tbody tr:first-child td[data-label]', list => list.map(td => ({ label: td.dataset.label, y: Math.round(td.getBoundingClientRect().bottom), x: Math.round(td.getBoundingClientRect().left) })));
+      expect(cells.map(c => c.label), ['Name', 'Date', 'Status'], 'the values');
+      cells.slice(1).forEach((c, i) => expectTrue(c.y > cells[i].y + 8 || (Math.abs(c.y - cells[i].y) <= 8 && c.x > cells[i].x), `${c.label} does not stand after ${cells[i].label}`));
+    });
+    await ctx.close();
+  }
+  await check('without JavaScript the views are links in a row that can be scrolled', async () => {
+    const ctx = await browser.newContext({ ...phoneOptions, javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto(BASE + '/Preview?app=matmail&view=list&views=1', { waitUntil: 'load' });
+    await Promise.all([page.waitForNavigation(), page.locator('.mat-views__item').filter({ hasText: 'Needs review' }).tap()]);
+    expect(await page.locator('.mat-views__item[aria-current="page"] > span:first-child').allTextContents(), ['Needs review'], 'the current view');
+    await ctx.close();
+  });
+
   // ---------------------------------------------------------------------------------------------------- dialogs on a phone
   console.log('\nDialogs on a phone');
   {
@@ -8870,8 +9058,8 @@ function seenAt(page, selector) {
         expect(await page.locator('main h1').count(), 1, 'h1');
         expect(await page.locator('a.mat-tab.is-active[href="/Studio/Brand/Components"]').count(), 1, 'the tab');
         expect(await page.locator('a.mat-nav__item.is-active[href="/Studio/Brand"]').count(), 1, 'the menu item');
-        expect(await page.locator('[data-prop-row]').count(), 73, 'rows');
-        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 18, 'previews');
+        expect(await page.locator('[data-prop-row]').count(), 74, 'rows');
+        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 19, 'previews');
         expect(await page.locator('form [data-brand-preview]').count(), 0, 'a preview is not in the form');
         expect(await page.locator('[data-prop-group="btn"] .mat-btn').count() > 0, true, 'the real buttons of the documentation');
         expect(await page.locator('[data-prop-group="dialog"] dialog.mat-dialog:visible').count(), 1, 'the dialog is drawn');
@@ -9919,11 +10107,13 @@ function seenAt(page, selector) {
     await check('the buttons of a wizard (the ones that show) are targets of 44 px', async () => {
       await holds('.mat-wizard__actions > .mat-btn', 8);
     });
-    await check('the remove buttons of chips and tags, the pager, the tabs, the segmented control, the carousel dots and the sort links are targets of 44 px', async () => {
+    await check('the remove buttons of chips and tags, the pager, the tabs, the saved views and their tools, the segmented control, the carousel dots and the sort links are targets of 44 px', async () => {
       await holds('.mat-chip__x', 5);
       await holds('.mat-tagfield:not(.mat-tagfield--sm) .mat-chip__x', 3);
       await holds('.mat-pager__btn', 8);
       await holds('.mat-tab', 14);
+      await holds('.mat-views__item', 5);
+      await holds('.mat-views__tools .mat-btn', 3);
       await holds('.mat-seg__btn', 8);
       await holds('.mat-carousel__dot', 6);
       await holds('.mat-alert__close', 1);

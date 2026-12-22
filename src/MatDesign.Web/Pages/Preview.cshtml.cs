@@ -9,6 +9,7 @@ namespace MatDesign.Web.Pages;
 /// <summary>
 /// A sample app of the family, drawn with the real shell and the real controls: it is what the preview frames of the site show.
 /// <c>?app=matmail&amp;theme=dark&amp;accent=%23ff6600&amp;view=list</c>. The search, filter and sort dialogs of the list work.
+/// <c>&amp;views=1</c> adds the saved views and the choice of the columns to the list (LIST-19);
 /// <c>&amp;action=1</c> adds a main action to the menu (SHELL-19) and <c>&amp;switcher=end</c> puts the switcher at the end of the menu (SHELL-15), <c>&amp;tenants=1</c> adds the tenants as choices to its popup.
 /// </summary>
 public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
@@ -42,6 +43,32 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
     public ToolbarModel? Toolbar { get; private set; }
 
     public PagerModel? Pager { get; private set; }
+
+    /// <summary>The columns of the table of the list, by key.</summary>
+    public static readonly IReadOnlyDictionary<string, string> ColumnNames = new Dictionary<string, string> { ["name"] = "Name", ["category"] = "Category", ["status"] = "Status", ["size"] = "Size", ["date"] = "Date" };
+
+    private static readonly string[] AllColumns = ["name", "category", "status", "size", "date"];
+
+    /// <summary>The columns shown, in their order: all of them unless <c>?views=1</c> and <c>&amp;cols=</c> choose.</summary>
+    public IReadOnlyList<string> Columns { get; private set; } = AllColumns;
+
+    /// <summary><c>?views=1</c>: the row of saved views above the toolbar; <c>&amp;saved=</c> is the one that is shown.</summary>
+    public MatUi.Razor.SavedViewsModel? SavedViews { get; private set; }
+
+    /// <summary><c>?views=1</c>: the dialog that chooses the columns.</summary>
+    public MatUi.Razor.ColumnsModel? ColumnChoices { get; private set; }
+
+    /// <summary>A saved view of the sample: a filter by status or category; <see cref="Own"/> views are the ones a person saved.</summary>
+    private sealed record SampleView(string Key, string Label, string? Status = null, string? Category = null, string? Tone = null, bool Own = true, bool Shared = false, bool IsDefault = false);
+
+    private static readonly SampleView[] SampleViews =
+    [
+        new("all", "All", Own: false),
+        new("review", "Needs review", Status: "Review", Tone: "warn", IsDefault: true),
+        new("failed", "Failed", Status: "Failed", Tone: "error", Shared: true),
+        new("finance", "Finance", Category: "Finance"),
+        new("family", "Family", Category: "Family"),
+    ];
 
     public MatApp App { get; private set; } = null!;
 
@@ -285,6 +312,15 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
             ["groupaction"] = GroupAction ? "1" : null,
             ["view"] = View,
         };
+        var withViews = View == "list" && Request.Query["views"].ToString() == "1";
+        var saved = SampleViews.FirstOrDefault(v => v.Key == Request.Query["saved"].ToString()) ?? SampleViews[0];
+        if (withViews)
+        {
+            Columns = MatUi.Razor.ListQuery.Columns(Request, AllColumns, AllColumns, "name");
+            keep["views"] = "1";
+            keep["saved"] = saved.Key;
+            keep["cols"] = Columns.SequenceEqual(AllColumns) ? null : string.Join(',', Columns);
+        }
 
         Toolbar = new ToolbarModel
         {
@@ -306,8 +342,54 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
                 new("status", "Status", [new("Done", "Done"), new("Review", "Review"), new("Failed", "Failed")], status),
             ],
             Keep = keep,
+            ColumnsDialogId = withViews ? "sample-columns" : null,
         };
         Pager = new PagerModel { Page = page, PageSize = PageSize, Total = matching.Count, Url = Toolbar.UrlWithPage };
+        if (withViews)
+        {
+            // the list starts with the newest first: only another order is a change
+            var sorted = sort != "date" || !descending;
+            var changed = q is not null || category != saved.Category || status != saved.Status || sorted || keep["cols"] is not null;
+            BuildViews(saved, changed, keep, new() { ["q"] = q, ["category"] = category, ["status"] = status, ["sort"] = sorted ? sort : null, ["dir"] = sorted ? (descending ? "desc" : "asc") : null });
+        }
+    }
+
+    /// <summary>The saved views of the list and the dialog of its columns (LIST-19): every view is an address of this page, and the state of the list goes along with every form.</summary>
+    private void BuildViews(SampleView current, bool changed, Dictionary<string, string?> keep, Dictionary<string, string?> tools)
+    {
+        static string Url(string path, IEnumerable<KeyValuePair<string, string?>> values)
+            => path + "?" + string.Join("&", values.Where(p => !string.IsNullOrEmpty(p.Value)).Select(p => $"{p.Key}={HttpUtility.UrlEncode(p.Value)}"));
+        var state = keep.Concat(tools).ToDictionary(p => p.Key, p => p.Value);
+        var action = Url("/api/demo/views", state);
+        SavedViews = new()
+        {
+            Id = "sample",
+            Label = "Views",
+            Items = SampleViews.Select(v => new MatUi.Razor.SavedView(
+                v.Key,
+                v.Label,
+                Url("/Preview", new Dictionary<string, string?>(keep) { ["saved"] = v.Key, ["cols"] = null, ["category"] = v.Category, ["status"] = v.Status }),
+                Samples.Count(s => (v.Status is null || s.Status == v.Status) && (v.Category is null || s.Detail == v.Category)),
+                v.Tone,
+                Active: v == current,
+                Changed: v == current && changed,
+                Fixed: !v.Own,
+                Shared: v.Shared,
+                IsDefault: v.IsDefault)).ToList(),
+            SaveAction = action,
+            CreateAction = action,
+            ManageAction = action,
+            CanShare = true,
+            Keep = state,
+        };
+        ColumnChoices = new()
+        {
+            Id = "sample",
+            Action = "/Preview",
+            Columns = [.. Columns.Concat(AllColumns.Except(Columns)).Select(c => new MatUi.Razor.ColumnChoice(c, ColumnNames[c], Columns.Contains(c), c == "name"))],
+            ResetUrl = Url("/Preview", state.Where(p => p.Key != "cols")),
+            Keep = state,
+        };
     }
 
     public static string Size(int kb) => kb >= 1024 ? $"{kb / 1024.0:0.#} MB" : $"{kb.ToString(CultureInfo.InvariantCulture)} KB";

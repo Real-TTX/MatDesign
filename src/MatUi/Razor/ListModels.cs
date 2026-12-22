@@ -52,6 +52,9 @@ public sealed class ToolbarModel
     /// <summary>The ways to show the list (list, tiles), as a switch at the end of the toolbar; empty: none.</summary>
     public IReadOnlyList<ViewOption> Views { get; init; } = [];
 
+    /// <summary>The id of the dialog "Columns" (<see cref="ColumnsModel.DialogId"/>): the toolbar has a button that opens it. Null: no button.</summary>
+    public string? ColumnsDialogId { get; init; }
+
     public int Total { get; init; }
 
     public int Matching { get; init; }
@@ -194,6 +197,23 @@ public static class ListQuery
     {
         var value = Text(request, name);
         return value is not null && allowed.Contains(value, StringComparer.Ordinal) ? value : null;
+    }
+
+    /// <summary>
+    /// The columns a list shows, in their order (the query value <c>cols</c>: repeated, as the dialog of <c>_MatColumns</c> sends it, or joined with commas, as an address the app writes). Only the
+    /// <paramref name="allowed"/> keys pass, each once; the <paramref name="fixedKeys"/> are always there (one that is missing comes first); without a known key the <paramref name="defaults"/> hold.
+    /// </summary>
+    public static IReadOnlyList<string> Columns(HttpRequest request, IReadOnlyCollection<string> allowed, IReadOnlyList<string> defaults, params string[] fixedKeys)
+    {
+        var chosen = request.Query["cols"].ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(key => allowed.Contains(key, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToList();
+        if (chosen.Count == 0)
+        {
+            return defaults;
+        }
+
+        chosen.InsertRange(0, fixedKeys.Where(key => !chosen.Contains(key, StringComparer.Ordinal)).ToList());
+        return chosen;
     }
 
     public static bool Descending(HttpRequest request, bool byDefault = false)

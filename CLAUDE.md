@@ -63,10 +63,11 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing the design and
 ```
 src/MatUi                  Razor class library = the toolkit. wwwroot/css (10 parts + matui-razor.css, not bundled), js/matui.js + matui.boot.js, img/matui-icons.svg;
                            Razor/ + Pages/Shared/_Mat*.cshtml = the Razor helpers of the .NET apps (namespace MatUi.Razor, docs/RAZOR.md): <mat-field>, <mat-buttons>, <mat-table>, <mat-tabs>/<mat-tab>,
-                           _MatToolbar/_MatPager/_MatEmpty/_MatFormSummary + ToolbarModel, PagerModel, ListQuery …, UiHtml, UiDates, UiPageModel; RazorKitTests.
+                           _MatToolbar/_MatViews/_MatColumns/_MatPager/_MatEmpty/_MatFormSummary + ToolbarModel, SavedViewsModel, ColumnsModel, PagerModel, ListQuery …, UiHtml, UiDates, UiPageModel; RazorKitTests.
                            UiTexts = every word of the helpers in German and English (UI culture, fallback German so a host without a culture stays as it was; apps add
                            or override with AddMatUiTexts, never a copy); RazorKitGoldenTests hold the markup to Golden/RazorKit/<scene>.<de|en>.html (German = what 0.17.0 drew)
                            The chart (TABLE-06): the section `chart` of js/matui.js draws `.mat-chart` from its table, its CSS is behind the stats in css/matui.controls.css; ChartTests, the block Chart of tests/e2e/run.js
+                           Saved views and columns (LIST-19): the section `views` of js/matui.js, CSS behind the tabs in css/matui.lists.css, Razor/SavedViewModels.cs; ViewsTests, the block Views of run.js
                            Packed as the NuGet package MatUi (version = MatUiVersion) by .github/workflows/matui-package.yml (GitHub Packages, --skip-duplicate, tag matui-v<x>)
 src/MatPlatform            the platform contract for .NET apps (docs/PLATFORM.md, README.md there), COPIED into the apps by tools/matplatform-copy.js; no app type in it, every file names its ASP.NET usings (System.* come from ImplicitUsings)
   MatApiDefinition.cs        the types of the contract and MatApiDefinition.Json (camelCase, nulls left out except a state value, letters not escaped)
@@ -164,7 +165,7 @@ src/MatDesign.Web          the site
                              in the foot or at the end of the menu: `ShellModel.SwitcherPlace`), _MenuSwitchPopup (its popup; menus grouped below a `NavSetParent`), _Head, _Toolbar, _Pager,
                              _DocSection + _Toc + _Component + _ContextPage (the components, layout and utilities pages), _AccentSwatches, _ContrastCard (+ _ContrastRows, _SchemeChecks), _FoundationsTabs
   Pages/Studio/Brand         the brand editor: names, a token table per group of the CSS (an input by kind, a colour picker, a reset), a preview outside the form, the contrast, a section per colour scheme; wwwroot/js/brand.js is its script (also of the next two)
-  Pages/Studio/BrandComponents  /Studio/Brand/Components: the 73 properties by component, each group with a table and the real control beside it (PropertyPreviews: the mapping to the catalogue, as data; Shared/_PropertyGroup, _BrandTabs); /Studio/Apps/Edit has the section Overrides of this app (same rows)
+  Pages/Studio/BrandComponents  /Studio/Brand/Components: the 74 properties by component, each group with a table and the real control beside it (PropertyPreviews: the mapping to the catalogue, as data; Shared/_PropertyGroup, _BrandTabs); /Studio/Apps/Edit has the section Overrides of this app (same rows)
   Pages/Studio/Brand         the brand editor: names, a token table per group of the CSS (an input by kind, a colour picker, a reset), a preview outside the form, the contrast; wwwroot/js/brand.js is its script
   Pages/Studio/Company       the Company page: the names and the accent of a blank site, the two templates and the switch (a question first, nothing is deleted); Setup has the company and the template as steps 1 and 2 (wwwroot/js/setup.js shows one at a time)
   wwwroot/css/site.css       the few documentation-only styles (doc-*); wwwroot/js/doc.js the "Try it" buttons, where the code is shown and the group-in-a-page panels
@@ -325,7 +326,7 @@ review of the whole book (what was found, what was added, what the owner has to 
 - Icons come from the sprite (`Ui.Icon("name")` / `#mat-i-name`); a name that is not in the sprite fails a test. No emoji, no icon font, no CDN.
 - Nothing is loaded from another site; apps copy the toolkit (`CODE-03`).
 - Component properties (`SPACE-06`): the shape of a control is changed through `--mat-<component>-<aspect>` (radius, height, pad-x/pad-y, border-width, gap, font size/weight; `btn`, `input`, `card`, `dialog`, `menu`, `tag`, `pill`, `badge`, `tabs`, `table`,
-  `alert`, `toast`, `switch`, `check`, `nav`, `topbar`, `search`, `chart`), never by overriding a class. **Every use is `var(--mat-btn-radius, var(--mat-radius))`: the fallback is a global token (a literal of the type only where there is none), the property
+  `alert`, `toast`, `switch`, `check`, `nav`, `topbar`, `search`, `chart`, `views`), never by overriding a class. **Every use is `var(--mat-btn-radius, var(--mat-radius))`: the fallback is a global token (a literal of the type only where there is none), the property
   has no value anywhere**, so an app that sets none computes what it always did. Declare each one with ONE line above the rule that uses it: `/* @prop btn | --mat-btn-radius | length | var(--mat-radius) | Corner radius of every button. */`
   (component, name, type colour|length|number|duration|font, fallback, description ending with a full stop), and add the component to `ComponentProperties.Components` with the catalogue components that show it. A new property of a control
   that is used with a fallback and has no `@prop` line fails `ComponentPropertiesTests`, so does a line with no use. No colour, no shadow, no `!important`; a height property is a floor (default `--mat-control-h`, 44 px on a touch screen: do not

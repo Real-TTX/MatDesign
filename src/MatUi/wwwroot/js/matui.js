@@ -113,6 +113,9 @@
                                             (detail.group, detail.open). API: MatUi.groups.set(group, open) / setAll(scope, open)
      data-dismiss                           close the alert around it
      data-view-switch="list|gallery"        switch between the two views of a list (remembered per data-view-key)
+     data-views                             the row of saved views above the toolbar of a list (LIST-19): <nav class="mat-views" aria-label="Views"> with a link per view. The views, their counts, what
+                                            is changed and the forms are the markup of the app; the script scrolls the current view into the row and puts back a name that was typed into a Rename
+                                            dialog (a field rename[key]) and not saved. Nothing is kept in the browser. API: MatUi.views.init
      data-shortcut="/"                      key that clicks the element, or focuses it when it is a text field (not while typing)
      data-rating                            a rating (FORM-22): a fieldset (.mat-rating) of native radio buttons that the script draws as stars (mat-rating--heart, --dot: hearts, dots); the
                                             pointer shows the value it is on, a click chooses it; or, with .mat-rating--readonly, a value shown (data-value="4.5", data-max 3 to 10, data-count
@@ -8995,6 +8998,26 @@
     update: function () { am.menus = null; amSend(); }
   };
 
+  // ------------------------------------------------------------------------------------ saved views (LIST-19, matui.lists.css)
+  // The row above a toolbar, its form and its dialogs are the markup of the app. The dialogs Views and Columns hold a list of rows with data-reorder (LIST-15): their fields are sent in the order of
+  // the document, so nothing has to be written after mat:reorder. openDialog puts the focus into the name of a new view (autofocus).
+  function vwShow(nav) {
+    var list = $('.mat-views__list', nav), current = $('.mat-views__item[aria-current]', nav);
+    if (list && current) { list.scrollLeft = current.offsetLeft - Math.max(0, (list.clientWidth - current.offsetWidth) / 2); }
+  }
+  function initViews(scope) {
+    if (scope && scope.matches && scope.matches('[data-views]')) { vwShow(scope); }
+    $$('[data-views]', scope).forEach(vwShow);
+  }
+  // the names of the Rename dialogs are fields of the one form of the dialog Views: a name that was typed and cancelled must not go along with the next Apply
+  doc.addEventListener('close', function (e) {
+    if (!e.target.matches || !e.target.matches('dialog.mat-dialog')) { return; }
+    $$('input[name^="rename["]', e.target).forEach(function (i) {
+      if (i.value !== i.defaultValue) { i.value = i.defaultValue; i.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+  }, true);
+  var views = { init: initViews };
+
   // ------------------------------------------------------------------------------------------------------- init
   // a meter is filled by data: <div class="mat-meter__fill" data-value="63"> (no inline style in the markup)
   function fillMeters(scope) {
@@ -9036,6 +9059,7 @@
     initSearches();
     initWizards();
     initCharts();
+    initViews();
     // the saved state of the submenus is applied without animating them
     root.classList.add('mat-nav-init');
     restoreBranches();
@@ -9087,7 +9111,8 @@
     search: search,
     wizard: wizard,
     chart: chart,
+    views: views,
     appMenu: appMenu,
-    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); initWizards(scope); initCharts(scope); restoreGroups(scope); }
+    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); initWizards(scope); initCharts(scope); initViews(scope); restoreGroups(scope); }
   };
 })();

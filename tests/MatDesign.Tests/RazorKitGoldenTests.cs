@@ -111,8 +111,40 @@ internal static class KitScenes
     /// <summary>A toolbar with its defaults (no label, no nouns, no names of the orders: the texts of the toolkit).</summary>
     public static ToolbarModel PlainToolbar() => new() { Id = "list", Action = "/List", SortOptions = [new SortOption("date", "Datum")], Total = 1, Matching = 1 };
 
+    /// <summary>The saved views of a list: one of the app ("Alle"), two of the person and one for everyone; <paramref name="changed"/>: the list differs from the current one.</summary>
+    public static SavedViewsModel Views(bool changed) => new()
+    {
+        Id = "invoices",
+        Items =
+        [
+            new SavedView("all", "Alle", "/Invoices", 1433, Fixed: true),
+            new SavedView("open", "Offen", "/Invoices?view=open&status=open", 13, Active: true, Changed: changed, IsDefault: true),
+            new SavedView("due", "Überfällig", "/Invoices?view=due&status=due", 3, "error", Shared: true),
+            new SavedView("drafts", "Entwürfe <2>", "/Invoices?view=drafts&status=draft", 2, "warn", Shared: true, IsDefault: true),
+            new SavedView("paid", "Bezahlt", "/Invoices?view=paid&status=paid"),
+        ],
+        SaveAction = "/Invoices?handler=SaveView",
+        CreateAction = "/Invoices?handler=CreateView",
+        ManageAction = "/Invoices?handler=ManageViews",
+        CanShare = changed,
+        Keep = new Dictionary<string, string?> { ["view"] = "open", ["status"] = "open", ["q"] = changed ? "Müller & Co" : null },
+    };
+
+    public static ColumnsModel Columns() => new()
+    {
+        Id = "invoices",
+        Action = "/Invoices",
+        Columns = [new ColumnChoice("number", "Nummer", true, Fixed: true), new ColumnChoice("customer", "Kunde", true), new ColumnChoice("total", "Betrag", true), new ColumnChoice("due", "Fällig", false)],
+        ResetUrl = "/Invoices?view=open",
+        Keep = new Dictionary<string, string?> { ["view"] = "open", ["cols"] = "number,customer,total", ["q"] = "" },
+    };
+
     public static readonly Dictionary<string, Func<object>> Partials = new()
     {
+        ["views"] = () => Views(changed: false),
+        ["views-changed"] = () => Views(changed: true),
+        ["columns"] = () => Columns(),
+        ["toolbar-columns"] = () => new ToolbarModel { Id = "invoices", Action = "/Invoices", Total = 2, Matching = 2, ColumnsDialogId = Columns().DialogId },
         ["toolbar-full"] = () => FullToolbar(),
         ["toolbar-plain"] = () => PlainToolbar(),
         ["pager"] = () => new PagerModel { Page = 6, PageSize = 10, Total = 200, Url = p => $"/Items?page={p}" },
@@ -225,7 +257,8 @@ internal static class KitServer
     {
         var client = (await App.Value).GetTestClient();
         var html = await client.GetStringAsync($"/kit/{scene}?culture={Uri.EscapeDataString(culture)}");
-        return html.Replace("\r\n", "\n");
+        // the anti-forgery token of a form that posts is another one every time
+        return System.Text.RegularExpressions.Regex.Replace(html, @"(<input name=""__RequestVerificationToken"" type=""hidden"" value="")[^""]+", "$1TOKEN").Replace("\r\n", "\n");
     }
 
     private static async Task<WebApplication> StartAsync()
@@ -265,6 +298,8 @@ public sealed class KitController : Controller
         var name = scene.Split('-')[0] switch
         {
             "toolbar" => "_MatToolbar",
+            "views" => "_MatViews",
+            "columns" => "_MatColumns",
             "pager" => "_MatPager",
             _ => "_MatEmpty",
         };

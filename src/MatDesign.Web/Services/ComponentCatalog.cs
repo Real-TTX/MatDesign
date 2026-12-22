@@ -1231,7 +1231,7 @@ public static class ComponentCatalog
     [
         "buttons", "button-group", "dropdown", "button-row",
         "fields", "input-types", "selects", "checks", "choices", "range", "slider", "number-stepper", "input-groups", "special-inputs", "rich-select", "checkbox-select", "tag-input", "search", "date-picker", "time-picker", "colour-picker", "code-input", "rating", "floating-labels", "form-layout", "form-grid", "validation",
-        "toolbar", "table", "table-groups", "pager", "gallery",
+        "toolbar", "views", "columns", "table", "table-groups", "pager", "gallery",
         "typography", "cards", "list-group", "accordion", "carousel", "avatars", "stat", "pills", "kv", "meter", "chart", "empty", "code",
         "tabs", "menu", "breadcrumb", "topbar", "steps", "wizard", "navmenu", "switcher", "toc", "footer",
         "alerts", "toasts", "dialogs", "popover", "tooltip", "spinner", "skeleton",

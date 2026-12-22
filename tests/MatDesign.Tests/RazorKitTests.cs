@@ -247,7 +247,7 @@ public sealed partial class RazorKitTests
     public void The_partials_are_compiled_into_the_library()
     {
         var items = new RazorCompiledItemLoader().LoadItems(typeof(FieldTagHelper).Assembly).Select(i => i.Identifier).ToList();
-        foreach (var partial in new[] { "_MatToolbar", "_MatPager", "_MatEmpty", "_MatFormSummary" })
+        foreach (var partial in new[] { "_MatToolbar", "_MatViews", "_MatColumns", "_MatPager", "_MatEmpty", "_MatFormSummary" })
         {
             Assert.Contains($"/Pages/Shared/{partial}.cshtml", items);
         }

@@ -44,6 +44,7 @@ public static partial class PropertyPreviews
         new("pill", "pills", 0),
         new("badge", "pills", 1),
         new("tabs", "tabs", 0),
+        new("views", "views", 1),
         new("table", "table", 0),
         new("alert", "alerts", 0),
         new("toast", "toasts", 0, Html: $"""

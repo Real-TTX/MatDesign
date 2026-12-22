@@ -248,5 +248,7 @@ public static partial class RuleChanges
         Chg("2026-12-02", "SPACE-03", "10432cff", "In a look a card lies on a soft shadow, in airy without its line; nothing lifts on hover there either."),
         Chg("2026-12-15", "DESK-08", "dd18b127", "A text exists in both languages as a pair where it is used or as a resource (no longer resx only); the setting Language takes effect at the next start (docs/LANGUAGES.md)."),
         Add("2026-12-22", "TABLE-06", "9610bbe1", "A chart is drawn from the table in its figure: the table stays readable, colour never carries the message alone, at most four series or six segments."),
+        Add("2026-12-22", "LIST-19", "924b7a94", "Saved views may stand as a row of links above the toolbar; the columns of a table are chosen and ordered in a dialog."),
+        Chg("2026-12-22", "LIST-05", "499ebc3b", "The row of saved views comes first, above the toolbar."),
     ];
 }

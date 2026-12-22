@@ -37,7 +37,15 @@
 @if (view == "list")
 {
     <div class="mat-list">
+        @if (Model.SavedViews is not null)
+        {
+            <partial name="_Views" model="Model.SavedViews" />
+        }
         <partial name="_Toolbar" model="Model.Toolbar" />
+        @if (Model.ColumnChoices is not null)
+        {
+            <partial name="_Columns" model="Model.ColumnChoices" />
+        }
         @if (Model.Items.Count == 0)
         {
             <div class="mat-empty">
@@ -51,16 +59,32 @@
             <div class="mat-table-wrap">
                 <table class="mat-table">
                     <caption class="mat-sr-only">Items</caption>
-                    <thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col" class="mat-num">Size</th><th scope="col">Date</th><th scope="col"><span class="mat-sr-only">Actions</span></th></tr></thead>
+                    <thead><tr>@foreach (var c in Model.Columns) { <th scope="col" class="@(c == "size" ? "mat-num" : null)">@PreviewModel.ColumnNames[c]</th> }<th scope="col"><span class="mat-sr-only">Actions</span></th></tr></thead>
                     <tbody>
                         @foreach (var s in Model.Items)
                         {
                             <tr>
-                                <td class="mat-table__primary" data-label="Name"><div class="mat-table__name"><a href="@Model.Query("form")">@s.Name</a></div></td>
-                                <td data-label="Category">@s.Detail</td>
-                                <td data-label="Status"><span class="mat-pill mat-pill--@s.Tone">@s.Status</span></td>
-                                <td data-label="Size" class="mat-num mat-mono mat-table__keep-label">@PreviewModel.Size(s.Size)</td>
-                                <td data-label="Date" class="mat-mono">@s.Date.ToString("yyyy-MM-dd")</td>
+                                @foreach (var c in Model.Columns)
+                                {
+                                    switch (c)
+                                    {
+                                        case "name":
+                                            <td class="mat-table__primary" data-label="Name"><div class="mat-table__name"><a href="@Model.Query("form")">@s.Name</a></div></td>
+                                            break;
+                                        case "category":
+                                            <td data-label="Category">@s.Detail</td>
+                                            break;
+                                        case "status":
+                                            <td data-label="Status"><span class="mat-pill mat-pill--@s.Tone">@s.Status</span></td>
+                                            break;
+                                        case "size":
+                                            <td data-label="Size" class="mat-num mat-mono mat-table__keep-label">@PreviewModel.Size(s.Size)</td>
+                                            break;
+                                        case "date":
+                                            <td data-label="Date" class="mat-mono">@s.Date.ToString("yyyy-MM-dd")</td>
+                                            break;
+                                    }
+                                }
                                 <td class="mat-table__cell-actions">
                                     <div class="mat-table__actions">
                                         <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="@Model.Query("form")" aria-label="Edit @s.Name" data-tip="Edit">@Ui.Icon("edit")</a>

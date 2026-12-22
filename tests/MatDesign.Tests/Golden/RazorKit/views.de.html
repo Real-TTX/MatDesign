@@ -1,0 +1,216 @@
+
+<nav class="mat-views" id="invoices-views" aria-label="Ansichten" data-views>
+    <div class="mat-views__list">
+            <a class="mat-views__item" href="/Invoices">
+                <span>Alle</span>
+                    <span class="mat-badge mat-badge--soft">1.433</span>
+            </a>
+            <a class="mat-views__item is-active" href="/Invoices?view=open&amp;status=open" aria-current="page">
+                <span>Offen</span>
+                    <span class="mat-badge mat-badge--soft">13</span>
+            </a>
+            <a class="mat-views__item" href="/Invoices?view=due&amp;status=due">
+                <span>&#xDC;berf&#xE4;llig</span>
+                    <span class="mat-badge mat-badge--error">3</span>
+            </a>
+            <a class="mat-views__item" href="/Invoices?view=drafts&amp;status=draft">
+                <span>Entw&#xFC;rfe &lt;2&gt;</span>
+                    <span class="mat-badge mat-badge--warn">2</span>
+            </a>
+            <a class="mat-views__item" href="/Invoices?view=paid&amp;status=paid">
+                <span>Bezahlt</span>
+            </a>
+    </div>
+        <div class="mat-views__tools">
+                <button type="button" class="mat-btn mat-btn--ghost mat-views__add" data-dialog-open="invoices-view-new" aria-haspopup="dialog"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-plus"></use></svg><span>Neue Ansicht</span></button>
+                <button type="button" class="mat-btn mat-btn--ghost mat-views__manage" data-dialog-open="invoices-views-manage" aria-haspopup="dialog"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-settings"></use></svg><span>Ansichten</span></button>
+        </div>
+</nav>
+
+    <dialog class="mat-dialog mat-dialog--sm" id="invoices-view-new" aria-labelledby="invoices-view-new-title">
+        <form class="mat-dialog__form" method="post" action="/Invoices?handler=CreateView" data-validate novalidate>
+            <div class="mat-dialog__head">
+                <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-plus"></use></svg>
+                <h2 class="mat-dialog__title" id="invoices-view-new-title">Neue Ansicht</h2>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Schließen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-x"></use></svg></button>
+            </div>
+            <div class="mat-dialog__body mat-form">
+                <div class="mat-field">
+                    <label class="mat-label" for="invoices-view-name">Name <span class="mat-req" aria-hidden="true">*</span></label>
+                    <input class="mat-input" type="text" id="invoices-view-name" name="name" value="" maxlength="40" required autofocus autocomplete="off" data-msg-required="Bitte ausfüllen." aria-describedby="invoices-view-name-error" />
+                    <span class="mat-error" id="invoices-view-name-error" aria-live="polite"></span>
+                </div>
+                <div class="mat-field">
+                    <label class="mat-switch"><input type="checkbox" id="invoices-view-default" name="default" value="true" /><span class="mat-switch__track"></span><span>Als Standard öffnen</span></label>
+                </div>
+                    <input type="hidden" name="status" value="open" />
+            </div>
+            <div class="mat-dialog__foot">
+                <div class="mat-btn-row mat-btn-row--plain">
+                    <button type="submit" class="mat-btn mat-btn--primary"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-save"></use></svg><span>Speichern</span></button>
+                    <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Abbrechen</button>
+                </div>
+            </div>
+        <input name="__RequestVerificationToken" type="hidden" value="TOKEN" /></form>
+    </dialog>
+
+    <dialog class="mat-dialog" id="invoices-views-manage" aria-labelledby="invoices-views-manage-title">
+        <form class="mat-dialog__form" method="post" action="/Invoices?handler=ManageViews" data-validate novalidate>
+                <dialog class="mat-dialog mat-dialog--sm" id="invoices-view-rename-0" aria-labelledby="invoices-view-rename-0-title">
+                    <div class="mat-dialog__form">
+                        <div class="mat-dialog__head">
+                            <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-edit"></use></svg>
+                            <h2 class="mat-dialog__title" id="invoices-view-rename-0-title">Umbenennen</h2>
+                            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Schließen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-x"></use></svg></button>
+                        </div>
+                        <div class="mat-dialog__body mat-form">
+                            <div class="mat-field">
+                                <label class="mat-label" for="invoices-view-rename-0-name">Name <span class="mat-req" aria-hidden="true">*</span></label>
+                                <input class="mat-input" type="text" id="invoices-view-rename-0-name" name="rename[open]" value="Offen" maxlength="40" required autofocus autocomplete="off" data-msg-required="Bitte ausfüllen." aria-describedby="invoices-view-rename-0-error" />
+                                <span class="mat-error" id="invoices-view-rename-0-error" aria-live="polite"></span>
+                            </div>
+                        </div>
+                        <div class="mat-dialog__foot">
+                            <div class="mat-btn-row mat-btn-row--plain">
+                                <button type="submit" class="mat-btn mat-btn--primary"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-save"></use></svg><span>Speichern</span></button>
+                                <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Abbrechen</button>
+                            </div>
+                        </div>
+                    </div>
+                </dialog>
+                <dialog class="mat-dialog mat-dialog--sm" id="invoices-view-rename-1" aria-labelledby="invoices-view-rename-1-title">
+                    <div class="mat-dialog__form">
+                        <div class="mat-dialog__head">
+                            <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-edit"></use></svg>
+                            <h2 class="mat-dialog__title" id="invoices-view-rename-1-title">Umbenennen</h2>
+                            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Schließen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-x"></use></svg></button>
+                        </div>
+                        <div class="mat-dialog__body mat-form">
+                            <div class="mat-field">
+                                <label class="mat-label" for="invoices-view-rename-1-name">Name <span class="mat-req" aria-hidden="true">*</span></label>
+                                <input class="mat-input" type="text" id="invoices-view-rename-1-name" name="rename[due]" value="&#xDC;berf&#xE4;llig" maxlength="40" required autofocus autocomplete="off" data-msg-required="Bitte ausfüllen." aria-describedby="invoices-view-rename-1-error" />
+                                <span class="mat-error" id="invoices-view-rename-1-error" aria-live="polite"></span>
+                            </div>
+                        </div>
+                        <div class="mat-dialog__foot">
+                            <div class="mat-btn-row mat-btn-row--plain">
+                                <button type="submit" class="mat-btn mat-btn--primary"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-save"></use></svg><span>Speichern</span></button>
+                                <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Abbrechen</button>
+                            </div>
+                        </div>
+                    </div>
+                </dialog>
+                <dialog class="mat-dialog mat-dialog--sm" id="invoices-view-rename-2" aria-labelledby="invoices-view-rename-2-title">
+                    <div class="mat-dialog__form">
+                        <div class="mat-dialog__head">
+                            <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-edit"></use></svg>
+                            <h2 class="mat-dialog__title" id="invoices-view-rename-2-title">Umbenennen</h2>
+                            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Schließen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-x"></use></svg></button>
+                        </div>
+                        <div class="mat-dialog__body mat-form">
+                            <div class="mat-field">
+                                <label class="mat-label" for="invoices-view-rename-2-name">Name <span class="mat-req" aria-hidden="true">*</span></label>
+                                <input class="mat-input" type="text" id="invoices-view-rename-2-name" name="rename[drafts]" value="Entw&#xFC;rfe &lt;2&gt;" maxlength="40" required autofocus autocomplete="off" data-msg-required="Bitte ausfüllen." aria-describedby="invoices-view-rename-2-error" />
+                                <span class="mat-error" id="invoices-view-rename-2-error" aria-live="polite"></span>
+                            </div>
+                        </div>
+                        <div class="mat-dialog__foot">
+                            <div class="mat-btn-row mat-btn-row--plain">
+                                <button type="submit" class="mat-btn mat-btn--primary"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-save"></use></svg><span>Speichern</span></button>
+                                <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Abbrechen</button>
+                            </div>
+                        </div>
+                    </div>
+                </dialog>
+                <dialog class="mat-dialog mat-dialog--sm" id="invoices-view-rename-3" aria-labelledby="invoices-view-rename-3-title">
+                    <div class="mat-dialog__form">
+                        <div class="mat-dialog__head">
+                            <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-edit"></use></svg>
+                            <h2 class="mat-dialog__title" id="invoices-view-rename-3-title">Umbenennen</h2>
+                            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Schließen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-x"></use></svg></button>
+                        </div>
+                        <div class="mat-dialog__body mat-form">
+                            <div class="mat-field">
+                                <label class="mat-label" for="invoices-view-rename-3-name">Name <span class="mat-req" aria-hidden="true">*</span></label>
+                                <input class="mat-input" type="text" id="invoices-view-rename-3-name" name="rename[paid]" value="Bezahlt" maxlength="40" required autofocus autocomplete="off" data-msg-required="Bitte ausfüllen." aria-describedby="invoices-view-rename-3-error" />
+                                <span class="mat-error" id="invoices-view-rename-3-error" aria-live="polite"></span>
+                            </div>
+                        </div>
+                        <div class="mat-dialog__foot">
+                            <div class="mat-btn-row mat-btn-row--plain">
+                                <button type="submit" class="mat-btn mat-btn--primary"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-save"></use></svg><span>Speichern</span></button>
+                                <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Abbrechen</button>
+                            </div>
+                        </div>
+                    </div>
+                </dialog>
+            <div class="mat-dialog__head">
+                <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-settings"></use></svg>
+                <h2 class="mat-dialog__title" id="invoices-views-manage-title">Ansichten</h2>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Schließen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-x"></use></svg></button>
+            </div>
+            <div class="mat-dialog__body">
+                <ul class="mat-itemlist mat-itemlist--inset" id="invoices-views-order" aria-labelledby="invoices-views-manage-title" data-itemlist data-reorder>
+                        <li class="mat-itemlist__group">
+                            <ul class="mat-itemlist__items">
+                                    <li class="mat-item" data-item-key="all">
+                                        <div class="mat-item__row">
+                                            <div class="mat-item__main"><span class="mat-item__body"><span class="mat-item__title">Alle</span></span></div>
+                                        </div>
+                                    </li>
+                            </ul>
+                        </li>
+                        <li class="mat-item" data-item-key="open">
+                            <div class="mat-item__row">
+                                <button type="button" class="mat-item__handle" aria-label="Offen verschieben" data-tip="Verschieben"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-menu"></use></svg></button>
+                                <div class="mat-item__main"><span class="mat-item__body"><span class="mat-item__title">Offen</span><span class="mat-item__text">Standard</span></span></div>
+                                <input type="hidden" name="order" value="open" />
+                                <div class="mat-item__aside">
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-dialog-open="invoices-view-rename-0" aria-haspopup="dialog" aria-label="Offen umbenennen" data-tip="Umbenennen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-edit"></use></svg></button>
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon" name="delete" value="open" formnovalidate aria-label="Offen löschen" data-tip="Löschen" data-confirm="Ansicht „Offen“ löschen?" data-confirm-danger data-confirm-ok="Löschen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-trash"></use></svg></button>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="mat-item" data-item-key="due">
+                            <div class="mat-item__row">
+                                <button type="button" class="mat-item__handle" aria-label="&#xDC;berf&#xE4;llig verschieben" data-tip="Verschieben"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-menu"></use></svg></button>
+                                <div class="mat-item__main"><span class="mat-item__body"><span class="mat-item__title">&#xDC;berf&#xE4;llig</span><span class="mat-item__text">für alle</span></span></div>
+                                <input type="hidden" name="order" value="due" />
+                                <div class="mat-item__aside">
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-dialog-open="invoices-view-rename-1" aria-haspopup="dialog" aria-label="&#xDC;berf&#xE4;llig umbenennen" data-tip="Umbenennen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-edit"></use></svg></button>
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon" name="delete" value="due" formnovalidate aria-label="&#xDC;berf&#xE4;llig löschen" data-tip="Löschen" data-confirm="Ansicht „&#xDC;berf&#xE4;llig“ löschen?" data-confirm-danger data-confirm-ok="Löschen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-trash"></use></svg></button>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="mat-item" data-item-key="drafts">
+                            <div class="mat-item__row">
+                                <button type="button" class="mat-item__handle" aria-label="Entw&#xFC;rfe &lt;2&gt; verschieben" data-tip="Verschieben"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-menu"></use></svg></button>
+                                <div class="mat-item__main"><span class="mat-item__body"><span class="mat-item__title">Entw&#xFC;rfe &lt;2&gt;</span><span class="mat-item__text">Standard &#xB7; für alle</span></span></div>
+                                <input type="hidden" name="order" value="drafts" />
+                                <div class="mat-item__aside">
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-dialog-open="invoices-view-rename-2" aria-haspopup="dialog" aria-label="Entw&#xFC;rfe &lt;2&gt; umbenennen" data-tip="Umbenennen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-edit"></use></svg></button>
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon" name="delete" value="drafts" formnovalidate aria-label="Entw&#xFC;rfe &lt;2&gt; löschen" data-tip="Löschen" data-confirm="Ansicht „Entw&#xFC;rfe &lt;2&gt;“ löschen?" data-confirm-danger data-confirm-ok="Löschen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-trash"></use></svg></button>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="mat-item" data-item-key="paid">
+                            <div class="mat-item__row">
+                                <button type="button" class="mat-item__handle" aria-label="Bezahlt verschieben" data-tip="Verschieben"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-menu"></use></svg></button>
+                                <div class="mat-item__main"><span class="mat-item__body"><span class="mat-item__title">Bezahlt</span></span></div>
+                                <input type="hidden" name="order" value="paid" />
+                                <div class="mat-item__aside">
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-dialog-open="invoices-view-rename-3" aria-haspopup="dialog" aria-label="Bezahlt umbenennen" data-tip="Umbenennen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-edit"></use></svg></button>
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon" name="delete" value="paid" formnovalidate aria-label="Bezahlt löschen" data-tip="Löschen" data-confirm="Ansicht „Bezahlt“ löschen?" data-confirm-danger data-confirm-ok="Löschen"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-trash"></use></svg></button>
+                                </div>
+                            </div>
+                        </li>
+                </ul>
+            </div>
+            <div class="mat-dialog__foot">
+                <div class="mat-btn-row mat-btn-row--plain">
+                    <button type="submit" class="mat-btn mat-btn--primary"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-check"></use></svg><span>Übernehmen</span></button>
+                    <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Abbrechen</button>
+                </div>
+            </div>
+        <input name="__RequestVerificationToken" type="hidden" value="TOKEN" /></form>
+    </dialog>

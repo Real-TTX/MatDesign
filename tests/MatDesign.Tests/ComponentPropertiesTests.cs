@@ -161,7 +161,8 @@ public sealed partial class ComponentPropertiesTests(WebApplicationFactory<Progr
         Assert.InRange(all.Count, 40, 75);
         foreach (var component in ComponentProperties.Components)
         {
-            Assert.InRange(ComponentProperties.Of(all, component.Id).Count(), 2, 7);
+            // the saved views look like tabs and take the properties of the tabs: only their gap is their own
+            Assert.InRange(ComponentProperties.Of(all, component.Id).Count(), component.Id == "views" ? 1 : 2, 7);
         }
 
         Assert.All(all, p => Assert.Contains(p.Type, ComponentProperties.Types));

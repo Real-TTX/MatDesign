@@ -210,6 +210,33 @@ public static class UiTexts
         T("Toolbar.Order", "Reihenfolge", "Order");
         T("Toolbar.Default", "Standard", "Default");
 
+        // the saved views of a list and the choice of its columns
+        T("Views.Label", "Ansichten", "Views");
+        T("Views.Changed", "geändert", "changed");
+        T("Views.Save", "Ansicht speichern", "Save view");
+        T("Views.New", "Neue Ansicht", "New view");
+        T("Views.Create", "Speichern", "Save");
+        T("Views.Name", "Name", "Name");
+        T("Views.Shared", "Für alle sichtbar", "Visible to everyone");
+        T("Views.Default", "Als Standard öffnen", "Open by default");
+        T("Views.Manage", "Ansichten", "Views");
+        T("Views.IsDefault", "Standard", "Default");
+        T("Views.IsShared", "für alle", "for everyone");
+        T("Views.Move", "{0} verschieben", "Move {0}");
+        T("Views.MoveTip", "Verschieben", "Move");
+        T("Views.Rename", "Umbenennen", "Rename");
+        T("Views.RenameOne", "{0} umbenennen", "Rename {0}");
+        T("Views.Delete", "Löschen", "Delete");
+        T("Views.DeleteOne", "{0} löschen", "Delete {0}");
+        T("Views.DeleteConfirm", "Ansicht „{0}“ löschen?", "Delete the view “{0}”?");
+        T("Views.Apply", "Übernehmen", "Apply");
+        T("Columns.Title", "Spalten", "Columns");
+        T("Columns.Fixed", "immer da", "always shown");
+        T("Columns.Move", "{0} verschieben", "Move {0}");
+        T("Columns.MoveTip", "Verschieben", "Move");
+        T("Columns.Apply", "Übernehmen", "Apply");
+        T("Columns.Reset", "Zurücksetzen", "Reset");
+
         // dialogs
         T("Dialog.Close", "Schließen", "Close");
         T("Dialog.Cancel", "Abbrechen", "Cancel");

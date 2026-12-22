@@ -227,6 +227,12 @@ and to the changelog, and a unit test fails for a script that sends one that is 
 - **CRUD is a list and a separate page** for create and edit (`LIST-01`). No inline editing, no modal for create or edit.
 - **A toolbar above every list and every gallery** (`LIST-02`), with **Filter and Sort as buttons that open dialogs, and the search as a button or, for a list that is searched all the time, as a field in the toolbar with the dialog buttons at its right end** (`LIST-03`). Use the pattern of the **Toolbar**
   component: one GET form, every dialog sends the whole state, tools in effect are shown as chips (`LIST-04`).
+- **Saved views** (`LIST-19`, optional): `<nav class="mat-views" aria-label="Views" data-views>` is the first child of `mat-list`, above the toolbar. `mat-views__list` holds a link `mat-views__item` per view (an ordinary address of the list; the current one
+  `is-active` with `aria-current="page"`; a count is a `mat-badge mat-badge--soft`), `mat-views__tools` at the end the buttons. **The app keeps the views and says what is changed**: then the current one gets `is-changed` and
+  `<span class="mat-sr-only">changed</span>`, and a form `mat-views__save` offers Save view. What the app receives, each time with the state of the list as hidden fields: `view` (save), `name`, `shared`, `default` (new view); from the dialog Views
+  `order` once per row in the new order, `rename[key]` for every name and `delete` with the key of the Delete button that was pressed. The names `view`, `name`, `shared`, `default` and `cols` are taken: no filter of the list uses them.
+  **Columns**: a button in the toolbar opens a GET form with a row per column (`mat-itemlist` with `data-itemlist data-reorder`, a handle, a check `name="cols"`); it sends `cols` once per ticked check in the order of the rows. The markup of
+  the dialogs is on the components page (**Saved views**, **Columns of a table**); .NET apps draw it with `_MatViews` and `_MatColumns` (docs/RAZOR.md). After markup was added later call `MatUi.views.init(root)`.
 - Pagination directly under the table (`LIST-06`), the list actions below it, left-aligned (`LIST-07`); *Delete* lives on the edit page (`LIST-08`).
 - **Buttons are always under the content** of a create or edit page, positive to negative: *Save*, *Back*, a space, *Delete* (`FORM-01`). Put them in `mat-btn-row`; the order is enforced.
 - Labels above, hints below, errors at the field; `novalidate` on the form and the messages from `data-msg-*` (`FORM-03`, `FORM-05`). A submit button with `formnovalidate` (*Delete*, *Save as draft*, a button that only
@@ -434,7 +440,7 @@ categories, an icon can be in several, with *General* and *Home automation* firs
 ## 4c. Change the shape of a control: component properties (`SPACE-06`)
 
 If the app wants its buttons square, its cards roomier or its tabs thicker, it does **not** override `.mat-btn`: it sets one of the documented properties `--mat-<component>-<aspect>`
-(73 of them: `--mat-btn-radius`, `--mat-card-pad`, `--mat-table-pad-y` ...; every one with its type and its default on **Foundations → Tokens → Component properties**, on the page of the component and at
+(74 of them: `--mat-btn-radius`, `--mat-card-pad`, `--mat-table-pad-y` ...; every one with its type and its default on **Foundations → Tokens → Component properties**, on the page of the component and at
 `/api/properties`). They have **no value in the toolkit**: each use is `var(--mat-btn-radius, var(--mat-radius))`, so an app that sets none looks exactly as before. Where you set it decides who gets it:
 
 ```css

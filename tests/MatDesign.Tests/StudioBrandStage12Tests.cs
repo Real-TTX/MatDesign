@@ -79,7 +79,7 @@ public sealed partial class StudioBrandStage12Tests : IClassFixture<WebApplicati
 
         Assert.Equal(1, html.Split("<h1").Length - 1);
         Assert.DoesNotMatch(StyleAttribute(), html);
-        Assert.Contains("73 properties in 18 components", html);
+        Assert.Contains("74 properties in 19 components", html);
         foreach (var property in Toolkit.EditableProperties)
         {
             Assert.Contains($"data-prop=\"{property.Name}\"", html);
@@ -87,7 +87,7 @@ public sealed partial class StudioBrandStage12Tests : IClassFixture<WebApplicati
             Assert.Contains($"id=\"component-{property.Key}\"", html);
         }
 
-        Assert.Equal(18, Regex.Matches(html, "data-prop-group=\"").Count);
+        Assert.Equal(19, Regex.Matches(html, "data-prop-group=\"").Count);
         Assert.Equal(6, Regex.Matches(html, "data-touch=\"true\"").Count);
         // the controls of the preview cannot submit the editor, and the inputs belong to the form by its id
         Assert.Contains("form=\"pv-none\"", html);
@@ -421,7 +421,7 @@ public sealed partial class StudioBrandStage12Tests : IClassFixture<WebApplicati
             Assert.Contains($"name=\"property:{property.Name}\"", html);
         }
 
-        Assert.Equal(18, Regex.Matches(html, "data-app=\"matx\"").Count(m => m.Index > 0) - Regex.Matches(html, "<html[^>]*data-app=\"matx\"").Count);
+        Assert.Equal(19, Regex.Matches(html, "data-app=\"matx\"").Count(m => m.Index > 0) - Regex.Matches(html, "<html[^>]*data-app=\"matx\"").Count);
         Assert.Contains("/js/brand.js", html);
         Assert.DoesNotMatch(StyleAttribute(), html);
         // a new app has no id to scope a preview to

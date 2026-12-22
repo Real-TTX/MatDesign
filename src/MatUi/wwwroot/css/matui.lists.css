@@ -1,12 +1,13 @@
 /* ==========================================================================
    MatUi · lists
-   The list block (toolbar -> applied filters -> table or gallery -> empty state -> pagination -> actions), tabs and the
+   The list block (saved views -> toolbar -> applied filters -> table or gallery -> empty state -> pagination -> actions), tabs and the
    context menu. A list or a gallery ALWAYS has the toolbar above it. FILTER and SORT are buttons that open a dialog, and so
    is SEARCH, unless the search is a field right in the toolbar with the dialog buttons at its right end (LIST-01 to LIST-03).
    ========================================================================== */
 
 /* ---- The list block: the order is fixed here, whatever the markup order ---- */
 .mat-list { display: flex; flex-direction: column; gap: var(--mat-space-4); min-width: 0; }
+.mat-list > .mat-views { order: -1; }
 .mat-list > .mat-toolbar { order: 0; }
 .mat-list > .mat-chips { order: 1; }
 .mat-list > .mat-table-wrap, .mat-list > .mat-gallery, .mat-list > .mat-itemlist { order: 2; }
@@ -287,6 +288,43 @@ a.mat-tile:hover { border-color: var(--mat-text-faint); background: var(--mat-su
 .mat-tab:hover { color: var(--mat-text); text-decoration: none; }
 .mat-tab[aria-selected="true"], .mat-tab.is-active { color: var(--mat-accent-text); border-bottom-color: var(--mat-accent); }
 .mat-tabpanel { padding-top: var(--mat-space-5); }
+
+/* ---- Saved views (LIST-19): the row above the toolbar of a list ----
+   <nav class="mat-views" aria-label="Views" data-views> holds .mat-views__list with a link .mat-views__item per view (its name, maybe a count as a badge) and .mat-views__tools at its end:
+   save the view (a form, only while the list differs from it), a new view and the views (buttons that open dialogs). A view looks like a tab and takes the properties of the tabs. The views
+   scroll inside their list and the tools stay. is-active is the view that is shown, is-changed says that the list is not as it was saved: a dot, and a word for a screen reader. */
+/* @prop views | --mat-views-gap | length | var(--mat-space-1) | Space between two saved views above a list (their height, padding, line and weight are those of the tabs). */
+.mat-views { display: flex; align-items: stretch; gap: var(--mat-space-3); min-width: 0; box-shadow: inset 0 -1px 0 var(--mat-border); }
+.mat-views__list { position: relative; display: flex; flex: 1 1 auto; gap: var(--mat-views-gap, var(--mat-space-1)); min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.mat-views__item {
+  display: inline-flex; flex: none; align-items: center; gap: var(--mat-space-2);
+  min-height: var(--mat-tabs-height, var(--mat-control-h)); padding: 0 var(--mat-tabs-pad-x, var(--mat-space-4));
+  border-bottom: var(--mat-tabs-indicator-width, 2px) solid transparent;
+  color: var(--mat-text-muted);
+  font-weight: var(--mat-tabs-font-weight, 600); white-space: nowrap; text-decoration: none;
+  transition: color var(--mat-dur-fast) var(--mat-ease), border-color var(--mat-dur-fast) var(--mat-ease);
+}
+.mat-views__item:hover { color: var(--mat-text); text-decoration: none; }
+/* the list clips what stands out of it, so the ring is drawn inside */
+.mat-views__item:focus-visible { border-radius: 0; box-shadow: inset 0 0 0 2px var(--mat-accent); }
+.mat-views__item.is-active { color: var(--mat-accent-text); border-bottom-color: var(--mat-accent); }
+.mat-views__item.is-changed::after { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--mat-accent); }
+.mat-views__tools { display: flex; flex: none; align-items: center; gap: var(--mat-space-1); }
+.mat-views__save, .mat-views__add, .mat-views__manage { flex: none; margin: 0; }
+.mat-views__tools .mat-btn { padding: 0 var(--mat-space-3); font-size: var(--mat-fs-sm); }
+/* on a phone the tools are icons (their name stays for a screen reader), so the views have the room */
+@media (max-width: 600px) {
+  .mat-views { gap: var(--mat-space-1); }
+  .mat-views__tools { gap: 0; }
+  .mat-views__tools .mat-btn { position: relative; padding: 0; width: var(--mat-btn-height, var(--mat-control-h)); }
+  .mat-views__tools .mat-btn > span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+}
+/* The rows of the dialogs Views and Columns: the handle stands in front of the name. The views that the app itself gives stand above the others in a group, where nothing can be moved; they have
+   no handle and keep its room, so all names stand in one line. */
+.mat-item__row > .mat-item__handle:first-child { margin-left: var(--mat-space-1); }
+.mat-item__row > .mat-item__handle:first-child + .mat-item__main { --mat-item-lead: 28px; padding-left: var(--mat-space-2); }
+.mat-itemlist[data-reorder] > .mat-itemlist__group:has(+ .mat-item) .mat-item__main { padding-left: calc(var(--mat-space-1) + var(--mat-control-h) + var(--mat-space-2)); }
+.mat-itemlist[data-reorder] > .mat-itemlist__group:has(+ .mat-item) .mat-item:last-child::after { content: ""; }
 
 /* ---- Context menu (the user menu, row menus). Positioned by matui.js. ---- */
 /* @prop menu | --mat-menu-radius | length | var(--mat-radius-lg) | Corner radius of a context menu. */

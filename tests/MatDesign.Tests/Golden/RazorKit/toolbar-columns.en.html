@@ -1,0 +1,20 @@
+
+<div class="mat-toolbar" role="toolbar" aria-label="Tools: List">
+    <div class="mat-input-icon mat-toolbar__search">
+        <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-search"></use></svg>
+        <input class="mat-input" type="search" id="invoices-q" name="q" form="invoices-form" placeholder="Search" aria-label="Search List" autocomplete="off" enterkeyhint="search" data-shortcut="/" />
+    </div>
+    <span class="mat-toolbar__spacer"></span>
+    <span class="mat-toolbar__info" aria-live="polite">2 entries</span>
+    <div class="mat-toolbar__end">
+            <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn" data-dialog-open="invoices-columns" aria-haspopup="dialog">
+                <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-columns"></use></svg><span>Columns</span>
+            </button>
+    </div>
+</div>
+
+
+<form id="invoices-form" method="get" action="/Invoices" hidden>
+</form>
+
+

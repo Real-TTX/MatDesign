@@ -99,7 +99,7 @@ Each stage ends with the build clean, the tests and the browser checks green, th
 | 8 | **Apps and versions:** which MatUi version each app uses, which are behind; polish, documentation, browser checks of the whole Studio | **done** |
 | 9 | **Setup assistant:** the first visit creates the administrator (name and password, kept as a hash in the volume), so the release compose file has no password and no variables | **done** |
 | 10 | **Brand and tokens** (docs/PRODUCT.md, stage 10): the item `brand`, a token editor with a live preview, the brand overlay in `matui.css`, releases and the archive, history, restore and checks | **done** |
-| 12 | **Token editor per component, per app and per colour scheme** (docs/PRODUCT.md, stage 12): the 73 component properties next to the real control with a live preview, overrides on `[data-app]`, tokens inside each colour scheme, the 44 px rule for touch targets | **done** |
+| 12 | **Token editor per component, per app and per colour scheme** (docs/PRODUCT.md, stage 12): the 74 component properties next to the real control with a live preview, overrides on `[data-app]`, tokens inside each colour scheme, the 44 px rule for touch targets | **done** |
 | 14 | **Demo data and templates** (docs/PRODUCT.md, stage 14): the item `tenant`, the setup assistant's company and template steps, the Company page, the template layer under `DesignData`, a site that names itself after its company, `IDENT-09` | **done** |
 | 15 | **White label build** (docs/PRODUCT.md, stage 15): the item `whitelabel` (prefix and product name), the renamer, the Build stage with checks on the renamed copy, a trial build, history, restore and a check | **done** |
 | 16 | **People and roles** (docs/PRODUCT.md, stage 16): `users.json` (more than one user, a role each), the three roles and their capabilities, a capability declared by every page and every handler that changes something and checked on the server, the people page, the account page, a lock-out per name and address, sessions that follow the person, history and activity that name them, a check, `CODE-10` | **done** |
@@ -136,7 +136,7 @@ shows the preview in light or in dark whatever the page is in, and works out the
 
 The brand item and its history grow by three maps; nothing else is new in the store.
 
-- **`Components`** on the brand: the name of a documented property (`--mat-btn-radius`, read from the `@prop` lines of the CSS by `ComponentProperties`) to one value, the same in light and dark. `ComponentTokens` turns each of the 73 into a
+- **`Components`** on the brand: the name of a documented property (`--mat-btn-radius`, read from the `@prop` lines of the CSS by `ComponentProperties`) to one value, the same in light and dark. `ComponentTokens` turns each of the 74 into a
   `PropertyToken` (a `BrandToken` for the kind and the limits, whether it is a touch target, what the control uses today). The limits are in code: a radius of 0 to 24 px, padding and gaps of 0 to 48 px, a border or the indicator of a tab of 0 to 4 px,
   the width of a dialog or a toast of 200 to 960 px, a weight of 100 to 900, the text of a table or the breadcrumb of 12 to 22 px and of a small label (tag, pill, badge) of 11 to 18 px, the parts of a switch and a check within a range (and the knob smaller than its track).
   A new property needs no code: it gets the limits of its name (`-radius`, `-pad-x`, `-font-size` ...), and a test fails while a length or a number has none.
