@@ -6013,6 +6013,265 @@ function seenAt(page, selector) {
     await ctx.close();
   }
 
+  // ---------------------------------------------------------------------------------------------------- the chart (TABLE-06)
+  console.log('\nChart');
+  {
+    // what is drawn, read from the attributes of the SVG, and what the table says: `at` is the number of the example
+    const readChart = (page, at) => page.evaluate(n => {
+      const fig = document.querySelectorAll('.doc-example__live .mat-chart')[n], num = (el, a) => Number(el.getAttribute(a));
+      const zero = fig.querySelector('line.mat-chart__axis');
+      return {
+        values: [...fig.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('td')].map(td => Number(td.dataset.value))),
+        bars: [...fig.querySelectorAll('.mat-chart__bar')].map(b => ({ s: num(b, 'data-series'), x: num(b, 'x'), y: num(b, 'y'), w: num(b, 'width'), h: num(b, 'height'), partial: b.classList.contains('is-partial') })),
+        dots: [...fig.querySelectorAll('.mat-chart__dot')].map(d => ({ s: num(d, 'data-series'), x: num(d, 'cx'), y: num(d, 'cy') })),
+        grid: [...fig.querySelectorAll('.mat-chart__grid')].map(l => num(l, 'y1')),
+        zero: zero ? num(zero, 'y1') : null,
+        ticks: [...fig.querySelectorAll('text.mat-chart__axis[text-anchor="end"]')].map(t => t.textContent),
+        labels: [...fig.querySelectorAll('text.mat-chart__axis[text-anchor="middle"]')].map(t => { const r = t.getBoundingClientRect(); return { text: t.textContent, left: r.left, right: r.right }; }),
+        legend: [...fig.querySelectorAll('.mat-chart__legend li')].map(li => li.textContent),
+      };
+    }, at);
+    const near = (a, b, what, off = 1) => expectTrue(Math.abs(a - b) <= off, `${what}: ${a} and ${b}`);
+    const { ctx, page } = await open(desktopOptions, '/Components/chart');
+    const fig = n => page.locator('.doc-example__live .mat-chart').nth(n);
+    const readout = n => fig(n).locator('.mat-chart__readout').textContent();
+
+    await check('every chart is drawn from its table: the drawing has the name of the figure, the table is hidden from the eye only', async () => {
+      const all = await page.$$eval('.doc-example__live .mat-chart', list => list.map(f => {
+        const svg = f.querySelector('svg.mat-chart__plot'), table = f.querySelector('table');
+        return {
+          ready: f.classList.contains('is-ready'), one: f.querySelectorAll('svg.mat-chart__plot, .mat-chart__legend, .mat-chart__readout, .mat-chart__toggle').length,
+          named: document.getElementById(svg.getAttribute('aria-labelledby')) === f.querySelector('figcaption'), role: svg.getAttribute('role'), stop: svg.getAttribute('tabindex'),
+          drawn: svg.querySelectorAll('[data-series]').length > 0, table: getComputedStyle(table).display !== 'none' && table.getBoundingClientRect().width <= 1, style: f.querySelectorAll('[style]').length,
+        };
+      }));
+      expectTrue(all.length >= 4, all.length + ' charts');
+      all.forEach((c, i) => expect(c, { ready: true, one: 4, named: true, role: 'group', stop: '0', drawn: true, table: true, style: 0 }, 'chart ' + (i + 1)));
+    });
+    await check('a bar has the height of its value and stands on the zero line; the series stand side by side; the running month is drawn in the tint and named in the legend', async () => {
+      const c = await readChart(page, 0);
+      const of = (row, s) => c.bars.filter(b => b.s === s)[row];
+      expect(c.bars.length, 24, 'the bars');
+      const scale = of(0, 1).h / c.values[0][0];
+      [[2, 1], [9, 1], [11, 2]].forEach(([row, s]) => near(of(row, s).h, c.values[row][s - 1] * scale, `the height of bar ${row + 1} of series ${s}`));
+      c.bars.forEach(b => near(b.y + b.h, c.zero, 'the foot of a bar', .1));
+      expectTrue(of(0, 2).x >= of(0, 1).x + of(0, 1).w + 1.9 && of(1, 1).x > of(0, 2).x + of(0, 2).w, 'the bars of a group are not side by side with a gap');
+      expect(c.bars.map((b, i) => b.partial ? i : -1).filter(i => i >= 0), [22, 23], 'the bars of the running month');
+      expect(c.legend, ['2026', '2025', 'in progress'], 'the legend');
+      expectTrue(c.grid.length >= 3 && c.grid.length <= 5, c.grid.length + ' grid lines');
+      expect(c.ticks.map(t => t.toLowerCase()), ['0', '20k', '40k', '60k', '80k'].map(t => t + '\u00a0€'), 'the numbers of the axis');
+    });
+    await check('a value below zero goes down from the zero line, in the same scale', async () => {
+      const c = await readChart(page, 1), at = c.values.findIndex(v => v[0] < 0);
+      const down = c.bars[at], up = c.bars[0];
+      near(down.y, c.zero, 'the top of the negative bar', .1);
+      expectTrue(down.y + down.h > c.zero + 5, 'the negative bar is not below the zero line');
+      near(up.y + up.h, c.zero, 'the foot of a positive bar', .1);
+      near(down.h / up.h, -c.values[at][0] / c.values[0][0], 'the share of the two heights', .02);
+      expectTrue(c.ticks.some(t => /^[-\u2212]/.test(t)), 'the axis has no number below zero: ' + c.ticks.join());
+    });
+    await check('stacked bars: one column for each category, the end of the stack is the sum, the parts do not touch', async () => {
+      const c = await readChart(page, 2), rows = c.values.length;
+      expect(c.bars.length, rows * 3, 'the parts');
+      const column = r => c.bars.slice(r * 3, r * 3 + 3), sum = r => c.values[r].reduce((a, b) => a + b, 0), top = r => c.zero - Math.min(...column(r).map(b => b.y));
+      near(top(0) / top(4), sum(0) / sum(4), 'the share of two stacks', .02);
+      column(0).forEach((b, i, all) => { expect(b.x, all[0].x, 'the column'); if (i) { expectTrue(b.y + b.h <= all[i - 1].y - 1.5, 'the parts of a stack touch'); } });
+    });
+    await check('a line has a point at each value, in the scale of the axis; the third series is dashed, in the drawing and in the legend', async () => {
+      const c = await readChart(page, 3);
+      expect(c.dots.length, 24, 'the points');
+      const of = (row, s) => c.dots.filter(d => d.s === s)[row], scale = (c.zero - of(0, 1).y) / c.values[0][0];
+      [[7, 1], [3, 2], [5, 3]].forEach(([row, s]) => near(c.zero - of(row, s).y, c.values[row][s - 1] * scale, `point ${row + 1} of series ${s}`));
+      const third = await fig(3).evaluate(f => ({ line: getComputedStyle(f.querySelector('.mat-chart__line[data-series="3"]')).strokeDasharray, first: getComputedStyle(f.querySelector('.mat-chart__line[data-series="1"]')).strokeDasharray, key: getComputedStyle(f.querySelector('.mat-chart__key[data-series="3"]')).borderTopStyle }));
+      expectTrue(third.line !== 'none' && third.first === 'none', 'the dashes: ' + JSON.stringify(third));
+      expect(third.key, 'dashed', 'the key in the legend');
+    });
+    await check('data-area draws a flat tint below the line and data-chart-max is the end of the axis', async () => {
+      const c = await readChart(page, 4);
+      expect(c.ticks[c.ticks.length - 1], '100\u00a0%', 'the last number of the axis');
+      expect(await fig(4).locator('.mat-chart__area').count(), 1, 'the area');
+    });
+    await check('a ring: one segment for each row, the middle is the foot of the table, the legend beside it has the value and the share', async () => {
+      const r = await fig(5).evaluate(f => {
+        const plot = f.querySelector('.mat-chart__plot').getBoundingClientRect(), legend = f.querySelector('.mat-chart__legend').getBoundingClientRect();
+        return {
+          segments: f.querySelectorAll('.mat-chart__seg').length, rows: f.querySelectorAll('tbody tr').length, middle: f.querySelector('.mat-chart__total').textContent, foot: f.querySelector('tfoot td').textContent,
+          legend: [...f.querySelectorAll('.mat-chart__legend li')].map(li => [...li.querySelectorAll('span:not(.mat-chart__key)')].map(s => s.textContent)), beside: legend.left >= plot.right - 1 && legend.top < plot.bottom,
+        };
+      });
+      expect(r.segments, r.rows, 'the segments');
+      expect(r.middle, r.foot, 'the middle of the ring');
+      expect(r.legend[0], ['Turntables', '48,920.00 €', '37\u00a0%'], 'the first line of the legend');
+      expectTrue(r.beside, 'the legend is not beside the ring');
+    });
+    await check('the arrow keys choose a category: its values are in the line under the drawing, mat:chart-select says which, Home, End and Escape work, and nothing moves', async () => {
+      await page.evaluate(() => { window.__chEvents = []; document.addEventListener('mat:chart-select', e => window.__chEvents.push(e.detail)); });
+      const height = () => fig(0).evaluate(f => Math.round(f.getBoundingClientRect().height));
+      const before = await height();
+      await fig(0).locator('.mat-chart__plot').focus();
+      expect(await readout(0), '', 'the line before a choice');
+      await page.keyboard.press('ArrowRight');
+      expect(await readout(0), 'Jan · 2026: 41,250.00 € · 2025: 38,400.00 €', 'the first category');
+      await page.keyboard.press('ArrowRight');
+      expect(await readout(0), 'Feb · 2026: 38,900.00 € · 2025: 36,150.00 €', 'the second category');
+      expect(await fig(0).locator('.mat-chart__bar.is-current').count(), 2, 'the marked bars');
+      await page.keyboard.press('End');
+      expect(await readout(0), 'Dec · in progress · 2026: 31,480.00 € · 2025: 61,200.00 €', 'the running month');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowLeft');
+      expect(await readout(0), 'Jan · 2026: 41,250.00 € · 2025: 38,400.00 €', 'the first one again');
+      expect(await page.evaluate(() => window.__chEvents), [
+        { index: 0, label: 'Jan', values: [41250, 38400] }, { index: 1, label: 'Feb', values: [38900, 36150] }, { index: 11, label: 'Dec', values: [31480, 61200] }, { index: 0, label: 'Jan', values: [41250, 38400] },
+      ], 'the events');
+      expect(await height(), before, 'the height of the figure');
+      await page.keyboard.press('Escape');
+      expect(await readout(0), '', 'the line after Escape');
+      expect(await fig(0).locator('.is-current').count(), 0, 'marks after Escape');
+    });
+    await check('the pointer over a category shows its values, also between the bars, and leaving the drawing ends it', async () => {
+      const svg = fig(3).locator('.mat-chart__plot');
+      await svg.scrollIntoViewIfNeeded();
+      const box = await svg.boundingBox(), dot = (await readChart(page, 3)).dots[2];
+      await page.mouse.move(box.x + dot.x + 6, box.y + box.height - 40);
+      expect(await readout(3), 'Week 43 · Phone: 1,285 · Desktop: 1,060 · Tablet: 322', 'the values under the pointer');
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height + 80);
+      expect(await readout(3), '', 'the line after the pointer has gone');
+      const ring = fig(5).locator('.mat-chart__plot');
+      await ring.scrollIntoViewIfNeeded();
+      const r = await ring.boundingBox();
+      await page.mouse.move(r.x + r.width / 2 + 85, r.y + r.height / 2 - 20);
+      expect(await readout(5), 'Turntables · Value: 48,920.00 € · 37\u00a0%', 'the segment under the pointer');
+      expect(await fig(5).locator('.mat-chart__legend li.is-current').textContent().then(t => t.startsWith('Turntables')), true, 'its line in the legend');
+      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+      expect(await readout(5), '', 'the middle of the ring is no segment');
+    });
+    await check('the button shows the table in place of the drawing and takes it back; it says its state with aria-pressed and keeps its place', async () => {
+      const state = () => fig(0).evaluate(f => {
+        const on = el => el.getBoundingClientRect().width > 1 && getComputedStyle(el).display !== 'none', b = f.querySelector('.mat-chart__toggle');
+        return { table: on(f.querySelector('table')), plot: on(f.querySelector('.mat-chart__plot')), legend: on(f.querySelector('.mat-chart__legend')), pressed: b.getAttribute('aria-pressed'), name: b.getAttribute('aria-label'), tip: b.getAttribute('data-tip'), top: Math.round(b.getBoundingClientRect().top - f.getBoundingClientRect().top) };
+      });
+      const drawn = { table: false, plot: true, legend: true, pressed: 'false', name: 'Show as table', tip: 'Show as table', top: (await state()).top };
+      expect(await state(), drawn, 'with the drawing');
+      await fig(0).locator('.mat-chart__toggle').click();
+      expect(await state(), { ...drawn, table: true, plot: false, legend: false, pressed: 'true', tip: 'Show as chart' }, 'with the table');
+      expect(await fig(0).locator('tbody tr').last().locator('th').textContent(), 'Dec (in progress)', 'the running month in the table');
+      await fig(0).locator('.mat-chart__toggle').click();
+      expect(await state(), drawn, 'with the drawing again');
+      expect(await page.evaluate(() => { const f = document.querySelector('.mat-chart'); return [window.MatUi.chart.table(f, true), f.classList.contains('is-table'), window.MatUi.chart.table(f, false), f.classList.contains('is-table')]; }), [true, true, true, false], 'MatUi.chart.table');
+    });
+    await check('a screen reader meets one group with the name of the chart and, after it, a table with its rows and headings; nothing of the drawing is in the tree', async () => {
+      const cdp = await ctx.newCDPSession(page);
+      const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+      const byId = new Map(nodes.map(n => [n.nodeId, n])), role = n => n.role && n.role.value, name = n => (n.name && n.name.value) || '';
+      const below = n => (n.childIds || []).map(id => byId.get(id)).filter(Boolean).flatMap(c => [c, ...below(c)]);
+      const group = nodes.find(n => !n.ignored && role(n) === 'group' && name(n) === 'Net revenue');
+      expectTrue(group, 'no group with the name of the chart');
+      expect(below(group).filter(n => !n.ignored).length, 0, 'what the group has inside');
+      const table = nodes.find(n => !n.ignored && role(n) === 'table' && below(n).some(c => name(c).startsWith('Dec')));
+      expectTrue(table, 'the table of the chart is not in the tree');
+      const count = r => below(table).filter(n => !n.ignored && role(n) === r).length;
+      expect([count('row'), count('rowheader'), count('columnheader'), count('cell')], [13, 12, 3, 24], 'rows, row headings, column headings and cells');
+    });
+    await check('MatUi.chart.refresh draws a changed table; with a fifth series the table stays and the drawing goes, and comes back when the table can be drawn again', async () => {
+      const was = await readChart(page, 1);
+      const r = await page.evaluate(() => {
+        const f = document.querySelectorAll('.doc-example__live .mat-chart')[1], cell = f.querySelector('tbody td'), head = f.querySelector('thead tr'), rows = [...f.querySelectorAll('tbody tr')];
+        cell.setAttribute('data-value', '4100'); cell.textContent = '4,100.00 €';
+        const drawn = window.MatUi.chart.refresh(f);
+        const after = { h: Number(f.querySelector('.mat-chart__bar').getAttribute('height')), svgs: f.querySelectorAll('.mat-chart__plot').length };
+        for (let s = 2; s <= 5; s++) {
+          head.append(Object.assign(document.createElement('th'), { scope: 'col', textContent: 'S' + s, className: 'added' }));
+          rows.forEach(tr => { const td = Object.assign(document.createElement('td'), { textContent: '1', className: 'added' }); td.setAttribute('data-value', '1'); td.setAttribute('data-label', 'S' + s); tr.append(td); });
+        }
+        const five = window.MatUi.chart.refresh(f);
+        const left = { svgs: f.querySelectorAll('.mat-chart__plot, .mat-chart__toggle, .mat-chart__legend').length, table: f.classList.contains('is-table') && f.querySelector('table').getBoundingClientRect().width > 100 };
+        f.querySelectorAll('.added').forEach(e => e.remove());
+        const again = window.MatUi.chart.refresh(f);
+        return { drawn, after, five, left, again, bars: f.querySelectorAll('.mat-chart__bar').length, hidden: f.querySelector('table').classList.contains('mat-sr-only') };
+      });
+      near(r.after.h, was.bars[0].h / 2, 'the first bar after its value was halved', 1.5);
+      expect({ drawn: r.drawn, svgs: r.after.svgs, five: r.five, left: r.left, again: r.again, bars: r.bars, hidden: r.hidden }, { drawn: true, svgs: 1, five: false, left: { svgs: 0, table: true }, again: true, bars: 6, hidden: true }, 'the states');
+    });
+    await check('a chart that is added later is drawn by MatUi.refresh, in the language of the page; an empty value is a gap and not a zero; seven segments stay a table', async () => {
+      const r = await page.evaluate(() => {
+        const host = document.createElement('div'), was = document.documentElement.lang;
+        const row = (name, value, partial) => `<tr${partial ? ' data-partial' : ''}><th scope="row">${name}</th><td data-label="Umsatz" data-value="${value}">${value}</td></tr>`;
+        const chart = (kind, rows) => `<figure class="mat-chart" data-chart="${kind}"><figcaption class="mat-chart__title">Umsatz ${kind}</figcaption><table class="mat-table mat-chart__data"><thead><tr><th scope="col">Monat</th><th scope="col">Umsatz</th></tr></thead><tbody>${rows}</tbody></table></figure>`;
+        host.innerHTML = chart('line', row('Jan', 5) + row('Feb', 7) + row('Mrz', '') + row('Apr', 6) + row('Mai', 4, true)) + chart('ring', [1, 2, 3, 4, 5, 6, 7].map(v => row('G' + v, v)).join(''));
+        document.documentElement.lang = 'de';
+        document.querySelector('.mat-main').append(host);
+        window.MatUi.refresh(host);
+        const [line, ring] = host.children;
+        const out = {
+          name: line.querySelector('.mat-chart__toggle').getAttribute('aria-label'), legend: [...line.querySelectorAll('.mat-chart__legend li')].map(l => l.textContent), dots: line.querySelectorAll('.mat-chart__dot').length,
+          pieces: (line.querySelector('.mat-chart__line:not(.is-partial)').getAttribute('d').match(/M/g) || []).length, open: line.querySelectorAll('.mat-chart__line.is-partial').length, ring: ring.className + ' ' + ring.querySelectorAll('svg').length,
+        };
+        document.documentElement.lang = was;
+        host.remove();
+        return out;
+      });
+      expect(r, { name: 'Als Tabelle zeigen', legend: ['Umsatz', 'laufend'], dots: 4, pieces: 1, open: 1, ring: 'mat-chart is-table 0' }, 'the added charts');
+    });
+    await check('the drawing follows its frame: at 390 px it is drawn anew, some months are left out but never the first and the last, and no two touch', async () => {
+      const wide = await readChart(page, 0);
+      expect(wide.labels.length, 12, 'the months on a wide page');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForFunction(() => { const s = document.querySelector('.mat-chart__plot'); return Math.abs(s.viewBox.baseVal.width - s.getBoundingClientRect().width) < 1 && s.getBoundingClientRect().width < 390; });
+      const c = await readChart(page, 0), texts = c.labels.map(l => l.text);
+      expectTrue(texts.length < 12 && texts.length >= 4 && texts[0] === 'Jan' && texts[texts.length - 1] === 'Dec', 'the months: ' + texts.join());
+      c.labels.forEach((l, i, all) => { if (i) { expectTrue(l.left >= all[i - 1].right + 4, `${all[i - 1].text} and ${l.text} touch`); } });
+      await page.setViewportSize(desktopOptions.viewport);
+      await page.waitForFunction(() => document.querySelectorAll('.doc-example__live .mat-chart')[0].querySelectorAll('text.mat-chart__axis[text-anchor="middle"]').length === 12);
+    });
+    await ctx.close();
+
+    const { ctx: small, page: phone } = await open(phoneOptions, '/Components/chart');
+    await check('on a phone nothing of a chart runs out sideways, drawn or as a table, and the legend of the ring is below it', async () => {
+      const out = () => phone.evaluate(() => {
+        const wide = document.documentElement.scrollWidth > innerWidth ? ['the page'] : [];
+        // the drawing itself has 4 px of room for its ring of focus on both sides; nothing is drawn there
+        const off = e => e.matches('.mat-chart__plot') ? 4.5 : 1;
+        document.querySelectorAll('.doc-example__live .mat-chart').forEach((f, i) => {
+          const box = f.getBoundingClientRect();
+          f.querySelectorAll('svg.mat-chart__plot, svg.mat-chart__plot text, svg.mat-chart__plot rect, .mat-chart__legend li, .mat-chart__toggle, table:not(.mat-sr-only), table:not(.mat-sr-only) :is(th, td)').forEach(e => {
+            const r = e.getBoundingClientRect();
+            if (r.width && !e.closest('thead') && (r.left < box.left - off(e) || r.right > box.right + off(e))) { wide.push(`chart ${i + 1}: ${e.tagName} ${e.textContent.slice(0, 20)}`); }
+          });
+        });
+        return wide;
+      });
+      expect(await out(), [], 'what runs out');
+      expectTrue(await phone.evaluate(() => { const f = document.querySelectorAll('.doc-example__live .mat-chart')[5]; return f.querySelector('.mat-chart__legend').getBoundingClientRect().top >= f.querySelector('.mat-chart__plot').getBoundingClientRect().bottom; }), 'the legend is not below the ring');
+      await phone.evaluate(() => document.querySelectorAll('.doc-example__live .mat-chart').forEach(f => window.MatUi.chart.table(f, true)));
+      expect(await out(), [], 'what runs out as a table');
+      await phone.evaluate(() => document.querySelectorAll('.doc-example__live .mat-chart').forEach(f => window.MatUi.chart.table(f, false)));
+    });
+    await check('a tap chooses a category and its values stay; a tap beside the columns ends it', async () => {
+      const svg = phone.locator('.doc-example__live .mat-chart').first().locator('.mat-chart__plot'), line = phone.locator('.mat-chart__readout').first();
+      await svg.scrollIntoViewIfNeeded();
+      const box = await svg.boundingBox(), bar = (await readChart(phone, 0)).bars[4];
+      await phone.touchscreen.tap(box.x + bar.x + bar.w, box.y + 60);
+      expect(await line.textContent(), 'Mar · 2026: 46,300.00 € · 2025: 40,980.00 €', 'the values after a tap');
+      await phone.touchscreen.tap(box.x + 6, box.y + 60);
+      expect(await line.textContent(), '', 'the line after a tap on the numbers of the axis');
+    });
+    await small.close();
+  }
+  await check('without JavaScript, and when the script does not come, the table is what the page shows', async () => {
+    for (const scripts of [false, true]) {
+      const ctx = await browser.newContext({ ...desktopOptions, javaScriptEnabled: scripts });
+      const page = await ctx.newPage();
+      if (scripts) { await page.route(/\/matui\.js(\?|$)/, r => r.abort()); }
+      await page.goto(BASE + '/Components/chart', { waitUntil: 'load' });
+      const table = page.locator('.doc-example__live .mat-chart table').first();
+      await table.waitFor({ state: 'visible', timeout: 4000 });
+      const t = await table.evaluate(e => ({ seen: getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().width > 300 && e.getBoundingClientRect().height > 300, svgs: e.closest('figure').querySelectorAll('svg').length, waits: getComputedStyle(e.closest('figure')).maxHeight }));
+      expect(t, { seen: true, svgs: 0, waits: 'none' }, scripts ? 'the script is missing' : 'no JavaScript');
+      await ctx.close();
+    }
+  });
+
   // ---------------------------------------------------------------------------------------------------- coloured marks (COLOR-10)
   console.log('\nColoured marks');
   {
@@ -8611,8 +8870,8 @@ function seenAt(page, selector) {
         expect(await page.locator('main h1').count(), 1, 'h1');
         expect(await page.locator('a.mat-tab.is-active[href="/Studio/Brand/Components"]').count(), 1, 'the tab');
         expect(await page.locator('a.mat-nav__item.is-active[href="/Studio/Brand"]').count(), 1, 'the menu item');
-        expect(await page.locator('[data-prop-row]').count(), 71, 'rows');
-        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 17, 'previews');
+        expect(await page.locator('[data-prop-row]').count(), 73, 'rows');
+        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 18, 'previews');
         expect(await page.locator('form [data-brand-preview]').count(), 0, 'a preview is not in the form');
         expect(await page.locator('[data-prop-group="btn"] .mat-btn').count() > 0, true, 'the real buttons of the documentation');
         expect(await page.locator('[data-prop-group="dialog"] dialog.mat-dialog:visible').count(), 1, 'the dialog is drawn');
@@ -8731,7 +8990,7 @@ function seenAt(page, selector) {
         await page.waitForURL('**/Studio/Apps');
         await page.goto(BASE + '/Studio/Apps/Edit?id=' + appId, { waitUntil: 'networkidle' });
         expect(await page.locator('#overrides-title').count(), 1, 'the section');
-        expect(await page.locator(`[data-brand-preview][data-prop-group][data-app="${appId}"]`).count(), 17, 'previews of the app');
+        expect(await page.locator(`[data-brand-preview][data-prop-group][data-app="${appId}"]`).count(), 18, 'previews of the app');
         expect(await page.locator('[name="light:--mat-bg"]').count(), 0, 'no colours');
         await page.evaluate(() => document.querySelectorAll('.doc-overrides details').forEach(d => { d.open = true; }));
         await page.fill('#property-mat-card-radius', '0');
@@ -9653,6 +9912,9 @@ function seenAt(page, selector) {
       expect(await page.evaluate((n) => { const c = document.querySelector('.mat-rating.is-wrapped input[name="' + n + '"]:checked'); return c ? c.value : null; }, tapped.name), '10', 'the tap on the last dot of the second row');
       const filled = await page.evaluate((n) => { const r = document.querySelector('.mat-rating.is-wrapped:has(input[name="' + n + '"])'); return getComputedStyle(r).getPropertyValue('--mat-rating-bottom').trim(); }, tapped.name);
       expectTrue(filled.length > 0, 'the filled part of the second row is not computed');
+    });
+    await check('the button of a chart that shows its table is a target of 44 px, though it is drawn small', async () => {
+      await holds('.mat-chart__toggle', 6);
     });
     await check('the buttons of a wizard (the ones that show) are targets of 44 px', async () => {
       await holds('.mat-wizard__actions > .mat-btn', 8);

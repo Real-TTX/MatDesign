@@ -61,6 +61,12 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
         ["audit"] = ("Audit log", "clock", ["Administration"]),
     };
 
+    /// <summary>The chart of the overview: what was added in each month of this year and of the year before; the last month is still running.</summary>
+    public IReadOnlyList<(string Month, int Items, int Before)> NewItems { get; } =
+    [
+        ("Jan", 9, 7), ("Feb", 12, 8), ("Mar", 10, 11), ("Apr", 14, 9), ("May", 11, 10), ("Jun", 16, 12), ("Jul", 8, 6), ("Aug", 7, 9), ("Sep", 13, 10), ("Oct", 15, 11), ("Nov", 12, 13), ("Dec", 6, 14),
+    ];
+
     public string? Area { get; private set; }
 
     /// <summary>

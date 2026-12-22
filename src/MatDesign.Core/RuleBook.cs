@@ -406,7 +406,13 @@ public static class RuleBook
             Do: "<input type=\"checkbox\" data-select-row aria-label=\"Select Documents\">",
             Dont: "a check without a name, a selected row that is only a bar at its side, a bulk action that reaches pages that are not shown without saying so",
             Check: "Test (script: the item of a ticked check is marked) and browser"),
-
+        new("TABLE-06", "TABLE", "A chart is drawn from its table",
+            "A chart is a `figure.mat-chart` with a name and one table: the category in the first column, a series in every other one, in each cell the text as the app formats it and the number in `data-value`. The script draws it from there. The table stays readable: without the script it is what the page shows, a screen reader reads it, and a button shows it in place of the drawing. Colour never carries the message alone (COLOR-04): the legend, a word for a period that is still running and the line with the values of the chosen category say it too. A chart has at most four series, a ring at most six segments; what needs more is a table or a second chart. It is flat: no shadow, no gradient, no effect of depth.",
+            RuleLevel.Should, Design,
+            Why: "A picture of numbers shows a trend at a glance and hides the numbers. With the table as its source the two cannot differ, and somebody who does not see the picture has the same facts.",
+            Do: "<figure class=\"mat-chart\" data-chart=\"bar\"> with a figcaption and a table.mat-chart__data, <td data-label=\"2026\" data-value=\"48920\">48,920.00 €</td>",
+            Dont: "a canvas or a picture without the numbers, seven colours in one chart, a legend that is only colour, a running month that looks like a bad one",
+            Check: "Test (markup, script and CSS) and browser"),
 
         // -------------------------------------------------------------------------------------------------- COLOR
         new("COLOR-01", "COLOR", "Tokens only",

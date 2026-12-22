@@ -81,10 +81,11 @@ public static class PatternCatalog
             [
                 new("Numbers", "A grid of cards with a label, a number and one line of context. Four per row on a desktop.", "SPACE-01"),
                 new("Meter", "A bar for a share, with a name and a value for screen readers.", "A11Y-03"),
+                new("Chart", "How a number went over the last months, drawn from its table: bars or a line, at most four series, a running month in the tint.", "TABLE-06"),
                 new("States", "A pill with text per service: green, amber, red, grey. Never colour alone.", "COLOR-04"),
                 new("Hint", "An alert with a lead word.", "COLOR-03"),
             ],
-            ["COLOR-03", "COLOR-04", "TABLE-03", "A11Y-03", "SPACE-01"]),
+            ["COLOR-03", "COLOR-04", "TABLE-03", "TABLE-06", "A11Y-03", "SPACE-01"]),
 
         new("sign-in", "Sign-in page", "Account", "login",
             "No menu: a centred card on the plain page background, the logo above the title.",

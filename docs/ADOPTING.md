@@ -179,6 +179,7 @@ that words them differently, changes any of them with an attribute on `<html>`; 
 | `data-up-<name>` | One text of the file upload (`FORM-21`), in lower case after `data-up-`: `data-up-refusedtype="{0}: Format nicht erlaubt."`. The names are the keys of `UP_TEXT` in `matui.js`; `{0}`, `{1}` and `{2}` are the file name, the allowed types and the sizes. |
 | `data-sr-<name>` | One text of the search with suggestions (`FORM-23`), in lower case after `data-sr-`: `data-sr-error="Die Suche ist gerade nicht erreichbar."`. The names are the keys of `SRCH_TEXT` in `matui.js`; `{0}` is the text that was typed or the key to press. |
 | `data-wz-<name>` | One text of the wizard (`FORM-26`), in lower case after `data-wz-`: `data-wz-statusnamed="Schritt {0} von {1}: {2}"`. The names are the keys of `WZ_TEXT` in `matui.js` (the bar's hidden texts, the status line, the announcement); `{0}`, `{1}` and `{2}` are the step number, the number of steps and the name of the step. |
+| `data-ch-<name>` | One text of the charts (`TABLE-06`), in lower case after `data-ch-`: `data-ch-partial="bis heute"`. The names are the keys of `CH_TEXT` in `matui.js`: `table` (the button), `chart` (its tip while the table is shown), `partial` (a period that is still running) and `pair` (`{0}: {1}`, a series and its value). |
 
 A text that goes into the markup of a page (a label, a hint, the words of a `data-confirm`) is the app's own and stays in the language of the app (`CODE-05`).
 
@@ -218,6 +219,7 @@ and to the changelog, and a unit test fails for a script that sends one that is 
 | `mat:search-results` | the `.mat-search` | Suggestions were drawn, or the question failed | `query`, `count`, `source`: `local`, `server` or `error` | yes | no |
 | `mat:search-select` | the `.mat-search` | An option was chosen (a click, Enter): `preventDefault()` means the app takes over and nothing is followed | `item`: its title, text, link, icon, kind and id (`null` for All results and for a recent query), `group`, `query`, `source`: `result`, `recent` or `all` | yes | yes |
 | `mat:wizard-step` | the `.mat-wizard` | Another step is about to be shown: Continue, Back, Skip, `MatUi.wizard.go`, or the send of the form from the last step that shows an earlier step with a wrong field. `preventDefault()` keeps the wizard on its step | `wizard`: the element, `from` and `to`: the steps (they count from 1), `direction`: `forward` or `back` | yes | yes |
+| `mat:chart-select` | the `.mat-chart` | A category was chosen with the pointer, a tap or the arrow keys: its values stand in the line under the drawing. It is sent once for each new choice, not when the choice ends | `index`: the row (from 0), `label`: the category, `values`: the numbers of its row, `null` where there is none | yes | no |
 | `mat:app-command` | the `template[data-app-menu]`, else `<body>` | A person chose an item with a `command` in the menus a shell (MatOS) shows for the page in its bar (docs/PLATFORM.md "The menus of the window in front"); after it an element with `data-app-command` of that command is clicked | `command`: the command of the item | yes | no |
 
 ## 4. Lists and forms (`LIST-*`, `FORM-*`)
@@ -406,6 +408,11 @@ and to the changelog, and a unit test fails for a script that sends one that is 
   **One page per step** is this markup drawn by the server with links for the buttons; it needs no script. **All steps in one page**: put `data-wizard` on the `form.mat-form`, write every step as a `mat-wizard__step` (`data-label`, `data-optional` to offer Skip),
   the line of the head as `[data-wizard-status]` and the buttons as `[data-wizard-next]`, `[data-wizard-back]`, `[data-wizard-skip]` (all `type="button" hidden`) and `[data-wizard-submit]`; the script shows one step, checks it before Continue, marks the bar, moves the focus
   to the title and announces the step. `mat:wizard-step` (cancelable) tells the page, `MatUi.wizard.go / next / back / current` drive it, the texts are `data-wz-<name>` (section 3a). The example on the components page is the one to copy.
+- Numbers that go somewhere are a **chart** (`TABLE-06`): `<figure class="mat-chart" data-chart="bar">` (or `line`, `ring`) with `<figcaption class="mat-chart__title">` (add `mat-sr-only` when the card around it has the same title) and exactly one
+  `<table class="mat-table mat-chart__data">`. The first column is the category (`<th scope="row">`), every other column a series, its name in the head; a cell is `<td class="mat-num" data-label="2026" data-value="48920">48,920.00 €</td>`: the text as the app
+  formats it, the number with a point as the decimal sign (empty: no value). Attributes of the figure: `data-stacked`, `data-area`, `data-unit="€"` (behind the numbers of the axis), `data-chart-max="100"` (a fixed end of the axis); of a row: `data-partial` (the
+  period is still running; leave it out of every other row, Razor writes a `data-*` attribute with `null` as an empty one). The middle of a ring is the text of the `<tfoot>`. `mat-chart--sm` is the low one for a tile. The script draws the SVG, the legend, the line of values and the button for the table; nothing else is in the markup. With more than four series
+  (a ring: six segments) it draws nothing and the table stays. After the app has changed the table call `MatUi.chart.refresh(figure)`; `mat:chart-select` says which category is chosen; the texts are `data-ch-<name>` (section 3a).
 
 
 - **Containers and the grid:** a page inside the shell is `mat-page`; one without it (sign-in, a shared link) is `mat-container`. For a layout you have decided use the twelve columns
@@ -427,7 +434,7 @@ categories, an icon can be in several, with *General* and *Home automation* firs
 ## 4c. Change the shape of a control: component properties (`SPACE-06`)
 
 If the app wants its buttons square, its cards roomier or its tabs thicker, it does **not** override `.mat-btn`: it sets one of the documented properties `--mat-<component>-<aspect>`
-(71 of them: `--mat-btn-radius`, `--mat-card-pad`, `--mat-table-pad-y` ...; every one with its type and its default on **Foundations → Tokens → Component properties**, on the page of the component and at
+(73 of them: `--mat-btn-radius`, `--mat-card-pad`, `--mat-table-pad-y` ...; every one with its type and its default on **Foundations → Tokens → Component properties**, on the page of the component and at
 `/api/properties`). They have **no value in the toolkit**: each use is `var(--mat-btn-radius, var(--mat-radius))`, so an app that sets none looks exactly as before. Where you set it decides who gets it:
 
 ```css

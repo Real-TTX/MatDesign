@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace MatDesign.Web.Services;
 
 /// <summary>
@@ -12,6 +14,34 @@ internal sealed record ComponentExtension(string Id, IReadOnlyList<ComponentExam
 internal static class ContentComponents
 {
     private static string I(string name, string? extraClass = null) => ComponentCatalog.Icon(name, extraClass);
+
+    private static string Euro(double value) => value.ToString("N2", CultureInfo.InvariantCulture) + " €";
+
+    private static string Count(double value) => value.ToString("N0", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// The table of a chart (TABLE-06), written out so that the example and the source to copy are one string: a category and one number per series in every row, each with its text and
+    /// its data-value. <paramref name="partial"/> is the category of the period that is still running, <paramref name="total"/> the label of a foot with the sum of the first series.
+    /// </summary>
+    private static string ChartTable(string first, string[] series, Func<double, string> text, (string Category, double[] Values)[] rows, string? partial = null, string? total = null)
+    {
+        string Cell(string label, double value) => $"""<td class="mat-num" data-label="{label}" data-value="{value.ToString(CultureInfo.InvariantCulture)}">{text(value)}</td>""";
+        var lines = new List<string>
+        {
+            """  <table class="mat-table mat-chart__data">""",
+            $"""    <thead><tr><th scope="col">{first}</th>{string.Concat(series.Select(s => $"<th scope=\"col\" class=\"mat-num\">{s}</th>"))}</tr></thead>""",
+            "    <tbody>",
+        };
+        lines.AddRange(rows.Select(r => $"""      <tr{(r.Category == partial ? " data-partial" : "")}><th scope="row">{r.Category}</th>{string.Concat(r.Values.Select((v, i) => Cell(series[i], v)))}</tr>"""));
+        lines.Add("    </tbody>");
+        if (total is not null)
+        {
+            lines.Add($"""    <tfoot><tr><th scope="row">{total}</th>{Cell(series[0], rows.Sum(r => r.Values[0]))}</tr></tfoot>""");
+        }
+
+        lines.Add("  </table>");
+        return string.Join("\n", lines);
+    }
 
     public static IReadOnlyList<ComponentDoc> All { get; } =
     [
@@ -300,6 +330,77 @@ internal static class ContentComponents
                 "A number is in a tabular style (`font-variant-numeric`), so numbers in a row line up.",
                 "A dashboard has few stats: the ones somebody acts on.",
                 "A row of key figures above a list or a dashboard is a `mat-stats` strip: its tiles are `mat-stat` (or `a.mat-stat`) with `mat-stat--danger`, `--warning`, `--success`, `--info` or `--accent` and an optional `mat-stat__icon`. A stat in a card keeps the larger number.",
+            ]),
+
+        new("chart", "Chart", "Content", "chart-column",
+            "Bars, lines or a ring, drawn from a table that stays in the page: the table is the only source, and without the script it is what the page shows.",
+            ["TABLE-06", "TABLE-02", "COLOR-04", "COLOR-01", "COLOR-08", "A11Y-02", "A11Y-03", "MOBILE-04", "CODE-11"],
+            [
+                new("Bars, two series and a running month", $"""
+                    <figure class="mat-chart" data-chart="bar" data-unit="€">
+                      <figcaption class="mat-chart__title">Net revenue</figcaption>
+                    {ChartTable("Month", ["2026", "2025"], Euro,
+                    [
+                        ("Jan", [41250, 38400]), ("Feb", [38900, 36150]), ("Mar", [46300, 40980]), ("Apr", [44120, 42700]), ("May", [47800, 41350]), ("Jun", [51640, 45200]),
+                        ("Jul", [43900, 39870]), ("Aug", [40210, 37640]), ("Sep", [52380, 46910]), ("Oct", [55120, 48300]), ("Nov", [58940, 53760]), ("Dec", [31480, 61200]),
+                    ], partial: "Dec")}
+                    </figure>
+                    """, "The app writes the text of a cell as it writes money everywhere, and the number into data-value (a point as the decimal sign). The first series is the one the chart is about, the second the comparison. data-partial on the row of the running month draws it in the tint, and the legend says it in a word."),
+                new("Values below zero", $"""
+                    <figure class="mat-chart mat-chart--sm" data-chart="bar" data-unit="€">
+                      <figcaption class="mat-chart__title">Invoices less credit notes</figcaption>
+                    {ChartTable("Week", ["Balance"], Euro,
+                    [
+                        ("Week 40", [8200]), ("Week 41", [6450]), ("Week 42", [-2380]), ("Week 43", [9120]), ("Week 44", [-940]), ("Week 45", [7310]),
+                    ])}
+                    </figure>
+                    """, "A credit note goes down from the zero line. mat-chart--sm is the lower drawing for a tile."),
+                new("Stacked bars", $"""
+                    <figure class="mat-chart" data-chart="bar" data-stacked>
+                      <figcaption class="mat-chart__title">Orders by channel</figcaption>
+                    {ChartTable("Month", ["Shop", "Phone", "Marketplace"], Count,
+                    [
+                        ("July", [182, 64, 91]), ("August", [174, 58, 103]), ("September", [205, 61, 118]), ("October", [221, 55, 126]), ("November", [264, 49, 171]), ("December", [238, 47, 152]),
+                    ])}
+                    </figure>
+                    """, "data-stacked puts the series on each other: the height is the sum, the parts are the share of each."),
+                new("Lines", $"""
+                    <figure class="mat-chart" data-chart="line">
+                      <figcaption class="mat-chart__title">Visitors by device</figcaption>
+                    {ChartTable("Week", ["Phone", "Desktop", "Tablet"], Count,
+                    [
+                        ("Week 41", [1240, 980, 310]), ("Week 42", [1310, 1015, 296]), ("Week 43", [1285, 1060, 322]), ("Week 44", [1420, 1022, 305]), ("Week 45", [1505, 1094, 341]),
+                        ("Week 46", [1475, 1130, 330]), ("Week 47", [1630, 1088, 352]), ("Week 48", [1790, 1175, 368]),
+                    ])}
+                    </figure>
+                    """, "A line shows how something goes on over time. The third and the fourth series are dashed and dotted, in the drawing and in the legend, so nobody has to tell them by their colour."),
+                new("A line with its area", $"""
+                    <figure class="mat-chart mat-chart--sm" data-chart="line" data-area data-unit="%" data-chart-max="100">
+                      <figcaption class="mat-chart__title">Storage used</figcaption>
+                    {ChartTable("Month", ["Used"], v => Count(v) + " %",
+                    [
+                        ("Jul", [41]), ("Aug", [44]), ("Sep", [49]), ("Oct", [52]), ("Nov", [58]), ("Dec", [63]),
+                    ])}
+                    </figure>
+                    """, "data-area is a flat tint below the line, best for one series. data-chart-max is the fixed end of the axis: a share is read against 100 %."),
+                new("A ring", $"""
+                    <figure class="mat-chart" data-chart="ring">
+                      <figcaption class="mat-chart__title">Stock by group</figcaption>
+                    {ChartTable("Group", ["Value"], Euro,
+                    [
+                        ("Turntables", [48920]), ("Speakers", [36410]), ("Amplifiers", [27380]), ("Headphones", [14650]), ("Accessories", [6240]),
+                    ], total: "Total")}
+                    </figure>
+                    """, "One series with at most six segments, the largest first. The middle is the text of the table's foot; the legend has the value and the share of each segment, beside the ring or, on a phone, below it."),
+            ],
+            [
+                "The table is the only source: the first column is the category (`th scope=\"row\"`), every other column a series, its name in the head. Every cell has `data-label` (TABLE-02), the text and `data-value`; an empty `data-value` is no value: a gap, not a zero.",
+                "The table stays in the page while the drawing is shown: a screen reader reads it, and the button at the top right (`aria-pressed`) shows it in place of the drawing. Without the script, with more than four series (a ring: more than six segments) or without a number it is simply the table.",
+                "The pointer, a tap or, with the drawing focused, the arrow keys, Home and End choose a category; Escape chooses none. Its values stand in a fixed line under the drawing, a live region, never in a tip that covers it. Each choice sends `mat:chart-select`.",
+                "A title that the card around the chart already shows is `mat-chart__title mat-sr-only`: the figure keeps its name, and the legend moves up beside the button.",
+                "The axis starts at zero and has round steps; long names are cut and, where there is no room, every second or third one is written. The drawing follows the width of its frame.",
+                "After the app has changed the table: `MatUi.chart.refresh(figure)`. A figure that is added later is drawn by `MatUi.refresh(scope)`. `MatUi.chart.table(figure, true)` shows the table.",
+                "The texts are English or German after the `lang` of the page; `data-ch-table`, `data-ch-chart`, `data-ch-partial` and `data-ch-pair` on `<html>` change them (CODE-11).",
             ]),
 
         new("typography", "Text and pictures", "Content", "type",

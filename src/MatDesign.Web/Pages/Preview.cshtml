@@ -216,6 +216,30 @@ else if (view == "dashboard")
         <div class="mat-card"><div class="mat-card__body"><div class="mat-muted">Storage</div><h2>63 %</h2><div class="mat-meter" role="progressbar" aria-valuenow="63" aria-valuemin="0" aria-valuemax="100" aria-label="Storage used"><div class="mat-meter__fill" data-value="63"></div></div></div></div>
     </div>
     <div class="mat-card">
+        <div class="mat-card__head">@Ui.Icon("chart-column")<span class="mat-card__title">New items</span></div>
+        <div class="mat-card__body">
+            <figure class="mat-chart" data-chart="bar">
+                <figcaption class="mat-chart__title mat-sr-only">New items per month, this year and the year before</figcaption>
+                <table class="mat-table mat-chart__data">
+                    <thead><tr><th scope="col">Month</th><th scope="col" class="mat-num">2026</th><th scope="col" class="mat-num">2025</th></tr></thead>
+                    <tbody>
+                        @foreach (var (month, items, before) in Model.NewItems)
+                        {
+                            if (month == "Dec")
+                            {
+                                <tr data-partial><th scope="row">@month</th><td class="mat-num" data-label="2026" data-value="@items">@items</td><td class="mat-num" data-label="2025" data-value="@before">@before</td></tr>
+                            }
+                            else
+                            {
+                                <tr><th scope="row">@month</th><td class="mat-num" data-label="2026" data-value="@items">@items</td><td class="mat-num" data-label="2025" data-value="@before">@before</td></tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </figure>
+        </div>
+    </div>
+    <div class="mat-card">
         <div class="mat-card__head">@Ui.Icon("activity")<span class="mat-card__title">Status</span></div>
         <div class="mat-card__body mat-stack mat-stack--sm">
             <div class="mat-row mat-row--between"><span>Importer</span><span class="mat-pill mat-pill--ok">Online</span></div>

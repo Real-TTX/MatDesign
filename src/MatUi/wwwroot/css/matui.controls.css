@@ -484,6 +484,99 @@ a.mat-listgroup__item:hover, button.mat-listgroup__item:hover { background: var(
   .mat-stats > .mat-stat:last-child:nth-child(odd) { grid-column-end: auto; }
 }
 
+/* ---- Chart (TABLE-06): bars, lines or a ring that the script draws from the table in the figure; without the script there is the table. Flat: no shadow and no gradient. The colour of a
+   series is one of four tokens by its number (data-series), of a ring also two lighter steps of the accent; the text is always in the colours of text, and the order, the legend, the dashes
+   of a line, the line of values and the table say what the colour says (COLOR-04). The parts of the figure are rows of one grid; the button of the table stays in the first one. ---- */
+/* @prop chart | --mat-chart-height | length | 220px | Height of the drawing of a chart, without its title and legend (a small chart has 7/11 of it, 140 px). */
+/* @prop chart | --mat-chart-bar-gap | length | 2px | Space between two bars of a group and between two parts of a stacked bar. */
+.mat-chart { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--mat-space-5); align-items: start; min-width: 0; margin: 0; }
+.mat-chart > * { grid-column: 1 / -1; min-width: 0; }
+.mat-chart__title, .mat-chart__toggle { grid-row: 1; }
+.mat-chart__title { align-self: center; padding: var(--mat-space-1) calc(var(--mat-control-h-sm) + var(--mat-space-2)) var(--mat-space-1) 0; font-weight: 600; }
+.mat-chart__toggle { justify-self: end; color: var(--mat-text-muted); }
+.mat-chart__legend { display: flex; flex-wrap: wrap; gap: var(--mat-space-1) var(--mat-space-4); margin: 0; padding: var(--mat-space-1) 0; list-style: none; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); }
+.mat-chart__legend > li { display: inline-flex; align-items: center; gap: var(--mat-space-2); min-width: 0; overflow-wrap: anywhere; }
+/* a chart whose title is only for a screen reader (the card around it has the visible one): the legend stands beside the button */
+.mat-chart:not([data-chart="ring"]) > .mat-chart__title.mat-sr-only ~ .mat-chart__legend { grid-row: 1; align-self: center; padding-right: calc(var(--mat-control-h-sm) + var(--mat-space-2)); }
+/* the drawing is 4 px wider than its room on both sides and leaves them free (CH_EDGE in the script): its ring of focus does not touch what is drawn */
+.mat-chart__plot { display: block; width: calc(100% + 8px); height: var(--mat-chart-height, 220px); margin: var(--mat-space-2) -4px 0; column-gap: var(--mat-chart-bar-gap, 2px); overflow: visible; }
+.mat-chart--sm > .mat-chart__plot { height: calc(var(--mat-chart-height, 220px) * 7 / 11); }
+/* The values of the chosen category. Its room is the one of the longest text (data-room), so nothing below it moves. */
+.mat-chart__readout { display: grid; min-height: 1lh; margin: var(--mat-space-1) 0 0; color: var(--mat-text-muted); font-size: var(--mat-fs-sm); font-variant-numeric: tabular-nums; }
+.mat-chart__readout::before { content: attr(data-room); font-weight: 600; visibility: hidden; }
+.mat-chart__readout > span, .mat-chart__readout::before { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+.mat-chart__readout strong { color: var(--mat-text); font-weight: 600; }
+
+/* the colour of a series, on what is drawn and on its key in the legend */
+.mat-chart [data-series="1"] { --mat-chart-ink: var(--mat-accent); }
+.mat-chart [data-series="2"] { --mat-chart-ink: var(--mat-border-strong); }
+.mat-chart [data-series="3"] { --mat-chart-ink: var(--mat-info); }
+.mat-chart [data-series="4"] { --mat-chart-ink: var(--mat-warning); }
+.mat-chart [data-series="5"] { --mat-chart-ink: color-mix(in srgb, var(--mat-accent) 55%, var(--mat-surface)); }
+.mat-chart [data-series="6"] { --mat-chart-ink: color-mix(in srgb, var(--mat-accent) 28%, var(--mat-surface)); }
+/* a period that is still running is the tint of its series; the grey one is light already and loses less */
+.mat-chart .is-partial { --mat-chart-tint: 45%; }
+.mat-chart .is-partial[data-series="2"] { --mat-chart-tint: 75%; }
+.mat-chart__bar, .mat-chart__seg, .mat-chart__dot { fill: var(--mat-chart-ink); }
+.mat-chart__bar.is-partial, .mat-chart__seg.is-partial, .mat-chart__dot.is-partial { fill: color-mix(in srgb, var(--mat-chart-ink) var(--mat-chart-tint), var(--mat-surface)); }
+.mat-chart__bar { rx: var(--mat-radius-xs); }
+.mat-chart__seg, .mat-chart__dot { stroke: var(--mat-surface); stroke-width: 2px; }
+.mat-chart__line { fill: none; stroke: var(--mat-chart-ink); stroke-width: 2px; stroke-linejoin: round; }
+.mat-chart__line.is-partial { stroke: color-mix(in srgb, var(--mat-chart-ink) var(--mat-chart-tint), var(--mat-surface)); }
+.mat-chart__line[data-series="3"] { stroke-dasharray: 6 3; }
+.mat-chart__line[data-series="4"] { stroke-dasharray: 2 2; }
+.mat-chart__area { fill: color-mix(in srgb, var(--mat-chart-ink) 14%, transparent); }
+.mat-chart__grid { stroke: var(--mat-border); shape-rendering: crispEdges; }
+.mat-chart__axis { fill: var(--mat-text-muted); font-size: var(--mat-fs-xs); font-variant-numeric: tabular-nums; }
+line.mat-chart__axis { stroke: var(--mat-border-strong); shape-rendering: crispEdges; }
+.mat-chart__axis.is-current { fill: var(--mat-text); font-weight: 600; }
+.mat-chart__total { fill: var(--mat-text); font-size: var(--mat-fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mat-chart__band { fill: var(--mat-accent-soft); rx: var(--mat-radius-xs); }
+
+/* the key of a colour: a square, of a line a piece of the line; a mode with forced colours leaves it as it is */
+.mat-chart__key { flex: none; width: 10px; height: 10px; border-radius: var(--mat-radius-xs); background: var(--mat-chart-ink); forced-color-adjust: none; }
+.mat-chart__key.is-partial { background: color-mix(in srgb, var(--mat-chart-ink) var(--mat-chart-tint), var(--mat-surface)); }
+.mat-chart[data-chart="line"] .mat-chart__key { width: 16px; height: 0; border-top: 2px solid var(--mat-chart-ink); border-radius: 0; background: none; }
+.mat-chart[data-chart="line"] .mat-chart__key[data-series="3"] { border-top-style: dashed; }
+.mat-chart[data-chart="line"] .mat-chart__key[data-series="4"] { border-top-style: dotted; }
+.mat-chart[data-chart="line"] .mat-chart__key.is-partial { border-top-color: color-mix(in srgb, var(--mat-chart-ink) var(--mat-chart-tint), var(--mat-surface)); }
+
+/* A ring and its legend stand side by side while both have room, and one below the other on a phone. The legend is a small table: name, value, share. */
+.mat-chart.is-ready[data-chart="ring"]:not(.is-table) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13rem, 40%)), 1fr)); }
+.mat-chart[data-chart="ring"] > .mat-chart__plot { grid-column: auto; order: 1; }
+.mat-chart[data-chart="ring"] > .mat-chart__legend { display: grid; grid-column: auto; order: 2; align-self: center; gap: 0; max-width: 24rem; font-size: var(--mat-fs-sm); }
+.mat-chart[data-chart="ring"] > .mat-chart__readout { order: 3; }
+.mat-chart[data-chart="ring"] > .mat-chart__data { order: 4; }
+.mat-chart[data-chart="ring"] > .mat-chart__legend > li { display: flex; padding: var(--mat-space-1) var(--mat-space-2); border-radius: var(--mat-radius-xs); }
+.mat-chart[data-chart="ring"] > .mat-chart__legend > li.is-current { background: var(--mat-accent-soft); color: var(--mat-text); }
+.mat-chart[data-chart="ring"] > .mat-chart__legend > li > :nth-child(2) { flex: 1; min-width: 0; }
+.mat-chart[data-chart="ring"] > .mat-chart__legend > li > :nth-child(3) { color: var(--mat-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mat-chart[data-chart="ring"] > .mat-chart__legend > li > :nth-child(4) { min-width: 3.25rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The table: only for a screen reader while the drawing is shown, in its place with the button. Hidden it is a block (a table would keep its size). */
+.mat-chart.is-table > :is(.mat-chart__legend, .mat-chart__plot, .mat-chart__readout) { display: none; }
+.mat-chart > .mat-chart__data.mat-sr-only { display: block; width: 1px; }
+.mat-chart > .mat-chart__data:not(.mat-sr-only) { margin-top: var(--mat-space-2); font-variant-numeric: tabular-nums; }
+.mat-chart > .mat-chart__data :is(tbody, tfoot) th { background: none; border-top: 1px solid var(--mat-border); border-bottom: 0; color: var(--mat-text); }
+.mat-chart > .mat-chart__data :is(tbody, tfoot) th small { font-weight: 400; }
+.mat-chart > .mat-chart__data tfoot td { font-weight: 600; }
+@media (max-width: 720px) {
+  /* the category is the title of the card its row becomes (TABLE-02) */
+  .mat-chart > .mat-chart__data tfoot { display: block; }
+  .mat-chart > .mat-chart__data tr { padding-inline: 0; }
+  .mat-chart > .mat-chart__data :is(tbody, tfoot) th { display: block; padding: 0; border: 0; white-space: normal; }
+}
+/* The first frame, before the script has drawn: the room of a chart instead of a table that jumps away. If the script does not come, the table is there after a second. */
+@media (scripting: enabled) {
+  .mat-chart[data-chart]:not(.is-ready, .is-table) { overflow: clip; animation: mat-chart-room 1s step-end; }
+  .mat-chart[data-chart]:not(.is-ready, .is-table) > .mat-chart__data { animation: mat-chart-wait 1s step-end; }
+}
+@keyframes mat-chart-room { from { max-height: 18rem; } }
+@keyframes mat-chart-wait { from { visibility: hidden; } }
+@media (prefers-reduced-motion: no-preference) {
+  .mat-chart__bar, .mat-chart__seg, .mat-chart__dot, .mat-chart__axis { transition: fill var(--mat-dur-fast) var(--mat-ease); }
+}
+
 /* ---- Timeline: what happened, newest first ---- */
 .mat-timeline { list-style: none; display: flex; flex-direction: column; }
 .mat-timeline > li { position: relative; padding: 0 0 var(--mat-space-5) var(--mat-space-6); }
@@ -540,6 +633,6 @@ a.mat-listgroup__item:hover, button.mat-listgroup__item:hover { background: var(
   /* a link in a list of keys and values: the row is 44 px (half of what the line lacks above and below it), the link has the padding of that room */
   .mat-kv > dd:has(a:not(.mat-btn)), .mat-kv > dt:has(+ dd a:not(.mat-btn)) { padding-block: max(0px, calc((44px - 1lh) / 2)); }
   .mat-kv dd a:not(.mat-btn) { padding: 12px 4px; margin: -12px -4px; }
-  .mat-chip__x, .mat-alert__close { position: relative; }
-  .mat-chip__x::before, .mat-alert__close::before { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  .mat-chip__x, .mat-alert__close, .mat-chart__toggle { position: relative; }
+  .mat-chip__x::before, .mat-alert__close::before, .mat-chart__toggle::before { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
 }

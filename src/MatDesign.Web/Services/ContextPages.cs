@@ -66,11 +66,12 @@ public static class ContextPages
             ]),
 
         new("Content", "dashboard", "The overview page",
-            "Cards with facts, a meter for the storage and pills for the state of each part.",
+            "Cards with facts, a meter for the storage, a chart of the last months and pills for the state of each part.",
             [
                 new("cards", ".mat-card"),
                 new("pills", ".mat-pill"),
                 new("meter", ".mat-meter"),
+                new("chart", ".mat-chart"),
                 new("empty", ".mat-empty", "list&q=nothing-matches-this"),
             ]),
 

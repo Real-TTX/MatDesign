@@ -51,6 +51,7 @@ public static partial class ComponentProperties
         new("switch", "Switch", ["choices"]),
         new("check", "Checkbox and radio button", ["choices", "checks"]),
         new("nav", "Menu item", ["navmenu"]),
+        new("chart", "Chart", ["chart"]),
         new("topbar", "Header bar", ["topbar"]),
         new("search", "Search field", ["search", "topbar"]),
     ];

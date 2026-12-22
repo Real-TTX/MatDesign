@@ -148,6 +148,13 @@
                                             one step, checks it before Continue (FORM-05), marks the bar, moves the focus to the title of the step and says the step in a live region. data-optional on a step offers
                                             Skip, data-label names it, data-start="2" is the first one shown (a step with an error is shown first). A wizard of one page per step is plain markup and needs no
                                             script. Event: mat:wizard-step (cancelable). API: MatUi.wizard.init / go / next / back / current. The texts: data-wz-<name> on <html>
+     data-chart="bar|line|ring"             a chart (TABLE-06): <figure class="mat-chart"> with a figcaption .mat-chart__title and one table .mat-table.mat-chart__data, the only source of the drawing. The first
+                                            column is the category (th scope="row"), every other column a series; a cell has data-label, the text as the app formats it and data-value (the number with a decimal
+                                            point; empty: no value). The script draws the SVG and the legend, makes the table mat-sr-only and adds a button that shows it in place of the drawing; without the
+                                            script, with more than four series or more than six segments the table stays. data-stacked (bars on each other), data-area (a tint below the line), data-partial on a
+                                            <tr> (a period that is still running), data-unit="€" (behind the numbers of the axis), data-chart-max="100" (the fixed end of the axis). The middle of a ring is the
+                                            text of the <tfoot>. The pointer, a tap or the arrow keys choose a category, its values stand in .mat-chart__readout. Event: mat:chart-select. API:
+                                            MatUi.chart.init / refresh (after the table changed) / table (the table on or off). The texts: data-ch-<name> on <html>
 
    Events (CustomEvents named after the control and what happened; this is all of them, docs/ADOPTING.md section 3b has the same list as a table and a test holds both to the code).
    Each is sent on the element it is about and bubbles, so one listener on document hears them all, except the first four: they are sent on <html> and do not bubble
@@ -176,6 +183,7 @@
      mat:search-results   .mat-search      { query, count, source }: suggestions were drawn (source: local, server or error)
      mat:search-select    .mat-search      { item, group, query, source }: an option was chosen (source: result, recent or all); cancelable: preventDefault means the app takes over, nothing is followed
      mat:wizard-step      .mat-wizard      { wizard, from, to, direction }: another step is about to be shown (steps count from 1, direction: forward or back); cancelable: preventDefault keeps the wizard on its step
+     mat:chart-select     .mat-chart       { index, label, values }: a category of a chart was chosen with the pointer, a tap or the arrow keys (values: the numbers of its row, null where there is none)
      mat:app-command      the template { command }: the shell (MatOS) passed on a chosen item of the menus of data-app-menu; sent on <body> when the menus came from MatUi.appMenu.set
    ========================================================================== */
 (function () {
@@ -189,9 +197,9 @@
   function $$(sel, ctx) { return Array.prototype.slice.call((ctx || doc).querySelectorAll(sel)); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function label(attr, fallback) { return root.getAttribute(attr) || fallback; }
+  function spriteUrl() { return root.getAttribute('data-mat-sprite') || ''; }
   function icon(name) {
-    var sprite = root.getAttribute('data-mat-sprite') || '';
-    return '<svg class="mat-icon" aria-hidden="true" focusable="false"><use href="' + sprite + '#mat-i-' + name + '"></use></svg>';
+    return '<svg class="mat-icon" aria-hidden="true" focusable="false"><use href="' + spriteUrl() + '#mat-i-' + name + '"></use></svg>';
   }
   var uid = 0;
   function nextId(prefix) { uid += 1; return prefix + '-' + uid; }
@@ -8427,6 +8435,476 @@
   }, true);
   var wizard = { init: initWizards, go: wzGo, next: wzNext, back: wzBack, current: function (ref) { var w = wzOf(ref); return w ? w.index + 1 : 0; } };
 
+  // ------------------------------------------------------------------------------------------------ chart (TABLE-06, matui.controls.css)
+  // Bars, lines or a ring, drawn from the table in the markup: <figure class="mat-chart" data-chart="bar|line|ring"> with a figcaption .mat-chart__title and one table .mat-table.mat-chart__data.
+  // The first column is the category (th scope="row"), every other column a series (its th in the head is its name); a cell has the text as the app formats it and the number in data-value
+  // (a point as the decimal sign; empty means no value: a gap, not a zero). The table is the only source and stays in the page: the script makes it mat-sr-only while the drawing is shown,
+  // and the button .mat-chart__toggle shows it in place of the drawing. Without the script, and for a table that is no chart (more than four series, more than six segments, no number),
+  // it is simply the table. Bars stand side by side or, with data-stacked, on each other, and a negative value goes down from the zero line. data-partial on a row is a period that is still
+  // running: its marks are the tint of their series and the legend says it in a word. A line has data-area for the tint below it. A ring has one series, and its middle shows the tfoot.
+  // Geometry is written into the attributes of the SVG and colour comes from data-series and the classes, never from a style. A category is chosen with the pointer, a tap or the arrow keys;
+  // its values stand in the line .mat-chart__readout under the drawing, which is a live region, and mat:chart-select says which one it is. The drawing is one group with the name of the chart and
+  // hidden content, so a screen reader meets a name and then the table, never a list of shapes. The words the script writes are CH_TEXT, English and German; data-ch-<name> on <html> changes
+  // one. API: MatUi.chart.init / refresh / table.
+  var CH_TEXT = {
+    en: { table: 'Show as table', chart: 'Show as chart', partial: 'in progress', pair: '{0}: {1}' },
+    de: { table: 'Als Tabelle zeigen', chart: 'Als Diagramm zeigen', partial: 'laufend', pair: '{0}: {1}' }
+  };
+  var CH_SERIES = 4, CH_SEGMENTS = 6, CH_LINES = 5, CH_THICK = 24, CH_EDGE = 4;
+  // the name of the SVG namespace comes from the browser: the script holds no address
+  var CH_SVG = new DOMParser().parseFromString('<svg></svg>', 'text/html').querySelector('svg').namespaceURI;
+
+  function chText(key, a, b) {
+    var table = CH_TEXT[(root.lang || 'en').slice(0, 2).toLowerCase()] || CH_TEXT.en;
+    var s = root.getAttribute('data-ch-' + key.toLowerCase()) || table[key] || CH_TEXT.en[key] || key;
+    // a function as the replacement: a name may hold a "$&"
+    return s.replace('{0}', function () { return a === undefined ? '' : a; }).replace('{1}', function () { return b === undefined ? '' : b; });
+  }
+  function chSvg(name, attrs, text) {
+    var el = doc.createElementNS(CH_SVG, name);
+    Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    if (text !== undefined) { el.textContent = text; }
+    return el;
+  }
+  function chHtml(name, className, text) {
+    var el = doc.createElement(name);
+    if (className) { el.className = className; }
+    if (text !== undefined) { el.textContent = text; }
+    return el;
+  }
+  function chRound(n) { return Math.round(n * 100) / 100; }
+  function chOf(ref) {
+    var el = typeof ref === 'string' ? (doc.getElementById(ref) || $(ref)) : ref;
+    return el && el.closest ? el.closest('.mat-chart') : null;
+  }
+
+  // ---- the table: the names of the series, the rows with their numbers and texts, the foot
+  function chNumber(cell) {
+    var raw = (cell.getAttribute('data-value') || '').trim();
+    var n = raw === '' ? NaN : Number(raw);
+    return isFinite(n) ? n : null;
+  }
+  function chWords(cell) {
+    if (!cell) { return ''; }
+    var copy = cell.cloneNode(true);
+    $$('[data-chart-note]', copy).forEach(function (n) { n.parentNode.removeChild(n); });
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function chCells(row) { return Array.prototype.slice.call(row.cells); }
+  function chRead(fig) {
+    var table = $('table.mat-chart__data', fig);
+    var kind = fig.getAttribute('data-chart');
+    if (!table || !table.tHead || !table.tHead.rows.length) { return null; }
+    var data = { table: table, kind: kind, names: chCells(table.tHead.rows[0]).slice(1).map(chWords), rows: [], foot: null, partial: false };
+    Array.prototype.slice.call(table.tBodies).forEach(function (body) {
+      Array.prototype.slice.call(body.rows).forEach(function (tr) {
+        var cells = chCells(tr), row = { head: cells[0], label: chWords(cells[0]), partial: tr.hasAttribute('data-partial'), values: [], texts: [] };
+        data.names.forEach(function (name, s) {
+          var cell = cells[s + 1];
+          row.values.push(cell ? chNumber(cell) : null);
+          row.texts.push(chWords(cell));
+        });
+        data.partial = data.partial || row.partial;
+        data.rows.push(row);
+      });
+    });
+    if (table.tFoot && table.tFoot.rows.length) {
+      var foot = chCells(table.tFoot.rows[0]);
+      data.foot = { label: foot.length > 1 ? chWords(foot[0]) : '', text: chWords(foot[foot.length - 1]) };
+    }
+    return chDrawable(data) ? data : null;
+  }
+  // what the script draws; anything else stays the table that it is
+  function chDrawable(data) {
+    var all = data.rows.reduce(function (list, r) { return list.concat(r.values); }, []);
+    if (!all.some(function (v) { return v !== null; })) { return false; }
+    if (data.kind === 'ring') {
+      return data.names.length === 1 && data.rows.length <= CH_SEGMENTS && all.every(function (v) { return v !== null && v >= 0; }) && all.some(function (v) { return v > 0; });
+    }
+    return (data.kind === 'bar' || data.kind === 'line') && data.names.length <= CH_SERIES;
+  }
+
+  // ---- the axis: always through zero, in steps of 1, 2 or 5 times a power of ten, with three to five lines beside the one of zero
+  function chScale(min, max, top) {
+    if (top > 0 && max <= top) { max = top; } else { top = 0; }
+    if (min === 0 && max === 0) { max = CH_LINES; }
+    var low = Math.floor(Math.log(Math.max(max, -min)) / Math.LN10) - 1, before = 0, step = 0, up = 0, down = 0;
+    for (var i = 0; i < 12; i += 1) {
+      before = step;
+      step = [1, 2, 5][i % 3] * Math.pow(10, low + Math.floor(i / 3));
+      up = Math.max(0, Math.ceil(max / step - 1e-9));
+      down = Math.max(0, Math.ceil(-min / step - 1e-9));
+      if (up + down <= CH_LINES) { break; }
+    }
+    var scale = { step: step, up: up, down: down, lo: -down * step, hi: up * step };
+    if (up + down < 3) {
+      // values on both sides that need one line each: the finer step, and the axis ends with the values
+      scale = { step: before, up: Math.floor(max / before + 1e-9), down: Math.floor(-min / before + 1e-9), lo: min, hi: max };
+    }
+    // a fixed end (data-chart-max) is the end of the axis, also between two lines
+    if (top) { scale.hi = top; scale.up = Math.floor(top / scale.step + 1e-9); }
+    return scale;
+  }
+  function chTicks(fig, scale) {
+    var unit = fig.getAttribute('data-unit');
+    var digits = Math.max(0, -Math.floor(Math.log(scale.step) / Math.LN10 + 1e-9));
+    var format = new Intl.NumberFormat(pkLocale(), Math.max(scale.hi, -scale.lo) >= 10000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: digits });
+    var ticks = [];
+    for (var i = -scale.down; i <= scale.up; i += 1) {
+      var at = i * scale.step || 0; // never a minus zero
+      ticks.push({ at: at, zero: at === 0, text: format.format(at) + (unit ? '\u00a0' + unit : '') });
+    }
+    return ticks;
+  }
+  // the lowest and the highest value; of a stack the sums below and above zero
+  function chRange(data, stacked) {
+    var min = 0, max = 0;
+    data.rows.forEach(function (r) {
+      var below = 0, above = 0;
+      r.values.forEach(function (v) {
+        if (v === null) { return; }
+        if (stacked) { if (v < 0) { below += v; } else { above += v; } } else { below = Math.min(below, v); above = Math.max(above, v); }
+      });
+      min = Math.min(min, below);
+      max = Math.max(max, above);
+    });
+    return { min: min, max: max };
+  }
+
+  // ---- the words of the x axis: all of them or every second, third ..., always the first and the last, never one over another
+  function chThin(boxes) {
+    var last = boxes.length - 1, every = 1, shown = [], fits = false;
+    var clear = function (a, b) { return boxes[a].to + 8 <= boxes[b].from; };
+    while (!fits && every <= Math.max(1, last)) {
+      shown = [];
+      for (var i = 0; i <= last; i += every) { shown.push(i); }
+      if (shown[shown.length - 1] !== last) {
+        if (shown.length > 1 && !clear(shown[shown.length - 1], last)) { shown.pop(); }
+        shown.push(last);
+      }
+      fits = shown.every(function (at, k) { return k === 0 || clear(shown[k - 1], at); });
+      every += 1;
+    }
+    return shown;
+  }
+  // a text that is wider than its room is cut with an ellipsis; the whole text is in the table and in the line below the drawing
+  function chCut(el, room) {
+    var text = el.textContent, width = el.getComputedTextLength();
+    while (width > room && text.length > 1) {
+      text = text.slice(0, -1).trim();
+      el.textContent = text + '\u2026';
+      width = el.getComputedTextLength();
+    }
+    return width;
+  }
+
+  // ---- drawing: bars and lines
+  function chDrawPlane(c, g, w, h, gap) {
+    var data = c.data, rows = data.rows, n = rows.length, line = data.kind === 'line', stacked = !line && c.root.hasAttribute('data-stacked');
+    var range = chRange(data, stacked), scale = chScale(range.min, range.max, parseFloat(c.root.getAttribute('data-chart-max')) || 0);
+    var ticks = chTicks(c.root, scale), top = 8, bottom = h - 24;
+    ticks.forEach(function (t) { t.el = g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'end', dy: '.32em' }, t.text)); });
+    var left = Math.ceil(ticks.reduce(function (m, t) { return Math.max(m, t.el.getComputedTextLength()); }, 0)) + 8 + CH_EDGE, right = w - CH_EDGE, band = (right - left) / n;
+    var y = function (v) { return chRound(bottom - (v - scale.lo) / (scale.hi - scale.lo) * (bottom - top)); };
+    c.area = { left: left, right: right, band: band };
+    c.band = g.appendChild(chSvg('rect', { 'class': 'mat-chart__band', x: left, y: top, width: 0, height: bottom - top }));
+    ticks.forEach(function (t) {
+      t.el.setAttribute('x', left - 8);
+      t.el.setAttribute('y', y(t.at));
+      if (!t.zero) { g.appendChild(chSvg('line', { 'class': 'mat-chart__grid', x1: left, x2: right, y1: y(t.at), y2: y(t.at) })); }
+    });
+    if (line) { chLines(c, g, y, y(0)); } else { chBars(c, g, y, gap, stacked); }
+    g.appendChild(chSvg('line', { 'class': 'mat-chart__axis', x1: left, x2: right, y1: y(0), y2: y(0) }));
+    // the categories: written once to be measured, then those that have no room go
+    var boxes = rows.map(function (r, i) {
+      var el = g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'middle', y: h - 6 }, r.label));
+      var half = chCut(el, (right - left) / Math.min(n, 2) - 8) / 2;
+      var x = Math.min(right - half, Math.max(CH_EDGE + half, left + (i + .5) * band));
+      el.setAttribute('x', chRound(x));
+      return { el: el, from: x - half, to: x + half };
+    });
+    var shown = chThin(boxes);
+    boxes.forEach(function (b, i) { if (shown.indexOf(i) < 0) { g.removeChild(b.el); } else { c.marks.push({ el: b.el, row: i }); } });
+  }
+  function chBars(c, g, y, gap, stacked) {
+    var data = c.data, a = c.area, side = stacked ? 1 : data.names.length;
+    gap = Math.min(gap, a.band * .3 / Math.max(1, side - 1));
+    var thick = Math.max(1, Math.min(CH_THICK, (a.band * .7 - gap * (side - 1)) / side)), zero = y(0);
+    data.rows.forEach(function (r, i) {
+      var start = a.left + i * a.band + (a.band - thick * side - gap * (side - 1)) / 2, above = 0, below = 0;
+      r.values.forEach(function (v, s) {
+        if (!v) { return; }
+        var from = !stacked ? 0 : v > 0 ? above : below, y1 = y(from), y2 = y(from + v), first = from === 0;
+        if (v > 0) { above += v; } else { below += v; }
+        // the parts of a stack stand apart by the gap, which the part further out gives up: the end of the stack stays the sum
+        var space = first || y1 === zero ? 0 : Math.min(gap, Math.abs(y2 - y1) - 1);
+        var height = Math.max(1, Math.abs(y2 - y1) - Math.max(0, space));
+        var el = g.appendChild(chSvg('rect', { 'class': 'mat-chart__bar', 'data-series': s + 1, x: chRound(stacked ? start : start + s * (thick + gap)), y: chRound(v > 0 ? y2 : y2 - height), width: chRound(thick), height: chRound(height) }));
+        el.classList.toggle('is-partial', r.partial);
+        c.marks.push({ el: el, row: i });
+      });
+    });
+  }
+  function chLines(c, g, y, zero) {
+    var data = c.data, a = c.area, dots = [], dotted = a.band >= 14;
+    // with dots the line stops 2 px before each of them: two colours, one of them translucent, never lie on each other
+    var piece = function (from, to) {
+      var cut = dotted ? 6 / Math.sqrt(Math.pow(to.x - from.x, 2) + Math.pow(to.y - from.y, 2)) : 0, dx = (to.x - from.x) * cut, dy = (to.y - from.y) * cut;
+      return ['M' + chRound(from.x + dx) + ' ' + chRound(from.y + dy), 'L' + chRound(to.x - dx) + ' ' + chRound(to.y - dy)];
+    };
+    data.names.forEach(function (name, s) {
+      var points = data.rows.map(function (r, i) { return r.values[s] === null ? null : { x: chRound(a.left + (i + .5) * a.band), y: y(r.values[s]), row: i, partial: r.partial }; });
+      var full = '', open = '', fill = '', from = null, prev = null, pen = false;
+      points.concat(null).forEach(function (p) {
+        if (p && prev) {
+          var way = piece(prev, p);
+          if (p.partial || prev.partial) { open += way.join(''); pen = false; } else { full += (pen ? '' : way[0]) + way[1]; pen = !dotted; }
+          fill += 'L' + p.x + ' ' + p.y;
+        } else if (p) { from = p; fill += 'M' + p.x + ' ' + zero + 'L' + p.x + ' ' + p.y; pen = false; } else if (prev) { fill += 'L' + prev.x + ' ' + zero + 'L' + from.x + ' ' + zero + 'Z'; }
+        prev = p;
+      });
+      if (c.root.hasAttribute('data-area')) { g.appendChild(chSvg('path', { 'class': 'mat-chart__area', 'data-series': s + 1, d: fill })); }
+      if (full) { g.appendChild(chSvg('path', { 'class': 'mat-chart__line', 'data-series': s + 1, d: full })); }
+      if (open) { g.appendChild(chSvg('path', { 'class': 'mat-chart__line is-partial', 'data-series': s + 1, d: open })); }
+      points.forEach(function (p, i) {
+        if (!p) { return; }
+        // many points in a small room are a line without dots; the chosen one and one without a neighbour have theirs
+        var alone = !points[i - 1] && !points[i + 1];
+        dots.push({ p: p, s: s, r: dotted ? 4 : alone ? 2 : 0 });
+      });
+    });
+    dots.forEach(function (d) {
+      var el = g.appendChild(chSvg('circle', { 'class': 'mat-chart__dot', 'data-series': d.s + 1, cx: d.p.x, cy: d.p.y, r: d.r }));
+      el.classList.toggle('is-partial', d.p.partial);
+      c.marks.push({ el: el, row: d.p.row, attr: 'r', off: d.r, on: 5 });
+    });
+  }
+
+  // ---- drawing: the ring
+  function chArc(cx, cy, outer, inner, from, to) {
+    var wide = to - from > .5 ? 1 : 0;
+    var at = function (r, turn) { var angle = (turn - .25) * 2 * Math.PI; return chRound(cx + r * Math.cos(angle)) + ' ' + chRound(cy + r * Math.sin(angle)); };
+    // a whole turn has no two ends for an arc: two circles of two halves each, the inner one the other way round, so it is the hole and there is no seam
+    var round = function (r, way) { return 'M' + at(r, 0) + 'A' + r + ' ' + r + ' 0 1 ' + way + ' ' + at(r, .5) + 'A' + r + ' ' + r + ' 0 1 ' + way + ' ' + at(r, 0) + 'Z'; };
+    if (to - from > .9999) { return round(outer, 1) + round(inner, 0); }
+    return 'M' + at(outer, from) + 'A' + outer + ' ' + outer + ' 0 ' + wide + ' 1 ' + at(outer, to) + 'L' + at(inner, to) + 'A' + inner + ' ' + inner + ' 0 ' + wide + ' 0 ' + at(inner, from) + 'Z';
+  }
+  function chShares(data) {
+    var sum = data.rows.reduce(function (s, r) { return s + r.values[0]; }, 0), turn = 0;
+    return data.rows.map(function (r) {
+      var share = r.values[0] / sum, from = turn, percent = Math.round(share * 100);
+      turn += share;
+      return { from: from, to: turn, text: (share > 0 && percent === 0 ? '<\u00a01' : percent) + '\u00a0%' };
+    });
+  }
+  function chDrawRing(c, g, w, h) {
+    var cx = chRound(w / 2), cy = chRound(h / 2), outer = chRound(Math.min(w, h) / 2 - 5), inner = chRound(outer * .68);
+    c.ring = { cx: cx, cy: cy, outer: outer, inner: inner };
+    c.shares.forEach(function (s, i) {
+      if (s.to <= s.from) { return; }
+      var d = chArc(cx, cy, outer, inner, s.from, s.to);
+      var el = g.appendChild(chSvg('path', { 'class': 'mat-chart__seg', 'data-series': i + 1, d: d }));
+      el.classList.toggle('is-partial', c.data.rows[i].partial);
+      c.marks.push({ el: el, row: i, attr: 'd', off: d, on: chArc(cx, cy, outer + 4, inner, s.from, s.to) });
+    });
+    var foot = c.data.foot;
+    if (!foot) { return; }
+    var total = g.appendChild(chSvg('text', { 'class': 'mat-chart__total', 'text-anchor': 'middle', dy: '.35em' }, foot.text));
+    // the sum fits into the hole: a long one is drawn smaller
+    var size = Math.min(1, inner * 1.6 / Math.max(1, total.getComputedTextLength()));
+    total.setAttribute('transform', 'translate(' + cx + ' ' + chRound(foot.label ? cy + 8 : cy) + ') scale(' + chRound(size) + ')');
+    if (foot.label) { chCut(g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'middle', x: cx, y: cy - 14 }, foot.label)), inner * 1.4); }
+  }
+
+  // the drawing is made anew for its size (a new table, a new width) and takes the place of the old one before the browser paints
+  function chDraw(c) {
+    if (!c.svg.getClientRects().length) { return; }
+    var css = getComputedStyle(c.svg), w = parseFloat(css.width), h = parseFloat(css.height);
+    if (!(w > 40 && h > 40)) { return; }
+    var g = chSvg('g', { 'aria-hidden': 'true' }), old = c.svg.firstChild;
+    c.svg.setAttribute('viewBox', '0 0 ' + chRound(w) + ' ' + chRound(h));
+    c.svg.appendChild(g);
+    c.size = { w: w, h: h };
+    c.marks = [];
+    c.band = null;
+    if (c.data.kind === 'ring') { chDrawRing(c, g, w, h); } else { chDrawPlane(c, g, w, h, parseFloat(css.columnGap) || 0); }
+    if (old) { c.svg.removeChild(old); }
+    chMark(c);
+  }
+  function chLegend(c) {
+    var data = c.data, ring = data.kind === 'ring';
+    c.legend.textContent = '';
+    var item = function (series, text, partial) {
+      var li = c.legend.appendChild(doc.createElement('li')), key = li.appendChild(chHtml('span', 'mat-chart__key'));
+      key.setAttribute('data-series', series);
+      key.classList.toggle('is-partial', !!partial);
+      li.appendChild(chHtml('span', '', text));
+      return li;
+    };
+    if (ring) {
+      data.rows.forEach(function (r, i) {
+        var li = item(i + 1, r.label, r.partial);
+        li.appendChild(chHtml('span', '', r.texts[0]));
+        li.appendChild(chHtml('span', '', c.shares[i].text));
+      });
+    } else { data.names.forEach(function (name, s) { item(s + 1, name); }); }
+    if (data.partial) { item(1, chText('partial'), true); }
+  }
+
+  // ---- the chosen category: a tint behind it, its values in the line below
+  function chLine(c, i) {
+    var r = c.data.rows[i], line = chHtml('span');
+    var add = function (el) { if (line.firstChild) { line.appendChild(doc.createTextNode(' \u00b7 ')); } line.appendChild(el); };
+    add(chHtml('strong', '', r.label));
+    if (r.partial) { add(chHtml('span', '', chText('partial'))); }
+    r.texts.forEach(function (text, s) { if (text) { add(chHtml('span', '', chText('pair', c.data.names[s], text))); } });
+    if (c.shares) { add(chHtml('span', '', c.shares[i].text)); }
+    return line;
+  }
+  function chMark(c) {
+    var i = c.index, a = c.area;
+    c.marks.forEach(function (m) {
+      m.el.classList.toggle('is-current', m.row === i);
+      if (m.attr) { m.el.setAttribute(m.attr, m.row === i ? m.on : m.off); }
+    });
+    if (c.band) { c.band.setAttribute('x', chRound(a.left + Math.max(0, i) * a.band)); c.band.setAttribute('width', i < 0 ? 0 : chRound(a.band)); }
+    if (c.shares) { $$('li', c.legend).forEach(function (li, k) { li.classList.toggle('is-current', k === i); }); }
+  }
+  function chSelect(c, i) {
+    if (i === c.index) { return; }
+    c.index = i;
+    chMark(c);
+    c.readout.textContent = '';
+    if (i < 0) { return; }
+    var r = c.data.rows[i];
+    c.readout.appendChild(chLine(c, i));
+    c.root.dispatchEvent(new CustomEvent('mat:chart-select', { bubbles: true, detail: { index: i, label: r.label, values: r.values.slice() } }));
+  }
+  // the category under the pointer: a column of the plane, a part of the ring; -1 beside them
+  function chAt(c, e) {
+    var box = c.svg.getBoundingClientRect(), n = c.data.rows.length, i = -1;
+    if (!c.size || !box.width) { return i; }
+    var x = (e.clientX - box.left) * c.size.w / box.width, y = (e.clientY - box.top) * c.size.h / box.height;
+    if (c.ring) {
+      var dx = x - c.ring.cx, dy = y - c.ring.cy, away = Math.sqrt(dx * dx + dy * dy), turn = (Math.atan2(dy, dx) / (2 * Math.PI) + 1.25) % 1;
+      if (away >= c.ring.inner - 4 && away <= c.ring.outer + 5) { c.shares.forEach(function (s, k) { if (turn >= s.from && turn < s.to) { i = k; } }); }
+      return i;
+    }
+    if (x < c.area.left || x > c.area.right) { return i; }
+    return Math.min(n - 1, Math.floor((x - c.area.left) / c.area.band));
+  }
+  function chKeys(c, e) {
+    var last = c.data.rows.length - 1, to = c.index;
+    if (e.ctrlKey || e.metaKey || e.altKey) { return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { to = Math.min(last, to + 1); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { to = to < 0 ? last : Math.max(0, to - 1); } else if (e.key === 'Home') { to = 0; } else if (e.key === 'End') { to = last; } else if (e.key === 'Escape' && to >= 0) { to = -1; } else { return; }
+    e.preventDefault();
+    c.kept = to;
+    chSelect(c, to);
+  }
+
+  // ---- the table in place of the drawing, and back
+  function chShow(c, on) {
+    c.root.classList.toggle('is-table', on);
+    c.data.table.classList.toggle('mat-sr-only', !on);
+    c.toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+    // the name of the button stays what it switches on (aria-pressed tells the state); the tip says what the next click does
+    c.toggle.setAttribute('data-tip', chText(on ? 'chart' : 'table'));
+    $('use', c.toggle).setAttribute('href', spriteUrl() + (on ? '#mat-i-chart-column' : '#mat-i-table'));
+  }
+
+  // ---- the parts the script adds, once for each figure
+  function chParts(fig, data) {
+    var c = fig._matChart = { root: fig, index: -1, kept: -1, marks: [] };
+    var title = $('.mat-chart__title', fig);
+    if (title && !title.id) { title.id = nextId('mat-chart-title'); }
+    c.toggle = chHtml('button', 'mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mat-chart__toggle');
+    c.toggle.type = 'button';
+    c.toggle.setAttribute('aria-label', chText('table'));
+    c.toggle.setAttribute('data-tip-align', 'end');
+    c.toggle.appendChild(chSvg('svg', { 'class': 'mat-icon', 'aria-hidden': 'true', focusable: 'false' })).appendChild(chSvg('use', {}));
+    c.legend = chHtml('ul', 'mat-chart__legend');
+    // the keys of the colours are for the eye, the table has the names; the legend of a ring has the shares too, which the table has not
+    if (data.kind !== 'ring') { c.legend.setAttribute('aria-hidden', 'true'); }
+    c.svg = chSvg('svg', { 'class': 'mat-chart__plot', role: 'group', tabindex: '0' });
+    if (title) { c.svg.setAttribute('aria-labelledby', title.id); } else { c.svg.setAttribute('aria-label', fig.getAttribute('aria-label') || data.names.join(', ')); }
+    c.readout = chHtml('p', 'mat-chart__readout');
+    c.readout.setAttribute('aria-live', 'polite');
+    c.readout.setAttribute('aria-atomic', 'true');
+    [c.toggle, c.legend, c.svg, c.readout].forEach(function (el) { data.table.parentNode.insertBefore(el, data.table); });
+
+    c.toggle.addEventListener('click', function () { chShow(c, !fig.classList.contains('is-table')); });
+    // a mouse shows what it is over and, when it leaves, what the keys had chosen; a tap stays until the next one
+    c.svg.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') { chSelect(c, chAt(c, e)); } });
+    c.svg.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') { chSelect(c, c.kept); } });
+    c.svg.addEventListener('click', function (e) { c.kept = chAt(c, e); chSelect(c, c.kept); });
+    c.svg.addEventListener('keydown', function (e) { chKeys(c, e); });
+    c.svg.addEventListener('blur', function () { c.kept = -1; chSelect(c, -1); });
+    // hidden (a closed tab, the table in its place) it has no size; it is drawn when it is seen
+    var resized = function () {
+      if (!c.svg.getClientRects().length) { return; }
+      var css = getComputedStyle(c.svg);
+      if (!c.size || Math.abs(parseFloat(css.width) - c.size.w) > .5 || Math.abs(parseFloat(css.height) - c.size.h) > .5) { chDraw(c); }
+    };
+    if (typeof ResizeObserver === 'function') { new ResizeObserver(resized).observe(c.svg); } else { window.addEventListener('resize', resized); }
+    return c;
+  }
+  // a table that is no chart (any more): it is shown as it is, and what was drawn from it goes
+  function chLeave(fig) {
+    var c = fig._matChart, table = $('table.mat-chart__data', fig);
+    if (c) { [c.toggle, c.legend, c.svg, c.readout].forEach(function (el) { if (el.parentNode) { el.parentNode.removeChild(el); } }); fig._matChart = null; }
+    fig.classList.remove('is-ready');
+    fig.classList.add('is-table');
+    if (table) { table.classList.remove('mat-sr-only'); }
+  }
+  function chRefresh(ref) {
+    var fig = chOf(ref), data = fig && chRead(fig);
+    if (!fig) { return false; }
+    if (!data) { chLeave(fig); return false; }
+    var c = fig._matChart;
+    if (c && !fig.contains(c.svg)) { c = null; }
+    var table = !!c && fig.classList.contains('is-table');
+    if (!c) { c = chParts(fig, data); }
+    var chosen = c.index;
+    c.data = data;
+    c.shares = data.kind === 'ring' ? chShares(data) : null;
+    c.ring = null;
+    c.index = -1;
+    c.readout.textContent = '';
+    // the table says in a word what the tint says (COLOR-04), and it keeps its roles while the CSS makes blocks of it
+    data.rows.forEach(function (r) {
+      var note = $('[data-chart-note]', r.head);
+      if (r.partial && !note) { note = r.head.appendChild(chHtml('small', 'mat-muted', ' (' + chText('partial') + ')')); note.setAttribute('data-chart-note', ''); } else if (!r.partial && note) { r.head.removeChild(note); }
+    });
+    chRoles(data.table);
+    chLegend(c);
+    // the room of the line below the drawing is the one of its longest text, so nothing moves when a category is chosen
+    c.readout.setAttribute('data-room', data.rows.map(function (r, i) { return chLine(c, i).textContent; }).reduce(function (a, b) { return b.length > a.length ? b : a; }, ''));
+    fig.classList.add('is-ready');
+    chShow(c, table);
+    chDraw(c);
+    if (chosen >= 0 && chosen < data.rows.length) { chSelect(c, chosen); } else { c.kept = -1; }
+    return true;
+  }
+  function chRoles(table) {
+    var give = function (sel, role) { $$(sel, table).forEach(function (el) { if (!el.hasAttribute('role')) { el.setAttribute('role', role); } }); };
+    if (!table.hasAttribute('role')) { table.setAttribute('role', 'table'); }
+    give('thead, tbody, tfoot', 'rowgroup');
+    give('tr', 'row');
+    give('td', 'cell');
+    give('th[scope="col"]', 'columnheader');
+    give('th[scope="row"]', 'rowheader');
+  }
+  function initCharts(scope) {
+    var wire = function (fig) { if (!fig._matChart || !fig.contains(fig._matChart.svg)) { chRefresh(fig); } };
+    if (scope && scope.matches && scope.matches('.mat-chart[data-chart]')) { wire(scope); }
+    $$('.mat-chart[data-chart]', scope).forEach(wire);
+  }
+  var chart = {
+    init: initCharts,
+    refresh: chRefresh,
+    table: function (ref, on) { var fig = chOf(ref), c = fig && fig._matChart; if (c) { chShow(c, on !== false); } return !!c; }
+  };
+
   // ------------------------------------------------------------------------------- the menus of a page in a shell's bar
   // docs/PLATFORM.md "The menus of the window in front": a page that a shell (MatOS) shows in a frame declares its menus in <template data-app-menu> (JSON). When the frame
   // has loaded, the shell says hello (mat-shell-hello); the page answers with its menus (mat-app-menu), only to a shell it trusts (its own origin or one of data-app-shell),
@@ -8557,6 +9035,7 @@
     initUploads();
     initSearches();
     initWizards();
+    initCharts();
     // the saved state of the submenus is applied without animating them
     root.classList.add('mat-nav-init');
     restoreBranches();
@@ -8607,7 +9086,8 @@
     upload: { init: initUploads, files: upFiles, add: upAddFiles, remove: upRemoveFile, clear: upClearFiles, setProgress: upSetProgress, setError: upSetError },
     search: search,
     wizard: wizard,
+    chart: chart,
     appMenu: appMenu,
-    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); initWizards(scope); restoreGroups(scope); }
+    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); initWizards(scope); initCharts(scope); restoreGroups(scope); }
   };
 })();
