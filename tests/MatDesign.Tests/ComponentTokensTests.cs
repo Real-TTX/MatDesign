@@ -415,6 +415,14 @@ public class ComponentTokensTests
         Assert.Equal("<input form=\"pv-none\" class=\"mat-input\" /><button form=\"pv-none\" type=\"button\">x</button><select form=\"pv-none\"></select><textarea form=\"pv-none\"></textarea><span>a</span>", detached);
     }
 
+    [Fact]
+    public void A_form_of_a_preview_is_drawn_as_a_div_so_that_it_cannot_end_the_form_of_the_editor()
+    {
+        Assert.Equal(
+            "<div class=\"mat-views__save\"><button form=\"pv-none\" type=\"submit\">Save view</button></div><div></div>",
+            PropertyPreviews.Detach("<form class=\"mat-views__save\" method=\"post\" action=\"/api/demo/views?a>b\"><button type=\"submit\">Save view</button></form><form></form>"));
+    }
+
     private static IReadOnlySet<string> IconNamesOfSprite()
         => System.Text.RegularExpressions.Regex.Matches(TestPaths.ReadToolkit("img/matui-icons.svg"), "<symbol id=\"mat-i-([a-z0-9-]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
 }

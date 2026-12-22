@@ -107,6 +107,20 @@ public sealed partial class StudioBrandStage12Tests : IClassFixture<WebApplicati
     }
 
     [Fact]
+    public async Task The_form_of_an_app_holds_its_buttons_whatever_the_previews_in_it_show()
+    {
+        await _studio.SignIn();
+        var html = await _studio.Get("/Studio/Apps/Edit");
+        var formStart = html.IndexOf("<form class=\"mat-form\" method=\"post\" action=\"/Studio/Apps/Edit\"", StringComparison.Ordinal);
+        Assert.True(formStart >= 0, "the form of the app is not there");
+        var form = html[formStart..html.IndexOf("</form>", formStart, StringComparison.Ordinal)];
+        // every preview stands in the form, and so do the buttons after them: a browser ends the form at the first end tag
+        Assert.Equal(Regex.Matches(html, "data-prop-group=\"").Count, Regex.Matches(form, "data-prop-group=\"").Count);
+        Assert.Single(Regex.Matches(form, "<form\\b"));
+        Assert.Contains("mat-btn mat-btn--primary", form[form.LastIndexOf("mat-btn-row", StringComparison.Ordinal)..]);
+    }
+
+    [Fact]
     public async Task A_saved_property_reaches_the_bundle_the_part_the_archive_and_the_hash_after_the_tokens_of_the_brand()
     {
         await _studio.SignIn();

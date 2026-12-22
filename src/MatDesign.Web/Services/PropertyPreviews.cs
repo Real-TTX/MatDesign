@@ -76,11 +76,19 @@ public static partial class PropertyPreviews
     [System.Text.RegularExpressions.GeneratedRegex(@"<(input|select|textarea|button)\b")]
     private static partial System.Text.RegularExpressions.Regex Control();
 
+    [System.Text.RegularExpressions.GeneratedRegex(@"<form\b(?:[^>""]|""[^""]*"")*>")]
+    private static partial System.Text.RegularExpressions.Regex FormStart();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\sclass=""[^""]*""")]
+    private static partial System.Text.RegularExpressions.Regex ClassAttribute();
+
     /// <summary>
     /// The markup with every form control tied to a form that does not exist (<c>form="pv-none"</c>), so that a preview that stands inside the form of an editor can never submit it: Enter in a field
-    /// of the preview does nothing. The same way the sample of the brand page does it.
+    /// of the preview does nothing. The same way the sample of the brand page does it. A form of the preview is drawn as a <c>div</c> with its classes: a form cannot stand in a form, and its end tag
+    /// would end the form of the editor, whose Save button then does nothing.
     /// </summary>
-    public static string Detach(string html) => Control().Replace(html, "<$1 form=\"pv-none\"");
+    public static string Detach(string html)
+        => Control().Replace(FormStart().Replace(html, m => "<div" + ClassAttribute().Match(m.Value).Value + ">").Replace("</form>", "</div>", StringComparison.Ordinal), "<$1 form=\"pv-none\"");
 
     /// <summary>
     /// The groups of component properties with the control drawn beside each: every group that has properties, in the order of the toolkit. Used by the page of the brand's components and
