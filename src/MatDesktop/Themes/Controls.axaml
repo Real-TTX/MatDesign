@@ -248,6 +248,39 @@
     <Setter Property="TextElement.Foreground" Value="{DynamicResource Mat.AccentText}" />
   </ControlTheme>
 
+  <!-- A count that only informs (the menu, DESK-13): grey, a step darker than the third surface, which is the menu itself in the light mode. The menu tints it when it warns (MatNavItem). -->
+  <ControlTheme x:Key="MatBadge.Count" TargetType="Border" BasedOn="{StaticResource MatBadge}">
+    <Setter Property="Background" Value="{DynamicResource Mat.Border}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Mat.TextMuted}" />
+  </ControlTheme>
+
+  <!-- ===== A state as a pill (MatStatePill): the icon and the word; the tint is the one of its tone ===== -->
+  <ControlTheme x:Key="MatPill" TargetType="Border">
+    <Setter Property="CornerRadius" Value="{DynamicResource Mat.RadiusPill}" />
+    <Setter Property="Padding" Value="10,0,12,0" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource Mat.FontSizeXs}" />
+    <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+  </ControlTheme>
+  <ControlTheme x:Key="MatPill.Large" TargetType="Border" BasedOn="{StaticResource MatPill}">
+    <Setter Property="Padding" Value="14,0,16,0" />
+    <Setter Property="MinHeight" Value="{DynamicResource Mat.ControlHeight}" />
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource Mat.FontSize}" />
+  </ControlTheme>
+
+  <!-- A figure of a start page (MatStatTile): a card. -->
+  <ControlTheme x:Key="MatStatTile" TargetType="Border" BasedOn="{StaticResource MatCard}">
+    <Setter Property="Padding" Value="18,16" />
+  </ControlTheme>
+
+  <!-- A message of a page (MatInfoBar); the tint is the one of its severity. -->
+  <ControlTheme x:Key="MatInfoBar" TargetType="Border">
+    <Setter Property="CornerRadius" Value="{DynamicResource Mat.Radius}" />
+    <Setter Property="Padding" Value="16,12" />
+  </ControlTheme>
+
   <!-- ===== Lists of rows: a list without a frame of its own, whose items are choices or cards ===== -->
   <ControlTheme x:Key="MatList" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
     <Setter Property="Background" Value="Transparent" />
@@ -343,7 +376,50 @@
     </Style>
   </ControlTheme>
 
+  <!--
+    ===== A table (MatTable) =====
+    A card, a row of headings on the second surface, and rows that are the choice rows of a list. The heading and the cells begin at the same line: 16 is the padding of the head, and in the list
+    6 (the list) + 1 (the line of the row) + 9 (the padding of the row).
+  -->
+  <ControlTheme x:Key="MatTable" TargetType="Border" BasedOn="{StaticResource MatCard}">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </ControlTheme>
+  <ControlTheme x:Key="MatTableHead" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource Mat.Surface2}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Mat.Border}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="16,10" />
+  </ControlTheme>
+  <ControlTheme x:Key="MatTableHeading" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Mat.TextMuted}" />
+    <Setter Property="FontSize" Value="{DynamicResource Mat.FontSizeSm}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </ControlTheme>
+  <ControlTheme x:Key="MatTableRow" TargetType="ListBoxItem" BasedOn="{StaticResource MatChoiceRow}">
+    <Setter Property="Padding" Value="9,4" />
+    <Setter Property="Margin" Value="0,0,0,1" />
+    <Setter Property="MinHeight" Value="{DynamicResource Mat.ControlHeightLg}" />
+    <Style Selector="^:pointerover /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource Mat.Surface2}" />
+    </Style>
+    <Style Selector="^:selected /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource Mat.AccentSoft}" />
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+  </ControlTheme>
+
   <!-- ===== The menu (DESK-04): the current item is a tint behind the whole item, its icon in the accent ===== -->
+  <!-- The title of a group of the menu (DESK-13): quiet and in sentence case; on the rail the menu draws a line in its place. -->
+  <ControlTheme x:Key="MatNav.GroupTitle" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Mat.TextMuted}" />
+    <Setter Property="FontSize" Value="{DynamicResource Mat.FontSizeXs}" />
+    <Setter Property="Margin" Value="13,12,12,4" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </ControlTheme>
   <ControlTheme x:Key="{x:Type local:MatNavItem}" TargetType="local:MatNavItem">
     <Setter Property="Foreground" Value="{DynamicResource Mat.Text}" />
     <Setter Property="Background" Value="Transparent" />
@@ -358,10 +434,15 @@
       <ControlTemplate>
         <Border Name="Frame" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"
                 BorderThickness="2" BorderBrush="Transparent" MinHeight="{TemplateBinding MinHeight}">
-          <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
             <local:MatIcon Name="Icon" Icon="{TemplateBinding Icon}" Size="18" Foreground="{DynamicResource Mat.TextMuted}" />
-            <TextBlock Name="Label" Text="{TemplateBinding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-          </StackPanel>
+            <Border Name="Dot" Width="8" Height="8" Margin="0,-3,-5,0" CornerRadius="4" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Background="{DynamicResource Mat.TextMuted}" IsVisible="False" />
+            <TextBlock Name="Label" Grid.Column="1" Margin="12,0,0,0" Text="{TemplateBinding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Border Name="Count" Grid.Column="2" Margin="8,0,-3,0" Theme="{StaticResource MatBadge.Count}" IsVisible="False">
+              <TextBlock Text="{TemplateBinding BadgeText}" HorizontalAlignment="Center" />
+            </Border>
+          </Grid>
         </Border>
       </ControlTemplate>
     </Setter>
@@ -382,6 +463,55 @@
     </Style>
     <Style Selector="^:focus-visible /template/ Border#Frame">
       <Setter Property="BorderBrush" Value="{DynamicResource Mat.FocusRing}" />
+    </Style>
+    <!-- a count: at the right end of the item; on the rail a dot at the icon. Grey, and on the tint of the current item the surface; tinted when it warns -->
+    <Style Selector="^:counted /template/ Border#Count">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:counted:folded /template/ Border#Count">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:counted:folded /template/ Border#Dot">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:current /template/ Border#Count">
+      <Setter Property="Background" Value="{DynamicResource Mat.Surface}" />
+    </Style>
+    <Style Selector="^:warning /template/ Border#Count">
+      <Setter Property="Background" Value="{DynamicResource Mat.WarningBg}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource Mat.WarningText}" />
+    </Style>
+    <Style Selector="^:warning /template/ Border#Dot">
+      <Setter Property="Background" Value="{DynamicResource Mat.Warning}" />
+    </Style>
+    <Style Selector="^:danger /template/ Border#Count">
+      <Setter Property="Background" Value="{DynamicResource Mat.DangerBg}" />
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource Mat.DangerText}" />
+    </Style>
+    <Style Selector="^:danger /template/ Border#Dot">
+      <Setter Property="Background" Value="{DynamicResource Mat.Danger}" />
+    </Style>
+    <!-- the main action (SHELL-19): filled with the accent, a step darker on its own page -->
+    <Style Selector="^:primary">
+      <Setter Property="Foreground" Value="{DynamicResource Mat.OnAccent}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="MinHeight" Value="{DynamicResource Mat.ControlHeightLg}" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="^:primary /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource Mat.Accent}" />
+    </Style>
+    <Style Selector="^:primary:pointerover /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource Mat.AccentHover}" />
+    </Style>
+    <Style Selector="^:primary:current /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource Mat.AccentActive}" />
+    </Style>
+    <Style Selector="^:primary /template/ local|MatIcon#Icon">
+      <Setter Property="Foreground" Value="{DynamicResource Mat.OnAccent}" />
+    </Style>
+    <Style Selector="^:primary:focus-visible /template/ Border#Frame">
+      <Setter Property="BorderBrush" Value="{DynamicResource Mat.OnAccent}" />
     </Style>
   </ControlTheme>
 

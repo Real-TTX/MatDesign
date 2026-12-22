@@ -41,6 +41,12 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   menu bar of macOS: About, the settings, hide and quit in the language of the program, never Avalonia's "About Avalonia"), `MatNav` and `MatNavItem` (`DESK-04`: the current item a tint, Settings below a line, the version at the foot that opens About, the fold to a rail of
   68 px; a place of the program's own at its foot, a link while an update waits, the fold shortcut in the tooltip), `MatIcon` (`DESK-09`, `IsFilled` for a chosen star), `MatStateDot` (a dot and a word), `MatSettingRow`, `MatFormField`, `MatFacts`, `MatCopyField`, `MatVersion` (`SETUP-07`), `MatText` (every text of the library
   in English and German, `DESK-08`), `MatSingleInstance` (`DESK-05`).
+- **A long menu** (`DESK-13`): `MatNav.Model` takes the menu as data (`MatNavModel`, plain C#): groups with a title, entries with a count and its tone, the entries below the line. `EntryInvoked` names the key
+  of the entry, `SetBadge` changes a count, `Problems()` is what a test of the program holds empty.
+- **The pages** (`DESK-12`): `MatPage` is the frame (title, sentence, `MatInfoBar` as the message line, toolbar, content, `MatActionBar` at the left, `MatPager` at the right). A list is `MatListToolbar`, `MatTable<T>` and
+  `MatPager`, or the three as one `MatEntryList<T>` when it lies in memory; its cells are `MatTable.TextCell`, `TwoLineCell`, `NumberCell` and `MatStatePill`. A form is `MatPage.FormBody`, `MatFormFields` (the error of the
+  business layer at its field, on the tab that opens for it) and `MatPage.FormActions`. `MatStatTile` is a figure of a start page, `MatEmptyState` a list that has nothing yet, `MatIconLabel` the content of a button,
+  `MatSpinner` something that works. The README has the code.
 - **Document programs** (`DESK-11`, section 2a): `MatRibbon` draws a `MatRibbonDefinition` (tabs, groups and items as plain C#, free of any user interface, so that a web app can draw
   the same definition), `MatBackstage` is the view behind the file tab, `MatStatusBar` the bar under the document with the zoom, `MatQuickAccess` the small buttons of the title bar.
 - **The tray**: `MatTrayMenu` builds the menu of `TRAY-01` in its order whatever order a program adds its items in (and has no Uninstall), `MatTray` shows it with Avalonia's tray icon and
@@ -67,6 +73,13 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   (`Version 1.4.2 · release`, `SETUP-07`), which opens About, and the button that folds the menu to a **rail of 68 px** (remembered; the open menu is 248 px, 210 px in a window narrower than 900 px).
   Settings and About are pages of the main window. Settings are rows of a title, a sentence and a control at the right, grouped in tabs when there are many (ThixClip: General, Recording,
   Cloud, Updates, Advanced).
+- **A long menu has groups and counts** (`DESK-13`, Should), as the menu of the web has: the entries of no group first (Today, Tasks), then groups with a quiet title in sentence case, below the line
+  connections and Settings. A count is grey while it only informs and tinted when something waits; above 99 it reads `99+` (`SHELL-14`). On the rail the title is a line and the count a dot, and the tooltip
+  says it in words ("Invoices, 3 overdue"), as a screen reader does. In a low window the groups scroll and the entries below the line stay.
+- **The pages of the web** (`DESK-12`, Should). Every page has the same frame, 32/24/32/20 around it: the title (26 px) with its buttons at the right, a sentence, the message line, the toolbar, the content, and in one
+  line below it the actions (New, Edit, a gap of 32, Delete) at the left and the pager at the right. In a window the filters and the order may be choices in the toolbar: they act at once, and there is no link
+  to share (`LIST-03` keeps them in dialogs on the web). A row is chosen with the tint and the line of the accent (`COLOR-08`) and opened by a double click or Enter. An error of a form stands at its field and
+  opens the tab the field is on; an error without a field stands in the message line.
 - **One instance** (`DESK-05`). A named mutex and a named pipe per user (ThixClip: `ThixClip.ShowWindow.<user>`); the second process writes to the pipe (show the window) and ends. On
   macOS and Linux a lock file in the data folder and a Unix socket do the same.
 - **Close hides, Quit ends** (`DESK-06`). `ShutdownMode.OnExplicitShutdown`. Close, Escape in the main window and Alt+F4 hide the window. Only **Quit / Beenden** in the tray menu (and the app
@@ -298,6 +311,7 @@ dark mode:
   `dotnet test tests/MatDesktop.Tests --filter GalleryTests` writes `matdesktop-{info,setup-welcome,setup-connect,setup-options,setup-progress,setup-finish,setup-uninstall,main-open,main-folded,notification}-{light,dark}.png`
   and the tray icons `matdesktop-tray[-macos]-{running,waiting,stopped,notsetup}.png`; the window of a document program is a sample word processor in German ("Writer",
   `Quartalsbericht.docx`): `matdesktop-{ribbon,ribbon-narrow,ribbon-keytips,ribbon-insert,ribbon-collapsed,backstage}-{light,dark}.png`.
+  The pages and the long menu are a made-up program "Example": `matdesktop-{pages-list,pages-form,pages-today,pages-narrow,pages-form-narrow,nav-groups,nav-rail}-{light,dark}.png`.
 
 On this site the pictures are data: `src/MatDesign.Web/Services/DesktopFigures.cs` (page, file, alt text, caption, size, rules, the dark twin) and the files in
 `src/MatDesign.Web/wwwroot/img/desktop` (named `app-*` for the desktop program, `agent-*` for the agent, `matdesktop-*` for MatDesktop). A new picture is a line there and its files; `DesktopPagesTests` holds the list, the

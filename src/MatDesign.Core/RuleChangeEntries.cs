@@ -247,5 +247,9 @@ public static partial class RuleChanges
         Chg("2026-12-02", "SPACE-02", "00017a93", "In a look cards and dialogs have 12 px, buttons, inputs and menu items 8 px."),
         Chg("2026-12-02", "SPACE-03", "10432cff", "In a look a card lies on a soft shadow, in airy without its line; nothing lifts on hover there either."),
         Chg("2026-12-15", "DESK-08", "dd18b127", "A text exists in both languages as a pair where it is used or as a resource (no longer resx only); the setting Language takes effect at the next start (docs/LANGUAGES.md)."),
+
+        // ---- the pages and the long menu of a desktop program (docs/DESKTOP.md): the rules of the web carried over to the blocks of its library
+        Add("2026-12-22", "DESK-12", "6521a987", "The pages of a program: the frame of the web with toolbar, actions left and pager right, errors at the field; filters and order may be choices in the toolbar."),
+        Add("2026-12-22", "DESK-13", "0aa9a0cb", "A long menu has groups and counts; on the rail a group is a line and a count a dot whose tooltip says it in words."),
     ];
 }

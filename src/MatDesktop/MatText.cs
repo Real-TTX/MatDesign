@@ -128,6 +128,14 @@ public static class MatText
         ["status.zoomLevel"] = "Zoom level",
         ["status.percent"] = "{0}%",
 
+        // the pages of a program: the search and the empty table of a list, the pager under it (DESK-12)
+        ["list.search"] = "Search",
+        ["list.empty"] = "No entries",
+        ["pager.range"] = "{0}–{1} of {2}",
+        ["pager.position"] = "Page {0} of {1}",
+        ["pager.previous"] = "Previous page",
+        ["pager.next"] = "Next page",
+
         // the setting of the language (DESK-08, MatLanguageRow)
         ["language.title"] = "Language",
         ["language.description"] = "The language of the program.",
@@ -245,6 +253,13 @@ public static class MatText
         ["status.zoomLevel"] = "Zoomfaktor",
         ["status.percent"] = "{0} %",
 
+        ["list.search"] = "Suchen",
+        ["list.empty"] = "Keine Einträge",
+        ["pager.range"] = "{0}–{1} von {2}",
+        ["pager.position"] = "Seite {0} von {1}",
+        ["pager.previous"] = "Vorherige Seite",
+        ["pager.next"] = "Nächste Seite",
+
         ["language.title"] = "Sprache",
         ["language.description"] = "Die Sprache des Programms.",
         ["language.system"] = "Wie das System ({0})",
@@ -276,4 +291,15 @@ public static class MatText
 
     /// <summary>The text of a key with its values filled in (numbers in the invariant culture).</summary>
     public static string Format(string key, params object?[] values) => string.Format(CultureInfo.InvariantCulture, Get(key), values);
+
+    /// <summary>
+    /// A whole number as the program writes it (<c>1.204</c> in German, <c>1,204</c> in English): in the formats of the program (<see cref="MatLanguage.Culture"/>) while they are of the language of
+    /// the texts, else in those of that language, so that a sentence never mixes the two.
+    /// </summary>
+    public static string Number(long value)
+    {
+        var culture = MatLanguage.Culture;
+        var isGerman = culture.TwoLetterISOLanguageName.Equals("de", StringComparison.OrdinalIgnoreCase);
+        return value.ToString("N0", isGerman == IsGerman ? culture : CultureInfo.GetCultureInfo(IsGerman ? "de-DE" : "en-US"));
+    }
 }

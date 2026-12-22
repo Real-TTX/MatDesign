@@ -151,6 +151,10 @@ public sealed partial class ThemeTests
         var cards = new ListBox { ItemsSource = new[] { "A row as a card", "The chosen one" }, SelectedIndex = 1 }.Themed("MatList");
         cards.Use(ItemsControl.ItemContainerThemeProperty, "MatCardRow");
         var tabs = new TabControl { ItemsSource = new[] { new TabItem { Header = "General", Content = new TextBlock { Text = "One" } }, new TabItem { Header = "Updates" } }, SelectedIndex = 0 };
+        var message = new MatInfoBar();
+        message.Show("Saved.", MatInfoSeverity.Success);
+        var tile = new MatStatTile("file-text", "Open");
+        tile.Show("1,204.50 €", "3 invoices");
         var body = new StackPanel
         {
             Spacing = 8,
@@ -174,6 +178,15 @@ public sealed partial class ThemeTests
                 choices,
                 cards,
                 tabs,
+                new Border { Child = new TextBlock { Text = "12" } }.Themed("MatBadge.Count"),
+                new MatStatePill("Paid", "check-circle", MatTone.Success),
+                new MatStatePill("Overdue", "alert", MatTone.Danger, isLarge: true),
+                message,
+                tile,
+                new MatSpinner(),
+                new MatEmptyState("check-square", "Nothing to do", "New tasks appear here."),
+                new Border { Height = 320, Child = PageSample.ListPage().Page },
+                PageSample.FormPage().Page,
             },
         };
         var bar = new MatTitleBar { AppName = "Example", Center = new TextBox { Watermark = "Search" }.Themed("MatSearchBox") };

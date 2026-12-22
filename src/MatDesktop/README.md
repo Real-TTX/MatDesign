@@ -14,6 +14,11 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | Every icon of the sprite as a geometry, and the control that strokes it (or fills it: `IsFilled`) | `Themes/MatIcons.axaml` (generated), `Controls/MatIcon.cs` | `DESK-09` |
 | Every icon of the sprite as plain segments for a program without Avalonia (WinForms) | `Tokens/MatIconPaths.g.cs` (generated) | `DESK-09`, `AGENT-05` |
 | The window, the title bar with the caption buttons of the system (the traffic lights of macOS in its middle), the menu that folds to a rail | `Controls/MatWindow.cs`, `MatTitleBar.cs`, `MatNav.cs`, `Windows/MatMac.cs` | `DESK-03`, `DESK-04` |
+| The menu as data: groups with a title, entries with a count, what stands below the line (what a web app could draw too) | `MatNavModel.cs` (only System), `Controls/MatNav.cs` | `DESK-13`, `DESK-07` |
+| The page of a program: title, sentence, message, toolbar, content, actions at the left and the pager at the right | `Controls/MatPage.cs`, `MatInfoBar.cs`, `MatActionBar.cs` | `DESK-12`, `FORM-01` |
+| The list: search and filters, the table in a card, the pager, the three joined for a list in memory | `Controls/MatListToolbar.cs`, `MatTable.cs`, `MatPager.cs`, `MatEntryList.cs` | `DESK-12`, `LIST-02`, `LIST-06`, `COLOR-08` |
+| The fields of a form with the error at its field, on the tab that opens for it | `Controls/MatFormFields.cs` | `DESK-12`, `FORM-03` |
+| A state as a pill, a figure as a tile, an empty state, an icon with its word, a spinner; the tones they share | `Controls/MatStatePill.cs`, `MatEmptyState.cs`, `MatIconLabel.cs`, `MatSpinner.cs` | `TABLE-03`, `COLOR-04` |
 | The menu of the program in the menu bar of macOS (About, the settings, hide, quit) | `MatAppMenu.cs` | `DESK-03`, `DESK-08` |
 | Where a window starts: where it was, or centred when that lies outside the screens connected now; maximised or full screen again | `Windows/MatWindowPlacement.cs`, `Controls/MatWindow.cs` | `DESK-06` |
 | Setting rows, form fields, facts, a value to copy, the state as a dot and a word | `Controls/MatSettingRow.cs`, `MatFacts.cs`, `MatCopyField.cs`, `MatStateDot.cs`, `MatState.cs` | `DESK-04`, `TRAY-02`, `COLOR-04`, `AGENT-02` |
@@ -63,7 +68,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 | Fluent's own | `SystemAccentColor` (by the palette), the `TextControl*`, `ComboBox*`, `ToggleSwitch*` and `CheckBox*` brushes, the flyouts and menus (`FlyoutPresenterBackground`, `FlyoutBorderThemeBrush`, `MenuFlyoutPresenter*`, `MenuFlyoutItem*`: the surface with a hairline, an item tinted under the pointer), `ControlCornerRadius`, `TextControlThemeMinHeight` |
 | Sizes | `Mat.RadiusXs`, `Mat.RadiusSm`, `Mat.Radius`, `Mat.RadiusLg`, `Mat.RadiusXl`, `Mat.RadiusPill` (`CornerRadius`); `Mat.Space1` … `Mat.Space12` (numbers) and `Mat.Space4.All` (`Thickness`); `Mat.ControlHeight` (34), `Mat.ControlHeightSm`, `Mat.ControlHeightLg`; `Mat.FocusRingWidth` |
 | Type | `Mat.FontSize` (14), `Mat.FontSizeXs` … `Mat.FontSize3xl`; `Mat.Font` (Segoe UI Variable on Windows, the system font on macOS, the stack of the web elsewhere) and `Mat.Mono` (`FontFamily`) |
-| Control themes | the default `Button` (MatUi's secondary button), `MatButton.Primary`, `.Danger`, `.Warning` (a state that needs attention and the button that ends it: Resume while paused), `.Ghost`, `.Icon`, `.Link`, `.Caption`, `.CaptionClose`; `MatText.PageTitle`, `.SectionTitle`, `.Muted`, `.Faint`, `.FieldLabel`; `MatCard`, `MatKeyCap`, `MatBadge`, `MatBadge.Soft` (the tint of the accent, `mat-badge--soft`), `MatSearchBox`, `MatProgress`; `MatList` (a `ListBox` without a frame) with `MatChoiceRow` (a choice: chosen = the tint with the accent line all around, `COLOR-08`) or `MatCardRow` (a row as a card, chosen the same way) as its `ItemContainerTheme`; `TabControl` and `TabItem`; `MatNavItem`, `MatSettingRow`, `MatFormField`; for a document program `MatRibbon.FileTab` (the file tab, filled with the accent), `MatRibbon.Tab` (a tab, class `context` for a contextual one), `MatRibbon.Item` (a command, class `open` while its menu is), `MatRibbon.Toggle` (checked: the tint of the accent), `MatRibbon.GalleryEntry`, `MatRibbon.Swatch` (a colour of a palette, class `chosen`), `MatRibbon.ComboBox`, `MatKeyTip`, `MatButton.Quick` (28 square, for the quick access of a title bar), `MatButton.Status` (a text of the status bar that acts) |
+| Control themes | the default `Button` (MatUi's secondary button), `MatButton.Primary`, `.Danger`, `.Warning` (a state that needs attention and the button that ends it: Resume while paused), `.Ghost`, `.Icon`, `.Link`, `.Caption`, `.CaptionClose`; `MatText.PageTitle`, `.SectionTitle`, `.Muted`, `.Faint`, `.FieldLabel`; `MatCard`, `MatKeyCap`, `MatBadge`, `MatBadge.Soft` (the tint of the accent, `mat-badge--soft`), `MatBadge.Count` (grey: a count that only informs), `MatPill` and `MatPill.Large`, `MatStatTile`, `MatInfoBar`, `MatSearchBox`, `MatProgress`; `MatList` (a `ListBox` without a frame) with `MatChoiceRow` (a choice: chosen = the tint with the accent line all around, `COLOR-08`) or `MatCardRow` (a row as a card, chosen the same way) as its `ItemContainerTheme`; `MatTable` with `MatTableHead`, `MatTableHeading` and `MatTableRow`; `MatNav.GroupTitle`; `TabControl` and `TabItem`; `MatNavItem`, `MatSettingRow`, `MatFormField`; for a document program `MatRibbon.FileTab` (the file tab, filled with the accent), `MatRibbon.Tab` (a tab, class `context` for a contextual one), `MatRibbon.Item` (a command, class `open` while its menu is), `MatRibbon.Toggle` (checked: the tint of the accent), `MatRibbon.GalleryEntry`, `MatRibbon.Swatch` (a colour of a palette, class `chosen`), `MatRibbon.ComboBox`, `MatKeyTip`, `MatButton.Quick` (28 square, for the quick access of a title bar), `MatButton.Status` (a text of the status bar that acts) |
 | Icons | `MatIcon.<name>` for every symbol of the sprite (`MatIcon.<name>.Fill` where the sprite fills a part); draw them with `<mat:MatIcon Icon="search" Size="16"/>` (the property is `Icon`: `Name` is the name of an element in Avalonia), filled with `IsFilled="True"` (a chosen star, a pinned pin: the same geometry) |
 
 ### The main window (DESK-03, DESK-04)
@@ -85,6 +90,76 @@ window.UseOwnTitleBar();                                           // in the con
 ```
 
 The menu is 248 px wide, 210 px in a window narrower than 900 px and 68 px folded; a long version (`Version local-20261115 · local`) is trimmed with an ellipsis and its tooltip has all of it; the title bar is 68 px high, its caption buttons 46 × 32 in the shape of Windows 11.
+
+### A long menu: groups and counts (DESK-13)
+
+A program with many pages gives the menu as data instead of `Items` and `Settings`. `MatNavModel` needs nothing but System, so its core can build it (from the modules and the rights of a server)
+and a test can hold `Problems()` empty (a key that is there twice, an entry without a name):
+
+```csharp
+nav.Model = new MatNavModel(
+[
+    new MatNavSection(null, [new MatNavEntry("today", "home", "Today", "Ctrl+1"), new MatNavEntry("tasks", "check-square", "Tasks", Badge: 5)]),
+    new MatNavSection("Sales",
+    [
+        new MatNavEntry("customers", "users", "Customers"),
+        new MatNavEntry("invoices", "file-text", "Invoices", Badge: 3, BadgeTone: MatTone.Danger) { BadgeName = "3 overdue" },
+    ]),
+])
+{
+    Bottom = [new MatNavEntry("connections", "plug", "Connections"), new MatNavEntry("settings", "settings", "Settings", "Ctrl+,")],   // under the line
+};
+nav.CurrentKey = "today";
+nav.EntryInvoked += (_, key) => ShowPage(key);                     // the entry is the current one now; set CurrentKey back when the program stays where it is
+nav.SetBadge("invoices", 4, MatTone.Danger, "4 overdue");          // a count that changed, without drawing the menu again
+```
+
+- A new model draws the menu again; the current entry stays the current one by its key. `null` shows `Items` and `Settings` again.
+- A count is grey, and tinted for `MatTone.Warning` and `MatTone.Danger`; above 99 it reads `99+` (`SHELL-14`). `BadgeName` is the count in words: a screen reader hears "Invoices, 3 overdue", and the
+  tooltip of the rail says it, where the count is a dot at the icon and the title of a group a line.
+- `IsPrimaryAction` fills the first entry with the accent (`SHELL-19`). The groups scroll in a low window; the entries of `Bottom` stay. Up, Down, Home and End walk all entries.
+
+### The pages of a program (DESK-12)
+
+`MatPage` is the frame: the title with buttons at its right (`AddHeaderButton`), a sentence, the message line (`Message`), the toolbar, the content, and below it the actions at the left and the pager at
+the right. A list that lies in memory is one `MatEntryList<T>`:
+
+```csharp
+var list = new MatEntryList<Invoice>("Search invoices", "Invoices", () => store.All(), (i, search) => MatTable.Has(i.Number, search) || MatTable.Has(i.Customer, search), i => i.Id);
+var states = list.Toolbar.AddChoice("State", ["All states", "Open", "Paid"]);          // AddSwitch("Overdue only"), AddItem(control)
+list.Arrange = entries => states.SelectedIndex > 0 ? entries.Where(i => i.IsPaid == (states.SelectedIndex == 2)) : entries;
+list.Table
+    .AddColumn("Invoice", "3*", i => MatTable.TwoLineCell(i.Number, i.Subject))
+    .AddColumn("Customer", "2*", i => MatTable.TextCell(i.Customer))
+    .AddColumn("Amount", "110", i => MatTable.NumberCell(Formats.Money(i.Gross), isStrong: true), alignRight: true)   // the program formats
+    .AddColumn("State", "150", i => new MatStatePill("Paid", "check-circle", MatTone.Success));
+list.Table.EmptyText = "No invoice matches.";
+list.Table.ItemActivated += (_, invoice) => Open(invoice);                               // a double click or Enter
+
+var page = new MatPage("Invoices", "What you have billed this year.") { Body = list.Table };
+page.SetToolbar(list.Toolbar);
+page.SetFooter(actions, list.Pager);                                                     // actions: a MatActionBar; MatActionBar.SetSeparated(delete, true) keeps Delete away
+list.Refresh();                                                                          // and again whenever the data changed: the chosen entry stays chosen
+```
+
+A list that a server pages takes `MatListToolbar`, `MatTable<T>` and `MatPager` on their own: `toolbar.Changed` and `pager.PageChanged` load a page, then `table.SetItems(items, i => i.Id, preferredKey: id)`
+and `pager.Show(pageIndex, pageCount, totalCount, pageSize)` show it. `page.ShowTools(false)` with a `MatEmptyState` as the content is a page that has nothing yet.
+
+A form registers its fields under the names that the business layer uses in its errors:
+
+```csharp
+var fields = new MatFormFields();
+var server = new TabItem { Header = "Server" };
+server.Content = fields.Add("ServerUrl", "Address", new TextBox(), "With https", server);
+var page = new MatPage("Connection") { Body = MatPage.FormBody(new TabControl { ItemsSource = new[] { general, server } }) };   // scrolls, at most 760 wide
+page.SetFooter(MatPage.FormActions(save, back, delete, openInBrowser));                  // Save, Back, the others, and away from them Delete
+
+if (!fields.ShowError(error.Field, error.Message)) page.Message.Show(error.Message, MatInfoSeverity.Error);   // opens the tab; false: no such field
+```
+
+In XAML a field has its name in `mat:MatFormFields.Field="ServerUrl"`, and `MatFormFields.ShowError(page, field, message)` finds it. `Section`, `Row`, `SwitchRow` and `Pair` are the parts of a longer form.
+The other blocks: `new MatIconLabel("plus", "New")` is the content of a button, `MatStatTile` a figure (`tile.Show("1,204.50 €", "3 invoices")`), `MatSpinner` something that works beside its words,
+`MatInfoBar` a message anywhere else.
 
 ### A document program: the ribbon, the backstage, the status bar (DESK-11)
 
@@ -223,8 +298,8 @@ var line = palette.Border.Over(palette.Surface);                   // WinForms h
 ```
 
 `node tools/matdesktop-copy.js <folder> --winforms` copies every file that needs nothing but System: the three of the tokens, `Tokens/MatIconPaths.g.cs`, `MatText`, `MatVersion`,
-`MatState`, `MatDesktopInfo`, `MatSingleInstance`, `Tray/MatTrayMenu.cs` (a WinForms tray builds its `ContextMenuStrip` from `MatTrayMenu.Build()`) and `Ribbon/MatRibbonModel.cs` (the
-definition of a ribbon needs nothing but System either).
+`MatState`, `MatDesktopInfo`, `MatSingleInstance`, `Tray/MatTrayMenu.cs` (a WinForms tray builds its `ContextMenuStrip` from `MatTrayMenu.Build()`), `Ribbon/MatRibbonModel.cs` and `MatNavModel.cs` (the
+definition of a ribbon and the menu as data need nothing but System either).
 
 **The icons without Avalonia** (`DESK-09`): `MatIconPaths.Find(name)` is an icon of the sprite as segments on the grid of 24 (`MoveTo`, `LineTo`, `CubicTo`, `Close`; the generator turns
 arcs and quadratic curves into cubic curves, and every figure starts with a `MoveTo`), `Stroke` to stroke with a line of 2 and round ends, `Fill` to fill. A test holds them to the
@@ -271,12 +346,28 @@ static void DrawIcon(Graphics g, string name, RectangleF box, Color colour)
 `MATDESKTOP_SHOTS=<folder> dotnet test tests/MatDesktop.Tests --filter GalleryTests` draws every window of this library without a screen from fixed sample data (the sample
 program "Matmon Agent", the computer `ANNA-PC`, version 1.4.2), in light and dark: the site shows them on the pages of Desktop and services (`matdesktop-*.png`). The window of a
 document program is the sample word processor "Writer" in German: `matdesktop-ribbon`, `-ribbon-narrow` (the groups shrunk), `-ribbon-keytips`, `-ribbon-insert` (with the contextual tab),
-`-ribbon-collapsed` and `matdesktop-backstage`, each `-light` and `-dark`.
+`-ribbon-collapsed` and `matdesktop-backstage`, each `-light` and `-dark`. The pages are a made-up program "Example": `matdesktop-pages-list`, `-pages-form` (an error at its field),
+`-pages-today` (tiles, a message, an empty state), `-pages-narrow` (the list in a window of 880), `-pages-form-narrow` (the form at 390), `-nav-groups` (the menu alone) and `-nav-rail`.
 
 ## Versions
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## Next: 0.7.0
+
+Not released yet: the version is raised when these blocks go out, then this heading loses its "Next".
+
+**The pages of a program and a menu from data** (2026-12-22, `DESK-12`, `DESK-13`): what the programs of the family each carried as a copy of their own.
+
+- `MatNavModel`, `MatNavSection`, `MatNavEntry` (only System) and `MatNav.Model`, `CurrentKey`, `EntryInvoked`, `SetBadge`: groups, counts, entries below the line, the arrow keys through all of them. A program that
+  uses `Items` and `Settings` sees no difference; a label that is too long for the menu now ends with an ellipsis.
+- `MatPage`, `MatInfoBar`, `MatActionBar`, `MatListToolbar`, `MatTable<T>` (cells in `MatTable`), `MatPager`, `MatEntryList<T>`, `MatFormFields`, `MatStatePill`, `MatStatTile`, `MatEmptyState`, `MatIconLabel`, `MatSpinner`,
+  with `MatTone` and `MatTones` for their colours. `MatText` has their words (`list.*`, `pager.*`) and `MatText.Number`.
+- Control themes: `MatBadge.Count`, `MatPill`, `MatPill.Large`, `MatStatTile`, `MatInfoBar`, `MatTable`, `MatTableHead`, `MatTableHeading`, `MatTableRow`, `MatNav.GroupTitle`.
+
+A program with blocks of its own (`PageFrame`, `DataTable`, `ActionBar` …) keeps them until it changes over: every name here begins with `Mat`. What reads differently then: the cells are in the static class
+`MatTable`, `MatTable.SelectionChanged` is raised once by `SetItems` and only when another entry is chosen, a column has no width `Auto`, and the toolbar has no margin of its own (the page has it).
 
 ## 0.6.2
 

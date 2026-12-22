@@ -111,6 +111,52 @@ public sealed class GalleryTests
         Assert.All(Directory.GetFiles(Folder, "matdesktop-*.png"), f => Assert.True(new FileInfo(f).Length < 200_000, f));
     }
 
+    /// <summary>
+    /// The pages and the long menu (the made-up program "Example" of <see cref="PageSample"/>): a list, a form with an error at its field, a start page, the list in a narrow window (the narrow
+    /// menu), the form at 390 px, the menu with groups and its rail, in light and dark.
+    /// </summary>
+    [AvaloniaFact]
+    public void The_pages_and_the_menu_with_groups_are_drawn_in_light_and_dark()
+    {
+        if (Folder is null)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(Folder);
+        var logo = ThemeTests.Mark(128);
+        foreach (var dark in new[] { false, true })
+        {
+            Ui.Theme(dark);
+            void Draw(string name, MatWindow window)
+            {
+                window.Show();
+                Save(Ui.Frame(window), $"matdesktop-{name}-{(dark ? "dark" : "light")}.png");
+                window.Close();
+            }
+
+            Draw("pages-list", PageSample.Window(logo, PageSample.ListPage().Page, "invoices").Window);
+            Draw("pages-narrow", PageSample.Window(logo, PageSample.ListPage().Page, "invoices", width: 880).Window);
+            Draw("pages-today", PageSample.Window(logo, PageSample.TodayPage(), "today").Window);
+            Draw("pages-form", PageSample.Window(logo, WithError().Page, "customers").Window);
+            Draw("pages-form-narrow", new MatWindow { Width = 390, Height = 760, Title = PageSample.App, Content = WithError().Page });
+            Draw("nav-groups", new MatWindow { Width = MatNav.NarrowWidth, Height = 640, Title = PageSample.App, Content = Menu() });
+            Draw("nav-rail", PageSample.Window(logo, PageSample.ListPage().Page, "invoices", isFolded: true).Window);
+        }
+
+        Ui.Theme(false);
+        Assert.All(Directory.GetFiles(Folder, "matdesktop-*.png"), f => Assert.True(new FileInfo(f).Length < 200_000, f));
+
+        static (MatPage Page, MatFormFields Fields, TabControl Tabs) WithError()
+        {
+            var form = PageSample.FormPage();
+            form.Fields.ShowError("Email", "This is no e-mail address.");
+            return form;
+        }
+
+        static MatNav Menu() => new() { AppName = PageSample.App, Version = Version, Channel = MatVersion.Release, Model = PageSample.Menu(), CurrentKey = "invoices", HorizontalAlignment = HorizontalAlignment.Left };
+    }
+
     private static void DrawRibbons()
     {
         foreach (var dark in new[] { false, true })
