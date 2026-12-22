@@ -12,6 +12,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+
+## [0.19.0] - 2026-12-22
 ### Added
 
 - **Open things as tabs in the header bar** (`SHELL-21`): `mat-worktabs` with `data-worktabs`, for connections, documents and terminals that stay open. A tab (`mat-worktab`) has an icon, a name, a dot for its state (`mat-worktab__state--ok`, `--warn`, `--error`, `--busy`, with the words for screen readers inside) and an X; the start page is `mat-worktab--fixed`. One tab stop, the arrow keys walk, Enter opens, Delete and a middle click close; the tabs shrink, then the strip scrolls. The bar is a `mat-topbar--tabs`; `mat-topbar__tools` (with `mat-topbar__sep`) holds what the thing in front can do. Events `mat:worktab-select` and `mat:worktab-close` (both cancelable), API `MatUi.worktabs.select / close`, properties `--mat-worktabs-*`.
