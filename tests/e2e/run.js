@@ -8611,8 +8611,8 @@ function seenAt(page, selector) {
         expect(await page.locator('main h1').count(), 1, 'h1');
         expect(await page.locator('a.mat-tab.is-active[href="/Studio/Brand/Components"]').count(), 1, 'the tab');
         expect(await page.locator('a.mat-nav__item.is-active[href="/Studio/Brand"]').count(), 1, 'the menu item');
-        expect(await page.locator('[data-prop-row]').count(), 71, 'rows');
-        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 17, 'previews');
+        expect(await page.locator('[data-prop-row]').count(), 75, 'rows');
+        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 18, 'previews');
         expect(await page.locator('form [data-brand-preview]').count(), 0, 'a preview is not in the form');
         expect(await page.locator('[data-prop-group="btn"] .mat-btn').count() > 0, true, 'the real buttons of the documentation');
         expect(await page.locator('[data-prop-group="dialog"] dialog.mat-dialog:visible').count(), 1, 'the dialog is drawn');
@@ -8731,7 +8731,7 @@ function seenAt(page, selector) {
         await page.waitForURL('**/Studio/Apps');
         await page.goto(BASE + '/Studio/Apps/Edit?id=' + appId, { waitUntil: 'networkidle' });
         expect(await page.locator('#overrides-title').count(), 1, 'the section');
-        expect(await page.locator(`[data-brand-preview][data-prop-group][data-app="${appId}"]`).count(), 17, 'previews of the app');
+        expect(await page.locator(`[data-brand-preview][data-prop-group][data-app="${appId}"]`).count(), 18, 'previews of the app');
         expect(await page.locator('[name="light:--mat-bg"]').count(), 0, 'no colours');
         await page.evaluate(() => document.querySelectorAll('.doc-overrides details').forEach(d => { d.open = true; }));
         await page.fill('#property-mat-card-radius', '0');

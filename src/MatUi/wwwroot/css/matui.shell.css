@@ -456,7 +456,7 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 /* @prop worktabs | --mat-worktabs-tab-max-width | length | 220px | Greatest width of a tab; a longer name ends in dots. */
 /* @prop worktabs | --mat-worktabs-tab-min-width | length | 132px | Width to which the tabs shrink before the strip scrolls. */
 /* @prop worktabs | --mat-worktabs-radius | length | var(--mat-radius) | Corner radius of a tab. */
-.mat-topbar--tabs { gap: var(--mat-topbar-gap, var(--mat-space-1)); }
+.mat-topbar--tabs { gap: var(--mat-space-1); }
 .mat-worktabs {
   display: flex; align-items: center; gap: var(--mat-space-1);
   flex: 0 1 auto; min-width: 0; height: var(--mat-topbar-h);

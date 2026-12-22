@@ -525,6 +525,7 @@ a.mat-item__main:active, button.mat-item__main:active, label.mat-item__main:acti
 /* Density compact with a mouse: the tile fits the lead */
 @media (pointer: fine) {
   :where(:root[data-density="compact"]) .mat-item__tile { width: 32px; height: 32px; font-size: 1rem; }
+  :where(:root[data-density="compact"]) .mat-table__name > .mat-item__tile { width: 26px; height: 26px; font-size: .9375rem; }
 }
 .mat-item__tile--accent { background: var(--mat-accent-soft-strong); color: var(--mat-accent-text); }
 .mat-item__tile--ok { background: var(--mat-success-bg); color: var(--mat-success-text); }
