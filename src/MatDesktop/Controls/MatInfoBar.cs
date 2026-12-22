@@ -24,24 +24,28 @@ public enum MatInfoSeverity
 
 /// <summary>
 /// A message of a page, like <c>mat-alert</c> of the web: a result, a hint, an error without a field. The tint of the state behind it, the icon in the colour of the state, the words in the
-/// colour of text (they can be marked and copied). Hidden until <see cref="Show"/>; a screen reader hears it when it comes. The look is the control theme <c>MatInfoBar</c>.
+/// colour of text (they can be marked and copied). The look is the control theme <c>MatInfoBar</c>.
+/// <para>Without a message it takes no room, nor does its margin, but it stays in the tree with an empty text: a live region that is hidden is not read (A11Y-08), so a screen reader could not
+/// hear the message that comes. <see cref="HasMessage"/> says whether there is one, <c>IsVisible</c> does not.</para>
 /// </summary>
 public sealed class MatInfoBar : Border
 {
-    private readonly MatIcon _icon = new() { Size = 18, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 10, 0) };
-    private readonly SelectableTextBlock _text = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly MatIcon _icon = new() { Size = 18, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 10, 0), IsVisible = false };
+    private readonly SelectableTextBlock _text = new() { TextWrapping = TextWrapping.Wrap, Focusable = false };
 
-    /// <summary>A bar without a message, hidden.</summary>
+    /// <summary>A bar without a message.</summary>
     public MatInfoBar()
     {
-        IsVisible = false;
         this.Themed("MatInfoBar");
         _text.Use(SelectableTextBlock.ForegroundProperty, "Mat.Text");
         Child = new DockPanel { Children = { _icon.Docked(Dock.Left), _text } };
     }
 
-    /// <summary>The message shown last, or null.</summary>
+    /// <summary>The message, or null.</summary>
     public string? Text => _text.Text;
+
+    /// <summary>True while a message is shown.</summary>
+    public bool HasMessage => !string.IsNullOrEmpty(Text);
 
     /// <summary>What the message is.</summary>
     public MatInfoSeverity Severity { get; private set; }
@@ -61,10 +65,23 @@ public sealed class MatInfoBar : Border
         _icon.Use(MatIcon.ForegroundProperty, MatTones.Text(tone));
         _icon.Icon = icon;
         AutomationProperties.SetLiveSetting(_text, severity == MatInfoSeverity.Error ? AutomationLiveSetting.Assertive : AutomationLiveSetting.Polite);
-        IsVisible = true;
-        _text.Text = message;
+        SetText(message);
     }
 
-    /// <summary>Takes the message away.</summary>
-    public void Hide() => IsVisible = false;
+    /// <summary>Takes the message away. The same message shown again afterwards is read again.</summary>
+    public void Hide() => SetText(null);
+
+    /// <inheritdoc />
+    protected override Size MeasureCore(Size availableSize)
+    {
+        var size = base.MeasureCore(availableSize);
+        return HasMessage ? size : default; // the margin too
+    }
+
+    private void SetText(string? message)
+    {
+        _text.Text = message;
+        _text.Focusable = _icon.IsVisible = HasMessage; // an empty line is no stop of the Tab key
+        InvalidateMeasure();
+    }
 }

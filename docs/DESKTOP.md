@@ -78,8 +78,8 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   says it in words ("Invoices, 3 overdue"), as a screen reader does. In a low window the groups scroll and the entries below the line stay.
 - **The pages of the web** (`DESK-12`, Should). Every page has the same frame, 32/24/32/20 around it: the title (26 px) with its buttons at the right, a sentence, the message line, the toolbar, the content, and in one
   line below it the actions (New, Edit, a gap of 32, Delete) at the left and the pager at the right. In a window the filters and the order may be choices in the toolbar: they act at once, and there is no link
-  to share (`LIST-03` keeps them in dialogs on the web). A row is chosen with the tint and the line of the accent (`COLOR-08`) and opened by a double click or Enter. An error of a form stands at its field and
-  opens the tab the field is on; an error without a field stands in the message line.
+  to share (`LIST-03` keeps them in dialogs on the web). A row is chosen with the tint and the line of the accent (`COLOR-08`) and opened by a double click or Enter. An error of a form stands at its field,
+  opens the tab the field is on and puts the focus into the field (`FORM-24`); an error without a field, or whose field is hidden, stands in the message line.
 - **One instance** (`DESK-05`). A named mutex and a named pipe per user (ThixClip: `ThixClip.ShowWindow.<user>`); the second process writes to the pipe (show the window) and ends. On
   macOS and Linux a lock file in the data folder and a Unix socket do the same.
 - **Close hides, Quit ends** (`DESK-06`). `ShutdownMode.OnExplicitShutdown`. Close, Escape in the main window and Alt+F4 hide the window. Only **Quit / Beenden** in the tray menu (and the app

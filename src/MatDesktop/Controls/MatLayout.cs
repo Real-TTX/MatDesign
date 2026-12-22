@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 
 namespace MatDesktop;
@@ -22,6 +23,21 @@ internal static class MatLayout
         Grid.SetRow(control, row);
         Grid.SetColumn(control, column);
         return control;
+    }
+
+    /// <summary>
+    /// How the focus came to the element inside the control that has it, or null when it is not in there. An element that goes away hands the focus on in the same way (A11Y-09): a ring stays, and
+    /// none appears where a click had put the focus.
+    /// </summary>
+    public static NavigationMethod? FocusWithin(this Control control)
+    {
+        if (!control.IsKeyboardFocusWithin)
+        {
+            return null;
+        }
+
+        var focused = TopLevel.GetTopLevel(control)?.FocusManager?.GetFocusedElement() as Control;
+        return focused?.Classes.Contains(":focus-visible") == true ? NavigationMethod.Directional : NavigationMethod.Unspecified;
     }
 
     /// <summary>An icon in the middle of a tinted square (a tile) or circle (an empty state), in the colours of a tone.</summary>

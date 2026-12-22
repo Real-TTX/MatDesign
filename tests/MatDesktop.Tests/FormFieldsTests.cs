@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -53,6 +54,102 @@ public sealed class FormFieldsTests
         Assert.False(fields.ShowError("ServerUrl", "Nobody would see it."));
         fields.RemoveWhere(f => f == name);
         Assert.Null(fields.Find("Name"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_field_in_a_hidden_group_or_on_a_hidden_tab_shows_no_error_and_the_page_says_it()
+    {
+        Ui.Theme(false);
+        var fields = new MatFormFields();
+        var delivery = new StackPanel { Children = { fields.Add("DeliveryCity", "Town", new TextBox()) } };
+        var general = new TabItem { Header = "General", Content = new StackPanel { Children = { fields.Add("Name", "Name", new TextBox()), delivery } } };
+        var bank = new TabItem { Header = "Bank" };
+        bank.Content = fields.Add("Iban", "IBAN", new TextBox(), tab: bank);
+        var page = new MatPage("Customer") { Body = MatPage.FormBody(new TabControl { ItemsSource = new[] { general, bank } }) };
+        var window = Ui.Show(new MatWindow { Width = 700, Height = 400, Content = page });
+        Assert.True(fields.ShowError("DeliveryCity", "The town is missing."));
+
+        delivery.IsVisible = false;
+        Assert.False(fields.ShowError("DeliveryCity", "The town is missing."));
+        Assert.False(MatFormFields.ShowError(page, "DeliveryCity", "The town is missing."));
+        Assert.Null(fields.Find("DeliveryCity")!.Error);
+
+        Assert.True(fields.ShowError("Iban", "The IBAN is wrong.")); // never open, but there
+        bank.IsVisible = false;
+        Assert.False(fields.ShowError("Iban", "The IBAN is wrong."));
+        Assert.False(MatFormFields.ShowError(page, "Iban", "The IBAN is wrong."));
+
+        // a second field of the name that can be seen is taken; and a page that is not shown now still has its errors at its fields
+        var other = fields.Add("DeliveryCity", "Town", new TextBox());
+        ((StackPanel)general.Content!).Children.Add(other);
+        page.IsVisible = false;
+        Assert.True(fields.ShowError("DeliveryCity", "The town is missing."));
+        Assert.Equal("The town is missing.", other.Error);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_input_with_the_error_has_the_focus_and_the_message_as_its_help_text_until_it_is_cleared()
+    {
+        Ui.Theme(false);
+        var fields = new MatFormFields();
+        var mail = new TextBox { Text = "office@studio-nord" };
+        AutomationProperties.SetHelpText(mail, "For the invoices.");
+        var folder = new TextBox();
+        var days = new NumericUpDown();
+        var general = new TabItem { Header = "General", Content = new TextBlock { Text = "Nothing here" } };
+        var contact = new TabItem
+        {
+            Header = "Contact",
+            Content = new StackPanel
+            {
+                Children =
+                {
+                    fields.Add("Email", "E-mail", mail),
+                    fields.Add("Folder", "Folder", new StackPanel { Children = { new TextBlock { Text = "On this computer" }, folder, new Button { Content = "Choose" } } }),
+                    fields.Add("Days", "Days to pay", days),
+                },
+            },
+        };
+        var save = new Button { Content = "Save" };
+        var page = new MatPage("Customer") { Body = MatPage.FormBody(new TabControl { ItemsSource = new[] { general, contact } }) };
+        page.SetFooter(MatPage.FormActions(save, new Button { Content = "Back" }));
+        var window = Ui.Show(new MatWindow { Width = 700, Height = 500, Content = page });
+        Control? Focused() => window.FocusManager?.GetFocusedElement() as Control;
+        string Help(Control control) => ControlAutomationPeer.CreatePeerForElement(control).GetHelpText();
+        save.Focus();
+
+        fields.ShowError("Email", "This is no e-mail address.");
+        Ui.Settle(window);
+        Assert.Same(mail, Focused());
+        Assert.Contains(":focus-visible", mail.Classes);
+        Assert.Equal(string.Empty, mail.SelectedText);
+        Assert.Equal(("E-mail", "This is no e-mail address."), (ControlAutomationPeer.CreatePeerForElement(mail).GetName(), Help(mail)));
+
+        // the next one: the first is as it was, with the help text of the program
+        fields.ShowError("Folder", "The folder is gone.");
+        Ui.Settle(window);
+        Assert.Equal("For the invoices.", Help(mail));
+        Assert.Same(folder, Focused()); // the box in the field, not the button beside it
+        Assert.Equal("The folder is gone.", Help(folder));
+
+        // a number box gives the focus to a text box of its own: that one is read
+        fields.ShowError("Days", "At least one day.");
+        Ui.Settle(window);
+        Assert.True(days.IsKeyboardFocusWithin);
+        Assert.Equal("At least one day.", Help(Focused()!));
+        var inner = Focused()!;
+        fields.Find("Days")!.Error = null; // a program that clears it itself, because the number is right now
+        Assert.Equal(string.Empty, Help(inner));
+        Assert.Equal(string.Empty, Help(days));
+
+        // cleared before the tab was laid out: the focus stays
+        save.Focus();
+        fields.ShowError("Email", "This is no e-mail address.");
+        fields.Clear();
+        Ui.Settle(window);
+        Assert.Same(save, Focused());
         window.Close();
     }
 

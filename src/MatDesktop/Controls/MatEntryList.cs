@@ -33,7 +33,11 @@ public sealed class MatEntryList<T>
         Table = new MatTable<T>(name);
         Pager = new MatPager(hideWhenSingle: true);
         Toolbar.Changed += (_, _) => GoTo(0);
-        Pager.PageChanged += (_, index) => GoTo(index);
+        Pager.PageChanged += (_, index) =>
+        {
+            GoTo(index);
+            ChosenKey = SelectedKey; // who turns the page chooses there: an entry that left the list and comes back later does not turn it back
+        };
         Table.SelectionChanged += (_, _) =>
         {
             // what the person or the page chose; what a refresh chose, Refresh decides
@@ -70,14 +74,25 @@ public sealed class MatEntryList<T>
 
     private object? SelectedKey => Table.SelectedItem is { } entry ? _keyOf(entry) : null;
 
-    /// <summary>Loads the entries and shows the page again; the chosen entry stays chosen.</summary>
-    public void Refresh()
+    /// <summary>
+    /// Loads the entries and shows the page again; the chosen entry stays chosen, also when it stands on another page now (a new entry came above it, or the page set <see cref="ChosenKey"/> to
+    /// an entry that was just made): then that page is shown.
+    /// </summary>
+    public void Refresh() => Load(followsChosen: true);
+
+    private void Load(bool followsChosen)
     {
         var search = Toolbar.SearchText;
         var all = _load();
         var entries = search.Length == 0 ? all : all.Where(entry => _matches(entry, search));
         Matching = [.. Arrange is null ? entries : Arrange(entries)];
         var pageCount = Math.Max(1, (Matching.Count + _pageSize - 1) / _pageSize);
+        if (followsChosen && ChosenKey is not null)
+        {
+            var at = Matching.Select(_keyOf).TakeWhile(key => !Equals(key, ChosenKey)).Count();
+            _pageIndex = at < Matching.Count ? at / _pageSize : _pageIndex;
+        }
+
         _pageIndex = Math.Clamp(_pageIndex, 0, pageCount - 1);
         _isRefreshing = true;
         try
@@ -95,12 +110,18 @@ public sealed class MatEntryList<T>
             ChosenKey = SelectedKey;
         }
 
+        // with a single page the pager has no buttons: the focus that one of them had goes to the chosen row (A11Y-09)
+        var pagerFocus = Pager.FocusWithin();
         Pager.Show(_pageIndex, pageCount, Matching.Count, _pageSize);
+        if (pagerFocus is { } method && pageCount == 1)
+        {
+            Table.FocusChosen(method);
+        }
     }
 
     private void GoTo(int pageIndex)
     {
         _pageIndex = pageIndex;
-        Refresh();
+        Load(followsChosen: false);
     }
 }

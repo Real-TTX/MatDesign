@@ -1,9 +1,11 @@
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace MatDesktop.Tests;
@@ -39,8 +41,9 @@ public sealed class PageKitTests
         page.Subtitle = null;
         Ui.Settle(window);
         Assert.True(list.Toolbar.IsEffectivelyVisible);
-        Assert.False(page.Message.IsEffectivelyVisible);
+        Assert.False(page.Message.HasMessage);
         Assert.False(page.SubtitleText.IsEffectivelyVisible);
+        Assert.Equal(16, Top(list.Toolbar, window) - Top(page.TitleText, window) - page.TitleText.Bounds.Height, 0.6); // the line of the message takes no room, nor does its margin
         window.Close();
     }
 
@@ -115,8 +118,10 @@ public sealed class PageKitTests
 
         pager.Show(24, 25, 1204, 50);
         Assert.Equal("1,201–1,204 of 1,204", pager.RangeText);
-        Assert.False(pager.NextButton.IsEnabled);
-        Assert.True(pager.PreviousButton.IsEnabled);
+        Assert.False(IsEnabledInTheTree(pager.NextButton));
+        Assert.True(IsEnabledInTheTree(pager.PreviousButton));
+        Click(pager.PreviousButton);
+        Assert.Equal([2, 0, 23], asked);
         pager.Show(0, 1, 3, 50);
         Assert.False(pager.NextButton.IsVisible);
         Assert.True(pager.IsVisible);
@@ -262,9 +267,9 @@ public sealed class PageKitTests
         var icons = Enum.GetValues<MatInfoSeverity>().Select(severity =>
         {
             var bar = new MatInfoBar();
-            Assert.False(bar.IsVisible);
+            Assert.False(bar.HasMessage);
             bar.Show("A message", severity);
-            Assert.True(bar.IsVisible);
+            Assert.True(bar.HasMessage);
             return ((Panel)bar.Child!).Children.OfType<MatIcon>().Single().Icon;
         }).ToList();
         Assert.Equal(4, icons.Distinct().Count());
@@ -293,6 +298,239 @@ public sealed class PageKitTests
         Assert.Equal(new Size(16, 16), page.GetVisualDescendants().OfType<MatSpinner>().Single().Bounds.Size);
         window.Close();
         Assert.Empty(AvaloniaLog.Instance.Lines);
+    }
+
+    [AvaloniaFact]
+    public void A_refresh_goes_to_the_page_of_the_chosen_entry_and_never_chooses_another_while_it_is_there()
+    {
+        Ui.Theme(false);
+        var entries = Enumerable.Range(1, 12).Select(i => $"No. {i:00}").ToList();
+        var list = new MatEntryList<string>(null, "Numbers", () => entries, (entry, search) => MatTable.Has(entry, search), entry => entry, pageSize: 5);
+        list.Table.AddColumn("Number", "*", entry => MatTable.TextCell(entry));
+        list.Refresh();
+        list.Table.SelectedItem = "No. 05"; // the last row of page 1
+
+        entries.Insert(0, "No. 00"); // a sync brings one on top
+        list.Refresh();
+        Assert.Equal((1, "No. 05", "No. 05"), (list.Pager.PageIndex, list.ChosenKey, list.Table.SelectedItem));
+
+        entries.Add("No. 13"); // the page made an entry that stands further down
+        list.ChosenKey = "No. 13";
+        list.Refresh();
+        Assert.Equal((2, "No. 13", "No. 13"), (list.Pager.PageIndex, list.ChosenKey, list.Table.SelectedItem));
+
+        // the pager and the search go where the person says
+        Click(list.Pager.PreviousButton);
+        Assert.Equal((1, "No. 05"), (list.Pager.PageIndex, list.ChosenKey));
+        list.Toolbar.SearchBox.Text = "1";
+        Dispatcher.UIThread.RunJobs();
+        list.Table.SelectedItem = "No. 13";
+        list.Toolbar.SearchBox.Text = string.Empty;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal((0, "No. 00"), (list.Pager.PageIndex, list.ChosenKey));
+
+        // the entry that is chosen is gone: the first one of the page is shown; and one that comes back does not turn the page the person turned meanwhile
+        list.Table.SelectedItem = "No. 02";
+        entries.Remove("No. 02");
+        list.Refresh();
+        Assert.Equal((0, "No. 02", "No. 00"), (list.Pager.PageIndex, list.ChosenKey, list.Table.SelectedItem));
+        Click(list.Pager.NextButton);
+        entries.Insert(2, "No. 02");
+        list.Refresh();
+        Assert.Equal((1, "No. 06"), (list.Pager.PageIndex, list.Table.SelectedItem));
+    }
+
+    [AvaloniaFact]
+    public void A_button_of_the_pager_keeps_the_focus_on_the_last_page_and_hands_it_to_the_row_when_there_is_one_page_left()
+    {
+        Ui.Theme(false);
+        var entries = Enumerable.Range(1, 8).Select(i => $"No. {i}").ToList();
+        var list = new MatEntryList<string>(null, "Numbers", () => entries, (entry, search) => MatTable.Has(entry, search), entry => entry, pageSize: 5);
+        list.Table.AddColumn("Number", "*", entry => MatTable.TextCell(entry));
+        var page = new MatPage("Numbers") { Body = list.Table };
+        page.SetFooter(null, list.Pager);
+        list.Refresh();
+        var window = Ui.Show(new MatWindow { Width = 600, Height = 400, Content = page });
+        var next = list.Pager.NextButton;
+        Assert.False(IsEnabledInTheTree(list.Pager.PreviousButton));
+
+        next.Focus(NavigationMethod.Tab);
+        Press(window, Key.Enter);
+        Assert.Equal("Page 2 of 2", list.Pager.PositionText);
+        Assert.Same(next, Focused(window));
+        Assert.False(IsEnabledInTheTree(next)); // read as disabled, and drawn like it
+        Assert.Equal(0.5, next.Opacity);
+        Press(window, Key.Enter);
+        Assert.Equal("Page 2 of 2", list.Pager.PositionText);
+        Press(window, Key.Tab, RawInputModifiers.Shift);
+        Assert.Same(list.Pager.PreviousButton, Focused(window));
+
+        entries.RemoveRange(3, 5); // three are left: the pager goes
+        list.Refresh();
+        Ui.Settle(window);
+        Assert.False(list.Pager.IsVisible);
+        Assert.Same(list.Table.List.ContainerFromIndex(0), Focused(window));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_table_that_is_loaded_again_keeps_the_focus_on_the_chosen_row_and_takes_it_from_nobody()
+    {
+        Ui.Theme(false);
+        var (page, list) = PageSample.ListPage();
+        var window = Ui.Show(new MatWindow { Width = 1000, Height = 700, Content = page });
+        list.Table.List.ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+        list.Refresh();
+        Ui.Settle(window);
+        Assert.Same(list.Table.List.ContainerFromIndex(0), Focused(window));
+        Assert.Contains(":focus-visible", list.Table.List.ContainerFromIndex(0)!.Classes); // the ring stays
+
+        Press(window, Key.Down);
+        Assert.Equal("RE-2026-0141", list.Table.SelectedItem?.Number);
+        list.Refresh();
+        Ui.Settle(window);
+        Assert.Equal("RE-2026-0141", Assert.IsType<SampleInvoice>(Assert.IsType<ListBoxItem>(Focused(window)).Content).Number);
+        Press(window, Key.Down);
+        Assert.Equal("RE-2026-0140", list.Table.SelectedItem?.Number);
+
+        // no rows: the list itself has the focus, until there are rows again
+        list.Table.SetItems([]);
+        Ui.Settle(window);
+        Assert.Same(list.Table.List, Focused(window));
+        list.Refresh();
+        Ui.Settle(window);
+        Assert.IsType<ListBoxItem>(Focused(window));
+        Assert.False(list.Table.List.Focusable); // Tab stops at a row, not at the list
+
+        // a click put the focus there: no ring appears
+        window.MouseDown(Middle(list.Table.List.ContainerFromIndex(2)!, window), MouseButton.Left);
+        window.MouseUp(Middle(list.Table.List.ContainerFromIndex(2)!, window), MouseButton.Left);
+        list.Refresh();
+        Ui.Settle(window);
+        Assert.Same(list.Table.List.ContainerFromIndex(2), Focused(window));
+        Assert.DoesNotContain(":focus-visible", list.Table.List.ContainerFromIndex(2)!.Classes);
+
+        // the focus is in the search: it stays there
+        list.Toolbar.SearchBox.Focus();
+        list.Refresh();
+        Ui.Settle(window);
+        Assert.True(list.Toolbar.SearchBox.IsKeyboardFocusWithin);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_table_shows_the_changes_of_a_list_that_the_program_gives_again()
+    {
+        Ui.Theme(false);
+        var entries = new List<string> { "No. 1" };
+        var table = new MatTable<string>("Numbers").AddColumn("Number", "*", entry => MatTable.TextCell(entry));
+        var window = Ui.Show(new MatWindow { Width = 600, Height = 400, Content = table });
+        IEnumerable<string?> Drawn() => table.List.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text);
+        table.SetItems(entries);
+        entries.Add("No. 2");
+        table.SetItems(entries);
+        Ui.Settle(window);
+        Assert.Equal(["No. 1", "No. 2"], Drawn().Order());
+
+        entries.Clear();
+        table.SetItems(entries);
+        Ui.Settle(window);
+        Assert.Empty(Drawn());
+        Assert.True(table.IsEmptyTextVisible);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_cell_that_is_cut_has_its_whole_text_as_its_tooltip_however_short_it_is()
+    {
+        Ui.Theme(false);
+        var name = "Studio Nord, Hamburg";
+        var table = new MatTable<string>("Customers").AddColumn("Name", "*", entry => MatTable.TextCell(entry)).AddColumn("Town", "3*", _ => MatTable.TextCell("Hamburg"));
+        table.SetItems([name]);
+        var window = Ui.Show(new MatWindow { Width = 340, Height = 300, Content = table });
+        object? Tip()
+        {
+            Ui.Settle(window);
+            var cell = table.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == name);
+            window.MouseMove(new Point(2, 290));
+            window.MouseMove(cell.TranslatePoint(new Point(4, cell.Bounds.Height / 2), window)!.Value);
+            return ToolTip.GetTip(cell);
+        }
+
+        Assert.Equal(name, Tip());
+        window.Width = 1000;
+        Assert.Null(Tip()); // it can be read in the row
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_list_that_has_not_been_loaded_yet_does_not_say_that_it_is_empty()
+    {
+        Ui.Theme(false);
+        var table = new MatTable<string>("Numbers").AddColumn("Number", "*", entry => MatTable.TextCell(entry));
+        var pager = new MatPager();
+        var window = Ui.Show(new MatWindow { Width = 600, Height = 400, Content = new DockPanel { Children = { pager.Docked(Dock.Bottom), table } } });
+        bool SaysEmpty() => window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == "No entries");
+        Assert.False(SaysEmpty());
+        Assert.False(table.IsEmptyTextVisible);
+        Assert.Empty(pager.RangeText);
+
+        table.SetItems([]);
+        Ui.Settle(window);
+        Assert.True(SaysEmpty());
+        pager.Show(0, 1, 0, 50);
+        Assert.Equal("No entries", pager.RangeText);
+        window.Close();
+    }
+
+    /// <summary>What Avalonia does on Windows is played here: it raises LiveRegionChanged for a new name of a node that a reader found in the tree before and that is live (a real screen reader is not used).</summary>
+    [AvaloniaFact]
+    public void A_message_is_a_change_of_a_live_region_that_was_in_the_tree_before_it_and_is_one_again_after_hide()
+    {
+        Ui.Theme(false);
+        var (page, _) = PageSample.ListPage();
+        var window = Ui.Show(new MatWindow { Width = 1000, Height = 700, Content = page });
+        var heard = new List<(string Name, AutomationLiveSetting Live)>();
+        foreach (var peer in Tree(ControlAutomationPeer.CreatePeerForElement(window)))
+        {
+            peer.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == AutomationElementIdentifiers.NameProperty && peer.GetLiveSetting() != AutomationLiveSetting.Off && peer.GetName().Length > 0)
+                {
+                    heard.Add((peer.GetName(), peer.GetLiveSetting()));
+                }
+            };
+        }
+
+        page.Message.Show("Could not save.", MatInfoSeverity.Error);
+        Assert.Equal([("Could not save.", AutomationLiveSetting.Assertive)], heard);
+        Ui.Settle(window);
+        Assert.True(page.Message.Bounds.Height > 30);
+
+        page.Message.Hide();
+        Assert.Null(page.Message.Text);
+        Ui.Settle(window);
+        Assert.Equal(0, page.Message.Bounds.Height);
+        Assert.DoesNotContain(page.Message.GetVisualDescendants().OfType<Control>(), c => c.Focusable); // no stop of the Tab key on a line that is not there
+        page.Message.Show("Could not save.", MatInfoSeverity.Error);
+        Assert.Equal(2, heard.Count);
+        page.Message.Show("Saved.", MatInfoSeverity.Success);
+        Assert.Equal(("Saved.", AutomationLiveSetting.Polite), heard[^1]);
+        window.Close();
+    }
+
+    private static IEnumerable<AutomationPeer> Tree(AutomationPeer peer) => peer.GetChildren().SelectMany(Tree).Prepend(peer);
+
+    /// <summary>What a screen reader is told about a button.</summary>
+    private static bool IsEnabledInTheTree(Button button) => ControlAutomationPeer.CreatePeerForElement(button).IsEnabled();
+
+    private static object? Focused(Window window) => window.FocusManager?.GetFocusedElement();
+
+    private static void Press(Window window, Key key, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        window.KeyPress(key, modifiers, PhysicalKey.None, null);
+        window.KeyRelease(key, modifiers, PhysicalKey.None, null);
+        Ui.Settle(window);
     }
 
     private static void Click(Button button) => button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));

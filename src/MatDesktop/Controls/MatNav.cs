@@ -10,13 +10,14 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace MatDesktop;
 
 /// <summary>
 /// An item of the menu (DESK-04): an icon of the sprite and a label; the current one is a tint of the accent behind the whole item with the icon in the accent colour, never a bar
-/// (COLOR-08). In a folded menu only the icon shows and the tooltip names it. A count (<see cref="Badge"/>) stands at the right end, on the rail it is a dot at the icon (DESK-13). The look is
-/// the control theme in <c>Themes/Controls.axaml</c>.
+/// (COLOR-08). In a folded menu only the icon shows and the tooltip names it. A count (<see cref="Badge"/>) stands at the right end, on the rail it is a dot at the icon (DESK-13); the main
+/// action has none (SHELL-19). The look is the control theme in <c>Themes/Controls.axaml</c>.
 /// </summary>
 [PseudoClasses(":current", ":folded", ":counted", ":warning", ":danger", ":primary")]
 public sealed class MatNavItem : Button
@@ -118,7 +119,7 @@ public sealed class MatNavItem : Button
         set => SetValue(IsFoldedProperty, value);
     }
 
-    /// <summary>The count at the right end of the item, on the rail a dot at the icon; null or 0 shows none.</summary>
+    /// <summary>The count at the right end of the item, on the rail a dot at the icon; null or 0 shows none, and the main action never shows one (SHELL-19).</summary>
     public int? Badge
     {
         get => GetValue(BadgeProperty);
@@ -160,6 +161,7 @@ public sealed class MatNavItem : Button
     {
         BadgeText = Badge switch
         {
+            _ when IsPrimaryAction => null, // SHELL-19: it carries no badge, and a tint could not be read on the accent
             null or <= 0 => null,
             > 99 => "99+", // as in the menu of the web (SHELL-14)
             _ => Badge.Value.ToString(CultureInfo.InvariantCulture),
@@ -420,7 +422,7 @@ public sealed class MatNav : Border
 
     /// <summary>
     /// The menu as data (DESK-13): the groups with their entries and counts, and the entries below the line. Setting it draws the menu again; the current entry stays the current one by its key
-    /// (<see cref="CurrentKey"/>), and every count is the one of the new model. While it is set, <see cref="Items"/> and <see cref="Settings"/> are not shown; null shows them again.
+    /// (<see cref="CurrentKey"/>), the focus stays on its entry, and every count is the one of the new model. While it is set, <see cref="Items"/> and <see cref="Settings"/> are not shown; null shows them again.
     /// </summary>
     public MatNavModel? Model
     {
@@ -430,15 +432,20 @@ public sealed class MatNav : Border
 
     /// <summary>
     /// The key of the current entry of the <see cref="Model"/>, or null. A key that the model does not have marks no entry and is kept: a model set later that has it shows it as the current one.
-    /// Setting it raises no event.
+    /// Setting it raises no event; in a low window the groups scroll to the entry.
     /// </summary>
     public string? CurrentKey
     {
         get => _currentKey;
         set
         {
+            var isAnother = _currentKey != value;
             _currentKey = value;
             MarkCurrentEntry();
+            if (isAnother)
+            {
+                Reveal(Find(value));
+            }
         }
     }
 
@@ -553,6 +560,8 @@ public sealed class MatNav : Border
             _topLevel.SizeChanged += OnTopLevelSizeChanged;
             ApplyWindowWidth(_topLevel.ClientSize.Width > 0 ? _topLevel.ClientSize.Width : _windowWidth);
         }
+
+        Reveal(Find(_currentKey));
     }
 
     /// <inheritdoc />
@@ -598,6 +607,8 @@ public sealed class MatNav : Border
 
     private void RebuildModel()
     {
+        var focused = _entries.FirstOrDefault(i => i.IsFocused);
+        var focus = focused?.FocusWithin();
         foreach (var item in _entries)
         {
             item.Click -= OnEntryClick;
@@ -620,6 +631,20 @@ public sealed class MatNav : Border
 
         _bottom.Children.AddRange((model?.Bottom ?? []).Select(ItemOf));
         MarkCurrentEntry();
+
+        // the focus goes to the same entry of the new menu; when a module took it along, to the current one or the first (A11Y-09)
+        var next = focus is null ? null : Find(focused?.Key) ?? Current ?? Shown.FirstOrDefault();
+        next?.Focus(focus ?? default);
+        Reveal(next ?? Find(_currentKey));
+    }
+
+    /// <summary>Scrolls the groups of a low window to an entry, once it is laid out.</summary>
+    private static void Reveal(MatNavItem? item)
+    {
+        if (item is not null)
+        {
+            Dispatcher.UIThread.Post(item.BringIntoView, DispatcherPriority.Loaded);
+        }
     }
 
     private MatNavItem ItemOf(MatNavEntry entry)

@@ -202,6 +202,90 @@ public sealed class NavModelTests
     }
 
     [AvaloniaFact]
+    public void The_current_entry_of_a_low_menu_is_scrolled_into_sight()
+    {
+        Ui.Theme(false);
+        var (window, nav) = PageSample.Window(null, new Panel(), "reports", height: 420); // the page of the last start
+        Ui.Show(window);
+        var scroll = nav.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.IsEffectivelyVisible && s.GetVisualDescendants().OfType<MatNavItem>().Any());
+        bool IsSeen(string key)
+        {
+            Ui.Settle(window);
+            var item = nav.Find(key)!;
+            var top = item.TranslatePoint(default, scroll)!.Value.Y;
+            return top >= -0.5 && top + item.Bounds.Height <= scroll.Viewport.Height + 0.5;
+        }
+
+        Assert.True(IsSeen("reports"));
+        Assert.False(IsSeen("today"));
+        nav.CurrentKey = "today"; // a link of a page, a shortcut
+        Assert.True(IsSeen("today"));
+        nav.CurrentKey = "reports";
+        Assert.True(IsSeen("reports"));
+
+        nav.CurrentKey = "gone";
+        scroll.Offset = default;
+        nav.Model = PageSample.Menu() with { Bottom = [] };
+        nav.CurrentKey = "reports";
+        scroll.Offset = default;
+        nav.Model = PageSample.Menu();
+        Assert.True(IsSeen("reports"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_focus_stays_on_its_entry_when_the_model_changes()
+    {
+        Ui.Theme(false);
+        var (window, nav) = PageSample.Window(null, new Panel(), "today");
+        Ui.Show(window);
+        string? Focused() => (window.FocusManager?.GetFocusedElement() as MatNavItem)?.Key;
+        nav.EntryInvoked += (_, _) => nav.Model = PageSample.Menu(overdue: 1); // a module was switched on
+        nav.Find("tasks")!.Focus(NavigationMethod.Tab);
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
+        Ui.Settle(window);
+        Assert.Equal("tasks", Focused());
+        Assert.Contains(":focus-visible", nav.Find("tasks")!.Classes);
+        window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.None, null);
+        Assert.Equal("customers", Focused());
+
+        // the entry went with its module: the current one has the focus, or the first
+        nav.Model = new MatNavModel([new MatNavSection(null, [new MatNavEntry("today", "home", "Today"), new MatNavEntry("tasks", "check-square", "Tasks")])]);
+        Assert.Equal("tasks", Focused());
+        nav.Model = new MatNavModel([new MatNavSection(null, [new MatNavEntry("today", "home", "Today"), new MatNavEntry("help", "info", "Help")])]);
+        Assert.Equal("today", Focused());
+
+        // a menu without the focus takes it from nobody
+        nav.FoldButton.Focus();
+        nav.Model = PageSample.Menu();
+        Ui.Settle(window);
+        Assert.Same(nav.FoldButton, window.FocusManager?.GetFocusedElement());
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_main_action_carries_no_count_whoever_gives_it_one()
+    {
+        Ui.Theme(false);
+        var model = new MatNavModel([new MatNavSection(null, [new MatNavEntry("new", "plus", "New invoice", Badge: 3, BadgeTone: MatTone.Danger, IsPrimaryAction: true), new MatNavEntry("today", "home", "Today")])]);
+        Assert.Equal(["The main action new has a count."], model.Problems());
+        var nav = new MatNav { AppName = "Example", Model = model };
+        var window = Ui.Show(new MatWindow { Width = 1180, Height = 600, Content = new DockPanel { Children = { nav } } });
+        nav.SetBadge("new", 4, MatTone.Warning, "4 waiting");
+        foreach (var folded in new[] { false, true })
+        {
+            nav.IsFolded = folded;
+            Ui.Settle(window);
+            var action = nav.Find("new")!;
+            Assert.Null(CountOf(action));
+            Assert.False(Part(action, "Dot").IsVisible);
+            Assert.Equal("New invoice", AutomationProperties.GetName(action));
+        }
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void A_menu_of_items_shows_no_group_and_a_model_taken_away_shows_the_items_again()
     {
         Ui.Theme(false);

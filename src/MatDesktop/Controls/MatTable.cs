@@ -13,11 +13,8 @@ namespace MatDesktop;
 /// <summary>The cells of a <see cref="MatTable{T}"/>. A cell is any control; these are the usual ones. The program formats amounts, dates and numbers.</summary>
 public static class MatTable
 {
-    /// <summary>From this length on a cell has the whole text as its tooltip too.</summary>
-    private const int LongText = 40;
-
     /// <summary>
-    /// A text in one line, with an ellipsis where the column ends and the whole text as its tooltip when it is long. <paramref name="colour"/> is the key of a resource (<c>Mat.TextMuted</c>).
+    /// A text in one line, with an ellipsis where the column ends; while it is cut the whole text is its tooltip. <paramref name="colour"/> is the key of a resource (<c>Mat.TextMuted</c>).
     /// </summary>
     public static TextBlock TextCell(string? text, string? colour = null, bool isStrong = false)
     {
@@ -32,7 +29,8 @@ public static class MatTable
             block.FontWeight = FontWeight.SemiBold;
         }
 
-        ToolTip.SetTip(block, text?.Length > LongText ? text : null);
+        // the width of the column decides, and it changes with the window: asked when the pointer comes
+        block.PointerEntered += (_, _) => ToolTip.SetTip(block, block.TextLayout.TextLines.Any(line => line.HasCollapsed) ? block.Text : null);
         return block;
     }
 
@@ -86,7 +84,7 @@ public static class MatTable
 /// <summary>
 /// A table in a card (LIST-02, TABLE-01): a row of headings on the second surface, then the entries. Only the rows that are seen are made. A row is chosen by a click or the arrow keys and
 /// drawn as a tint with a line of the accent all around (COLOR-08); a double click or Enter opens it (<see cref="ItemActivated"/>). The toolbar above and the actions and the pager below belong
-/// to the page (<see cref="MatPage"/>). The look is the control themes <c>MatTable</c>, <c>MatTableHead</c>, <c>MatTableHeading</c> and <c>MatTableRow</c>.
+/// to the page (<see cref="MatPage"/>). Before the first <see cref="SetItems"/> it is blank: a list that is still loading is not an empty one (A11Y-10). The look is the control themes <c>MatTable</c>, <c>MatTableHead</c>, <c>MatTableHeading</c> and <c>MatTableRow</c>.
 /// </summary>
 public sealed class MatTable<T> : Border
     where T : class
@@ -99,6 +97,7 @@ public sealed class MatTable<T> : Border
         VerticalAlignment = VerticalAlignment.Center,
         TextAlignment = TextAlignment.Center,
         Margin = new Thickness(MatTokens.Size.Space5, MatTokens.Size.Space8),
+        IsVisible = false,
     };
 
     private bool _isSetting;
@@ -164,7 +163,7 @@ public sealed class MatTable<T> : Border
         set => _empty.Text = value;
     }
 
-    /// <summary>True while the table has no rows and says so.</summary>
+    /// <summary>True while the table has no rows and says so; false before the first <see cref="SetItems"/>.</summary>
     public bool IsEmptyTextVisible => _empty.IsVisible;
 
     /// <summary>
@@ -188,7 +187,8 @@ public sealed class MatTable<T> : Border
 
     /// <summary>
     /// The entries. The one of <paramref name="preferredKey"/> is chosen when it is there; else the chosen one stays chosen when it is still there (found by <paramref name="keyOf"/>, so a list
-    /// that was loaded again keeps it); else the first, or none without <paramref name="selectFirst"/>.
+    /// that was loaded again keeps it); else the first, or none without <paramref name="selectFirst"/>. The table takes a copy of the list, so a program may change its own and give it again. When
+    /// the focus was in the table, it is on the chosen row afterwards.
     /// </summary>
     public void SetItems(IReadOnlyList<T> items, Func<T, object>? keyOf = null, bool selectFirst = true, object? preferredKey = null)
     {
@@ -196,10 +196,12 @@ public sealed class MatTable<T> : Border
         var before = SelectedItem;
         var key = before is null ? null : keyOf?.Invoke(before);
         T? Of(object? wanted) => wanted is null || keyOf is null ? null : items.FirstOrDefault(item => Equals(keyOf(item), wanted));
+        var focus = this.FocusWithin();
+        List.Focusable = false; // its rows take the focus, the list itself only while it has none (FocusChosen)
         _isSetting = true;
         try
         {
-            List.ItemsSource = items;
+            List.ItemsSource = items.ToArray(); // the same list again would change nothing
             List.SelectedItem = Of(preferredKey) ?? Of(key) ?? (selectFirst ? items.FirstOrDefault() : null);
         }
         finally
@@ -208,10 +210,34 @@ public sealed class MatTable<T> : Border
         }
 
         _empty.IsVisible = items.Count == 0;
+        if (focus is { } method)
+        {
+            FocusChosen(method);
+        }
+
         if (!ReferenceEquals(before, SelectedItem))
         {
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    /// <summary>
+    /// Gives the focus to the chosen row (to the first one when none is chosen, to the list itself when it has no rows): where the focus belongs when the control that had it goes away, a pager for
+    /// example whose list has only one page left (A11Y-09).
+    /// </summary>
+    public void FocusChosen(NavigationMethod method = NavigationMethod.Unspecified)
+    {
+        if (ItemCount == 0)
+        {
+            List.Focusable = true;
+            List.Focus(method);
+            return;
+        }
+
+        var index = Math.Max(0, List.SelectedIndex);
+        List.UpdateLayout(); // the rows are made there
+        List.ScrollIntoView(index);
+        List.ContainerFromIndex(index)?.Focus(method);
     }
 
     private Grid Row(T item)
