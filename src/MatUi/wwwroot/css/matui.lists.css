@@ -649,9 +649,9 @@ select.mat-item__input { width: calc(100% + 4px); margin-left: -4px; cursor: poi
 .mat-tree--compact { --mat-tree-row-h: 30px; font-size: var(--mat-fs-sm); }
 .mat-tree--no-lines { --mat-tree-line: transparent; }
 /* In the menu (mat-nav, below its items): rows as high as the items, no guide lines, the chevron at the end like that of a parent in the menu */
-.mat-tree--nav { --mat-tree-line: transparent; --mat-tree-indent: 14px; --mat-tree-pad: var(--mat-nav-item-pad-x, var(--mat-space-3)); --mat-tree-row-h: var(--mat-nav-item-height, var(--mat-control-h-sm)); font-size: var(--mat-fs-sm); }
+.mat-tree--nav { --mat-tree-line: transparent; --mat-tree-indent: 14px; --mat-tree-pad: var(--mat-nav-item-pad-x, var(--mat-space-3)); --mat-tree-row-h: var(--mat-control-h-sm); font-size: var(--mat-fs-sm); }
 @media (pointer: fine) {
-  :where(:root[data-density="compact"]) .mat-tree--nav { --mat-tree-pad: var(--mat-nav-item-pad-x, 10px); --mat-tree-row-h: var(--mat-nav-item-height, 32px); }
+  :where(:root[data-density="compact"]) .mat-tree--nav { --mat-tree-pad: var(--mat-nav-item-pad-x, 10px); --mat-tree-row-h: 32px; }
 }
 .mat-tree--nav .mat-tree__row { padding-block: 0; border-radius: var(--mat-nav-item-radius, var(--mat-radius)); }
 .mat-tree--nav .mat-tree__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
