@@ -12,6 +12,13 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+### Changed
+
+- **The compact density (`data-density="compact"`) is complete again** (docs/ADOPTING.md 2b). Since 0.11.0 it only knew the menu, the top bar, the controls and the table; everything that came with or after it kept the air of the default look. With a **mouse** now also: the headings (page title 22 px instead of 26, or 28 in the looks), the gaps of a page, a section and a list, cards (16 px, head 10 px), the toolbar (48 px high), table rows with buttons (no higher than their text), tabs, lists of rows (lead 32 px, rows from 38 px), list groups, trees (32 px), forms, settings and choices, alerts, empty lists, key figures, accordions, dialogs, the options of a picker, the calendar (days of 32 px), the time columns and the menu switcher. A field of chips (tags) is as high as the fields beside it. A touch screen, and an app without the attribute, look as before; the properties `--mat-*` an app sets and the variants (`--sm`, `--lg`, `--compact`) still win. An app with `data-density="compact"` gets it by copying the files.
+
+### Fixed
+
+- In the compact density `mat-avatar--sm`, `--lg` and `--xl` were all 28 px, and so was the avatar at the start of a row (`mat-item__lead`): the rule for the avatar in the menu had more weight than the sizes. They are 26, 56, 88 and 32 px now.
 
 ## [0.18.1] - 2026-12-12
 ### Fixed
