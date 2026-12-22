@@ -236,6 +236,11 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 .mat-switcher:hover, .mat-switcher[aria-expanded="true"] { background: var(--mat-surface-2); border-color: var(--mat-text-faint); }
 .mat-switcher__icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--mat-radius-sm); background: var(--mat-surface-3); color: var(--mat-accent-text); }
 .mat-switcher__icon .mat-icon { font-size: 1.1rem; }
+/* Density compact with a mouse: the row of the switcher is as high as the row of the account */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-switcher { gap: 10px; padding: 4px 8px; }
+  :where(:root[data-density="compact"]) .mat-switcher__icon { width: 28px; height: 28px; }
+}
 .mat-switcher__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .mat-switcher__text small { font-size: var(--mat-fs-xs); color: var(--mat-text-muted); }
 .mat-switcher__name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -305,6 +310,8 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
   font-size: var(--mat-fs-sm);
   font-weight: 650;
 }
+/* Density compact: here and not with the rules of the menu, so that the sizes below (--sm, --lg, --xl) still win. */
+:where(:root[data-density="compact"]) .mat-avatar { width: 28px; height: 28px; font-size: var(--mat-fs-xs); }
 .mat-avatar--lg { width: 56px; height: 56px; font-size: var(--mat-fs-xl); }
 .mat-user__text { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .mat-user__name { font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -458,6 +465,11 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 .mat-section { display: flex; flex-direction: column; gap: var(--mat-space-4); }
 .mat-section__head { display: flex; flex-direction: column; gap: var(--mat-space-1); }
 .mat-section__lead { color: var(--mat-text-muted); max-width: 70ch; }
+/* Density compact with a mouse: less air between the blocks of a page */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-page { gap: var(--mat-space-5); }
+  :where(:root[data-density="compact"]) .mat-section { gap: var(--mat-space-3); }
+}
 
 /* ---- Footer (SHELL-18): after the content, in the scrolling area; legal links on one side, who made it on the other ---- */
 .mat-footer {
@@ -562,7 +574,6 @@ html.mat-lock { overflow: hidden; }
 :root[data-density="compact"] .mat-nav__list > li:first-child.mat-nav__group { padding-top: 4px; }
 :root[data-density="compact"] .mat-nav__foot { padding: 8px 8px calc(8px + var(--mat-safe-bottom)); gap: 4px; }
 :root[data-density="compact"] .mat-user { min-height: var(--mat-control-h); padding: 4px 8px; gap: 10px; }
-:root[data-density="compact"] .mat-avatar { width: 28px; height: 28px; font-size: var(--mat-fs-xs); }
 :root[data-density="compact"] .mat-page { padding-top: var(--mat-space-5); }
 /* the rows of the menu with a mouse - :where() keeps the weight of .mat-nav__item, so an app's --mat-nav-item-* still applies */
 @media (pointer: fine) {

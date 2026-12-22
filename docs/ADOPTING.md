@@ -56,10 +56,13 @@ A back office with a long menu, many fields and long tables needs less air than 
 <html lang="en" data-app="yourapp" data-density="compact">
 ```
 
-- **What changes.** The menu is 236 px wide, the top bar 52 px, the body type 14 px and the page padding 28 / 24 / 16 px by width; with a **mouse** the controls are 34 px (large 40 px), a menu row 32 px and the table cells tighter.
-  A **touch screen** keeps the 44 px targets (`MOBILE-04`) and the 16 px type of a field (`MOBILE-06`), so a phone looks the same either way; nothing is ever under 32 px.
+- **What changes.** The menu is 236 px wide, the top bar 52 px, the body type 14 px and the page padding 28 / 24 / 16 px by width; with a **mouse** the controls are 34 px (large 40 px), a menu row 32 px,
+  the page title 22 px, a card has 16 px of padding (its head 10 px) and tables, toolbars, lists of rows, forms, tabs, alerts, empty lists, dialogs, pickers and the calendar are tighter to match.
+  A **touch screen** keeps the 44 px targets (`MOBILE-04`), the 16 px type of a field (`MOBILE-06`) and the spacing of the components, so a phone looks nearly the same either way.
+- **Your own values still win.** The compact sizes are the fallbacks of the component properties: `--mat-card-pad`, `--mat-table-pad-y`, `--mat-alert-pad-x`, `--mat-dialog-pad`, `--mat-tabs-pad-x` … set by the app
+  apply in both densities, and so do the variants (`mat-avatar--lg`, `mat-itemlist--compact`, `mat-table--compact`).
 - **Opt-in, per app, not per user.** Without the attribute, or with any other value, the app looks as it always did. Set it in the layout of the app's own pages; leave it off pages that are not the back office (a sign-in card, a public page).
-- Used by MatCMS, Matmon and Matmon.Cloud. The tokens it sets are in `matui.tokens.css`, the menu's own spacing in `matui.shell.css`.
+- Used by MatCMS, Matmon, Matmon.Cloud, MatDock and Schulio. The tokens it sets are in `matui.tokens.css`; every other compact size stands next to its component (search the parts for "Density compact").
 
 ## 2a. Colour schemes (optional, `COLOR-09`)
 

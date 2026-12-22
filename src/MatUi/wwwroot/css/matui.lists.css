@@ -7,6 +7,10 @@
 
 /* ---- The list block: the order is fixed here, whatever the markup order ---- */
 .mat-list { display: flex; flex-direction: column; gap: var(--mat-space-4); min-width: 0; }
+/* Density compact with a mouse: toolbar, list and pager closer */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-list { gap: var(--mat-space-3); }
+}
 .mat-list > .mat-toolbar { order: 0; }
 .mat-list > .mat-chips { order: 1; }
 .mat-list > .mat-table-wrap, .mat-list > .mat-gallery, .mat-list > .mat-itemlist { order: 2; }
@@ -25,6 +29,10 @@
   border: 1px solid var(--mat-border);
   border-radius: var(--mat-radius-lg);
   box-shadow: var(--mat-shadow-1);
+}
+/* Density compact with a mouse: a bar of 48 px */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-toolbar { padding: 6px; }
 }
 .mat-toolbar__btn { background: transparent; border-color: transparent; color: var(--mat-text); }
 .mat-toolbar__btn:hover { background: var(--mat-surface-3); }
@@ -287,6 +295,11 @@ a.mat-tile:hover { border-color: var(--mat-text-faint); background: var(--mat-su
 .mat-tab:hover { color: var(--mat-text); text-decoration: none; }
 .mat-tab[aria-selected="true"], .mat-tab.is-active { color: var(--mat-accent-text); border-bottom-color: var(--mat-accent); }
 .mat-tabpanel { padding-top: var(--mat-space-5); }
+/* Density compact with a mouse: tabs closer */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-tab { padding: 0 var(--mat-tabs-pad-x, var(--mat-space-3)); }
+  :where(:root[data-density="compact"]) .mat-tabpanel { padding-top: var(--mat-space-4); }
+}
 
 /* ---- Context menu (the user menu, row menus). Positioned by matui.js. ---- */
 /* @prop menu | --mat-menu-radius | length | var(--mat-radius-lg) | Corner radius of a context menu. */
@@ -369,6 +382,10 @@ a.mat-tile:hover { border-color: var(--mat-text-faint); background: var(--mat-su
 
 /* ---- Table variants: compact, with lines between the cells, a header that stays, sortable columns, selectable rows ---- */
 .mat-table--compact th, .mat-table--compact td { padding-block: var(--mat-space-2); }
+/* Density compact with a mouse: the buttons of a row (32 px) do not make it higher than its text does; here, after the compact table, so that both have it */
+@media (pointer: fine) and (min-width: 721px) {
+  :where(:root[data-density="compact"]) .mat-table td:where(.mat-table__cell-actions) { padding-block: var(--mat-table-pad-y, 3px); }
+}
 .mat-table--bordered th, .mat-table--bordered td { border-left: 1px solid var(--mat-border); }
 .mat-table--bordered th:first-child, .mat-table--bordered td:first-child { border-left: 0; }
 .mat-table-wrap--sticky { max-height: 26rem; overflow: auto; }
@@ -420,6 +437,10 @@ th[aria-sort="descending"] .mat-icon { transform: rotate(180deg); }
   background: var(--mat-surface);
   border-block: 1px solid var(--mat-border);
 }
+/* Density compact with a mouse: rows with a smaller lead (the variants below still set their own) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-itemlist { --mat-item-pad: 14px; --mat-item-gap: 10px; --mat-item-lead: 32px; --mat-item-h: 38px; }
+}
 /* the grouped card; clip (not hidden) keeps the sticky dividers working, because it makes no scroll container */
 .mat-itemlist--inset { border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); overflow: hidden; overflow: clip; }
 .mat-itemlist--lines-inset { --mat-item-inset: calc(var(--mat-item-pad) + var(--mat-item-lead) + var(--mat-item-gap)); }
@@ -427,6 +448,10 @@ th[aria-sort="descending"] .mat-icon { transform: rotate(180deg); }
 .mat-itemlist--lead-lg { --mat-item-lead: 56px; }
 .mat-itemlist--compact { --mat-item-h: 40px; }
 .mat-itemlist--compact .mat-item__main { padding-block: var(--mat-space-1); }
+/* Density compact with a mouse: the compact list is tighter than the compact density */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-itemlist--compact { --mat-item-h: 34px; }
+}
 .mat-itemlist--scroll { max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; }
 .mat-itemlist__group { list-style: none; }
 .mat-itemlist__group[hidden] { display: none; }
@@ -466,6 +491,10 @@ th[aria-sort="descending"] .mat-icon { transform: rotate(180deg); }
   border: 0; border-radius: 0; background: transparent;
   color: inherit; font: inherit; text-align: left; text-decoration: none;
 }
+/* Density compact with a mouse: less above and below the text */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-item__main { padding: 6px var(--mat-item-pad); }
+}
 .mat-item--top .mat-item__main { align-items: flex-start; }
 /* pressed, hover and focus: a little of the text colour over whatever is behind (a selected row keeps its tint), and a ring inside the row, which nothing clips */
 a.mat-item__main, button.mat-item__main, label.mat-item__main { cursor: pointer; transition: background var(--mat-dur-fast) var(--mat-ease); }
@@ -485,6 +514,10 @@ a.mat-item__main:active, button.mat-item__main:active, label.mat-item__main:acti
 .mat-item__thumb { display: grid; flex: none; place-items: center; width: var(--mat-item-lead); height: var(--mat-item-lead); overflow: hidden; border-radius: var(--mat-radius); background: var(--mat-surface-3); color: var(--mat-text-muted); font-size: 1.35rem; }
 .mat-item__thumb > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .mat-item__tile { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--mat-radius); background: var(--mat-surface-3); color: var(--mat-text-muted); font-size: 1.1rem; }
+/* Density compact with a mouse: the tile fits the lead */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-item__tile { width: 32px; height: 32px; font-size: 1rem; }
+}
 .mat-item__tile--accent { background: var(--mat-accent-soft-strong); color: var(--mat-accent-text); }
 .mat-item__tile--ok { background: var(--mat-success-bg); color: var(--mat-success-text); }
 .mat-item__tile--warn { background: var(--mat-warning-bg); color: var(--mat-warning-text); }
@@ -599,6 +632,10 @@ select.mat-item__input { width: calc(100% + 4px); margin-left: -4px; cursor: poi
   --mat-tree-row-h: 36px;
   --mat-tree-line: var(--mat-border);
   min-width: 0; font-size: var(--mat-fs-md);
+}
+/* Density compact with a mouse: rows as high as the rows of the menu */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-tree { --mat-tree-row-h: 32px; }
 }
 .mat-tree--compact { --mat-tree-row-h: 30px; font-size: var(--mat-fs-sm); }
 .mat-tree--no-lines { --mat-tree-line: transparent; }

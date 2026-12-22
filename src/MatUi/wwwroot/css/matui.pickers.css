@@ -101,6 +101,10 @@
   border: 0; border-radius: var(--mat-radius-sm); background: transparent; color: var(--mat-text);
   font: inherit; text-align: left; cursor: pointer;
 }
+/* Density compact with a mouse: rows of 33 px */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-picker__option { gap: 10px; padding: 6px 10px; }
+}
 .mat-picker__option[hidden] { display: none; }
 .mat-picker__option:hover, .mat-picker__option:focus-visible { background: var(--mat-surface-3); outline: none; }
 .mat-picker__option:focus-visible { box-shadow: var(--mat-focus-ring); }
@@ -188,6 +192,12 @@
   border: 1.5px solid transparent; border-radius: var(--mat-radius-sm);
   background: transparent; color: var(--mat-text); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
 }
+/* Density compact with a mouse: days of 32 px (a phone's 44 px below still win) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-cal__head { min-height: 34px; }
+  :where(:root[data-density="compact"]) .mat-cal__dow { padding: var(--mat-space-1) 0; }
+  :where(:root[data-density="compact"]) .mat-cal__day { height: 32px; }
+}
 .mat-cal__day:hover:not(:disabled) { background: var(--mat-accent-soft-strong); }
 .mat-cal__day:focus-visible { outline: none; box-shadow: var(--mat-focus-ring); }
 .mat-cal__day.is-today { border-color: var(--mat-accent); }
@@ -216,6 +226,10 @@
   flex: none; height: 36px; padding: 0 var(--mat-space-2);
   border: 0; border-radius: var(--mat-radius-sm); background: transparent; color: var(--mat-text);
   font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+/* Density compact with a mouse: as high as a day of the calendar */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-timecol__item { height: 32px; }
 }
 .mat-timecol__item:hover { background: var(--mat-accent-soft-strong); }
 .mat-timecol__item:focus-visible { outline: none; box-shadow: var(--mat-focus-ring); }
@@ -378,6 +392,10 @@
    The field is drawn like every field (mat-input) but grows with its chips; the text field inside has no border of its own. The suggestions are the list of a
    select, as a dropdown under the field on every screen size (it is not a full-screen sheet: the keyboard stays in the field). */
 .mat-tagfield { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-1) var(--mat-space-2); height: auto; padding: var(--mat-space-1) var(--mat-space-2); cursor: text; }
+/* Density compact with a mouse: chips of 24 px, so a field with one row of chips is as high as the fields beside it (also before the script has drawn it) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-picker:where([data-picker="tags"]) { --mat-control-h-sm: 24px; }
+}
 .mat-tagfield:focus-within { border-color: var(--mat-accent); box-shadow: var(--mat-focus-ring); }
 .mat-tagfield.is-disabled { background: var(--mat-surface-3); color: var(--mat-text-muted); cursor: not-allowed; }
 .mat-tagfield.is-readonly { background: var(--mat-surface-2); cursor: default; }

@@ -9792,6 +9792,71 @@ function seenAt(page, selector) {
     await desktop.ctx.close();
   }
 
+  // ---------------------------------------------------------------------------------------------------- the compact density (docs/ADOPTING.md 2b)
+  console.log('\nDensity compact: tighter with a mouse, the same on a touch screen, and what an app or a variant sets still wins');
+  {
+    // the size of the first visible element of each kind on the page with every component
+    const measure = page => page.evaluate(() => {
+      const kinds = {
+        control: '.mat-btn:not(.mat-btn--sm):not(.mat-btn--lg)', field: 'input.mat-input:not(.mat-input--sm):not(.mat-input--lg)', tags: '.mat-tagfield', title: 'h1', cardHead: '.mat-card__head',
+        cardBody: '.mat-card__body', toolbar: '.mat-toolbar', alert: '.mat-alert', emptyIcon: '.mat-empty__icon', tile: '.mat-item__tile', row: 'a.mat-item__main',
+        tree: '.mat-tree:not(.mat-tree--compact) .mat-tree__row', day: '.mat-cal__day', stat: '.mat-stats > .mat-stat', switcher: '.mat-switcher', group: '.mat-listgroup__item', summary: '.mat-accordion__item > summary',
+        choice: '.mat-choice', setting: '.mat-setting', actions: '.mat-table td.mat-table__cell-actions', rowAvatar: '.mat-item__lead > .mat-avatar', sm: '.mat-avatar--sm', lg: '.mat-avatar--lg', xl: '.mat-avatar--xl',
+      };
+      const sizes = {};
+      for (const [name, selector] of Object.entries(kinds)) {
+        const element = [...document.querySelectorAll('main ' + selector)].find(e => e.getBoundingClientRect().height > 0);
+        if (!element) { throw new Error('not on the page: ' + selector); }
+        const style = getComputedStyle(element);
+        sizes[name] = { h: Math.round(element.getBoundingClientRect().height), pad: style.padding, gap: style.gap };
+      }
+      return sizes;
+    });
+    const density = (page, value) => page.evaluate(v => { if (v) { document.documentElement.setAttribute('data-density', v); } else { document.documentElement.removeAttribute('data-density'); } }, value);
+
+    const mouse = await open({ ...desktopOptions, reducedMotion: 'reduce' }, '/Components/All');
+    await check('with a mouse every component is tighter, no control is under 32 px, and the sizes of an avatar stay', async () => {
+      const normal = await measure(mouse.page);
+      await density(mouse.page, 'compact');
+      const compact = await measure(mouse.page);
+      const same = ['sm', 'lg', 'xl'];
+      expect(same.map(k => compact[k].h), [26, 56, 88], 'mat-avatar--sm, --lg and --xl');
+      expect(Object.keys(normal).filter(k => !same.includes(k) && !(compact[k].h < normal[k].h)), [], 'components that are not tighter');
+      expect(['control', 'field', 'tags'].map(k => compact[k].h), [34, 34, 34], 'a button, a field and a field of chips are one height');
+      expect(['control', 'field', 'tags', 'row', 'tree', 'day', 'switcher', 'group', 'summary'].filter(k => compact[k].h < 32), [], 'controls under 32 px');
+    });
+    await check('the properties that an app sets and the compact list apply in the compact density too', async () => {
+      const set = await mouse.page.evaluate(() => {
+        const root = document.documentElement;
+        root.style.setProperty('--mat-card-pad', '30px');
+        root.style.setProperty('--mat-table-pad-y', '11px');
+        const read = s => getComputedStyle(document.querySelector('main ' + s)).padding;
+        const values = [read('.mat-card__body'), getComputedStyle(document.querySelector('main .mat-table td.mat-table__cell-actions')).paddingTop];
+        root.removeAttribute('style');
+        const list = document.querySelector('main .mat-itemlist:not(.mat-itemlist--compact)');
+        const rows = () => getComputedStyle(list.querySelector('.mat-item__main')).minHeight;
+        values.push(rows());
+        list.classList.add('mat-itemlist--compact');
+        values.push(rows());
+        list.classList.remove('mat-itemlist--compact');
+        return values;
+      });
+      expect(set, ['30px', '11px', '38px', '34px'], '--mat-card-pad, --mat-table-pad-y, a row, a row of mat-itemlist--compact');
+    });
+    await mouse.ctx.close();
+
+    const touch = await open({ ...phoneOptions, reducedMotion: 'reduce' }, '/Components/All');
+    await check('on a touch screen the components keep their spacing and their targets', async () => {
+      const only = sizes => Object.fromEntries(Object.entries(sizes).filter(([k]) => k !== 'switcher').map(([k, v]) => [k, v.pad + ' ' + v.gap]));
+      const normal = await measure(touch.page);
+      await density(touch.page, 'compact');
+      const compact = await measure(touch.page);
+      expect(only(compact), only(normal), 'padding and gap');
+      expect(['control', 'field', 'tree', 'day', 'row', 'group', 'summary', 'switcher'].filter(k => compact[k].h < 44), [], 'targets under 44 px');
+    });
+    await touch.ctx.close();
+  }
+
   // ---------------------------------------------------------------------------------------------------- the pages of the components (LIST-18)
   console.log('\nComponents: the overview, a page for each component, everything on one page');
   const overviewIds = [];
