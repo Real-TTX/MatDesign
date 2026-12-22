@@ -228,14 +228,15 @@
     <Setter Property="TextElement.Foreground" Value="{DynamicResource Mat.Text}" />
   </ControlTheme>
 
-  <!-- A count or a short label: a pill of the accent. -->
+  <!-- A count or a short label: a pill of the accent. Its word stands in the middle, also for the eye (MatBadge.CentresChild, MatBadge.Padding). -->
   <ControlTheme x:Key="MatBadge" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource Mat.Accent}" />
     <Setter Property="CornerRadius" Value="{DynamicResource Mat.RadiusPill}" />
     <Setter Property="MinHeight" Value="20" />
     <Setter Property="MinWidth" Value="20" />
-    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="Padding" Value="{x:Static local:MatBadge.Padding}" />
     <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="local:MatBadge.CentresChild" Value="True" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource Mat.OnAccent}" />
     <Setter Property="TextElement.FontSize" Value="{DynamicResource Mat.FontSizeXs}" />
     <Setter Property="TextElement.FontWeight" Value="SemiBold" />

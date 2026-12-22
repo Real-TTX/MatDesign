@@ -279,4 +279,32 @@ public sealed class ReleaseTwoTests
         Assert.Equal(MatTheme.ToColor(palette.AccentText), Assert.IsAssignableFrom<ISolidColorBrush>(((TextBlock)badge.Child!).Foreground).Color);
         window.Close();
     }
+
+    [AvaloniaTheory]
+    [InlineData("MatBadge")]
+    [InlineData("MatBadge.Soft")]
+    public void The_word_of_a_badge_stands_in_the_middle_of_its_height(string theme)
+    {
+        Ui.Theme(false);
+        var badge = new Border { Child = new TextBlock { Text = "RDP" } }.Themed(theme);
+        var high = new Border { MinHeight = 40, Child = new TextBlock { Text = "RDP" } }.Themed(theme);
+        var own = new Border { MinHeight = 40, Child = new TextBlock { Text = "RDP", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom } }.Themed(theme);
+        var window = Ui.Show(new MatWindow { Width = 400, Height = 200, Content = new StackPanel { Children = { badge, high, own } } });
+        AssertCentred(badge);
+        AssertCentred(high);
+
+        // a new word is centred too, and what a program sets on the word itself wins
+        high.Child = new TextBlock { Text = "SSH" };
+        window.UpdateLayout();
+        AssertCentred(high);
+        Assert.Equal(own.Bounds.Height - own.Padding.Bottom, own.Child!.Bounds.Bottom, 0.6);
+        window.Close();
+
+        static void AssertCentred(Border border)
+        {
+            var word = border.Child!.Bounds;
+            Assert.True(word.Height > 0 && word.Height < border.Bounds.Height, $"{word} in {border.Bounds}");
+            Assert.Equal(border.Padding.Top + ((border.Bounds.Height - border.Padding.Top - border.Padding.Bottom) / 2), word.Center.Y, 0.6);
+        }
+    }
 }

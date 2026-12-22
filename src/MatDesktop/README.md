@@ -278,6 +278,12 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
 
+## 0.6.2
+
+**The word of a badge stands in its middle** (2026-12-22): `MatBadge` and `MatBadge.Soft` are at least 20 high, but a text in them was drawn at the top, on macOS 4 px too high.
+The themes now centre the child (`MatBadge.CentresChild`); a `VerticalAlignment` set on the child itself wins. Their
+padding evens out the font of the system (Helvetica draws capitals 1 px above the middle of the line, Segoe UI 1 px below), so leave `Padding` to the theme. To take it: copy again.
+
 ## 0.6.1
 
 **The language of the process, not of a thread** (2026-12-15, the rollout to MatPhoto): `MatLanguage.IsGerman`, `T`, `F` and `MatText` read the cultures `Apply` set for the
