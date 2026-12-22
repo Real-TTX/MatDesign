@@ -730,8 +730,9 @@ a.mat-tree__label:hover { text-decoration: none; }
   .mat-tree { --mat-tree-indent: 28px; --mat-tree-row-h: 44px; }
   .mat-tree--compact { --mat-tree-row-h: 36px; }
   .mat-tree--nav { --mat-tree-indent: 18px; }
-  .mat-tree--nav .mat-tree__toggle { width: 28px; }
+  .mat-tree--nav .mat-tree__toggle { width: 44px; margin-right: calc(var(--mat-space-2) * -1); }
   .mat-tree__toggle::before { content: ""; position: absolute; inset: 0 -8px; }
+  .mat-tree--nav .mat-tree__toggle::before { content: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mat-tree__row, .mat-tree__toggle > .mat-icon, .mat-tree__check { transition: none; }
