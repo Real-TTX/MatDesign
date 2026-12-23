@@ -13,6 +13,24 @@ A change that an app can see is written down under **Unreleased** in the pull re
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-22
+### Added
+
+- **Open things as tabs in the header bar** (`SHELL-21`): `mat-worktabs` with `data-worktabs`, for connections, documents and terminals that stay open. A tab (`mat-worktab`) has an icon, a name, a dot for its state (`mat-worktab__state--ok`, `--warn`, `--error`, `--busy`, with the words for screen readers inside) and an X; the start page is `mat-worktab--fixed`. One tab stop, the arrow keys walk, Enter opens, Delete and a middle click close; the tabs shrink, then the strip scrolls and the tab in front stays in view. The bar is a `mat-topbar--tabs`; `mat-topbar__tools` (with `mat-topbar__sep`) holds what the thing in front can do. Events `mat:worktab-select` and `mat:worktab-close` (both cancelable), API `MatUi.worktabs.select / close`, properties `--mat-worktabs-*`.
+- **The menu folded to its icons** (`SHELL-22`): a button `mat-topbar__fold` with `data-nav-fold` in the header bar, `data-nav="rail"` on `<html>`, remembered per app and set by `matui.boot.js` before the page is drawn. Items keep their name for screen readers and get it as a tooltip, a count that asks for attention becomes a dot, a parent unfolds the menu. Only from 901 px on. Event `mat:nav-fold`, API `MatUi.nav.fold(true | false)` and `.folded()`, property `--mat-nav-rail-width`. An app that wants it copies the new `matui.boot.js` as well.
+- **A search field and a tree in the menu** (`LIST-17`): `mat-nav__find` and `mat-tree--nav`, for folders the user made (servers, notebooks): a tree view in the rows of the menu.
+- **A tile and quiet actions in a table** (`LIST-09`): `mat-item__tile` works at the start of a `mat-table__name`, `data-colour` tints a tile with a colour of its own (`COLOR-10`), and `mat-table__actions--quiet` shows the actions on the row of the mouse or the focus (a touch screen always shows them).
+- **A divider with a word** ("or", between two ways to sign in): `mat-divider mat-divider--text` around a `span`.
+
+### Changed
+
+- **The compact density (`data-density="compact"`) is complete again** (docs/ADOPTING.md 2b). Since 0.11.0 it only knew the menu, the top bar, the controls and the table; everything that came with or after it kept the air of the default look. With a **mouse** now also: the headings (page title 22 px instead of 26, or 28 in the looks), the gaps of a page, a section and a list, cards (16 px, head 10 px), the toolbar (48 px high), table rows with buttons (no higher than their text), tabs, lists of rows (lead 32 px, rows from 38 px), list groups, trees (32 px), forms, settings and choices, alerts, empty lists, key figures, accordions, dialogs, the options of a picker, the calendar (days of 32 px), the time columns and the menu switcher. A field of chips (tags) is as high as the fields beside it. A touch screen, and an app without the attribute, look as before; the properties `--mat-*` an app sets and the variants (`--sm`, `--lg`, `--compact`) still win. An app with `data-density="compact"` gets it by copying the files.
+
+### Fixed
+
+- In the compact density `mat-avatar--sm`, `--lg` and `--xl` were all 28 px, and so was the avatar at the start of a row (`mat-item__lead`): the rule for the avatar in the menu had more weight than the sizes. They are 26, 56, 88 and 32 px now.
+- The chevron of an open parent in the menu stood right after its label when its children carry badges (the hidden sum took its place at the end of the row). It stands at the end again.
+
 ## [0.18.1] - 2026-12-12
 ### Fixed
 

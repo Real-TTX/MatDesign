@@ -10,6 +10,7 @@ namespace MatDesign.Web.Pages;
 /// A sample app of the family, drawn with the real shell and the real controls: it is what the preview frames of the site show.
 /// <c>?app=matmail&amp;theme=dark&amp;accent=%23ff6600&amp;view=list</c>. The search, filter and sort dialogs of the list work.
 /// <c>&amp;action=1</c> adds a main action to the menu (SHELL-19) and <c>&amp;switcher=end</c> puts the switcher at the end of the menu (SHELL-15), <c>&amp;tenants=1</c> adds the tenants as choices to its popup.
+/// <c>&amp;tabs=1</c> shows open documents as tabs in the header bar (SHELL-21) and <c>&amp;nav=rail</c> starts with the menu folded to its icons (SHELL-22).
 /// </summary>
 public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
 {
@@ -78,6 +79,12 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
     /// <summary><c>?tenants=1</c>: the switcher offers the tenants as choices between the menus and the administration (SHELL-15).</summary>
     private bool Tenants => Request.Query["tenants"].ToString() == "1";
 
+    /// <summary><c>?tabs=1</c>: the header bar carries open documents as tabs (SHELL-21).</summary>
+    private bool WorkTabs => Request.Query["tabs"].ToString() == "1";
+
+    /// <summary><c>?nav=rail</c>: the menu starts folded to its icons (SHELL-22).</summary>
+    private bool Folded => Request.Query["nav"].ToString() == "rail";
+
     /// <summary>The page of an area (a menu item that is not one of the basic views), or null.</summary>
     public (string Title, string Icon, IReadOnlyList<(string Text, string? Url)> Crumbs)? AreaPage
         => Area is not null && Areas.TryGetValue(Area, out var a)
@@ -125,6 +132,16 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
         if (GroupAction)
         {
             parts.Add("groupaction=1");
+        }
+
+        if (WorkTabs)
+        {
+            parts.Add("tabs=1");
+        }
+
+        if (Folded)
+        {
+            parts.Add("nav=rail");
         }
 
         return string.Join("&", parts);
@@ -192,6 +209,16 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
             PreviewQuery = Base(),
             ActiveHref = active,
             SwitcherPlace = Place,
+            Folded = Folded,
+            WorkTabs = WorkTabs
+                ?
+                [
+                    new("Items", "list", Active: true, Fixed: true),
+                    new("Quarterly report", "file-text", Tone: "warn", State: "not saved"),
+                    new("Insurance policy", "file-text"),
+                    new("Router backup", "archive", Tone: "busy", State: "loading"),
+                ]
+                : [],
             Choices = Tenants
                 ? [new SwitcherChoices("Tenants", "store", [new("Muster GmbH", "/Preview", true), new("Beispiel AG", "/Preview"), new("Dritte KG", "/Preview")])]
                 : [],
@@ -277,6 +304,8 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
             ["menus"] = Tree ? "tree" : null,
             ["tenants"] = Tenants ? "1" : null,
             ["groupaction"] = GroupAction ? "1" : null,
+            ["tabs"] = WorkTabs ? "1" : null,
+            ["nav"] = Folded ? "rail" : null,
             ["view"] = View,
         };
 

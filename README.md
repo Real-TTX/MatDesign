@@ -53,12 +53,12 @@ revision, and a change becomes a numbered, immutable **release** of the design s
   with *General* and **Home automation** (302 icons: lighting, climate, doors and windows, alarm, appliances,
   energy, sensors, rooms, garden, scenes) first. SVG, as one sprite, as single files or as an archive; MatUi works without it
 - A **search with suggestions** (`mat-search`, `data-autocomplete`, `FORM-23`): a real field in a form that works without the script, and with it a WAI-ARIA combobox with grouped suggestions from the page or a server, the arrow keys, recent choices and a full-screen panel on a phone; in the header bar (`SHELL-20`) it finds rules, components, tokens, icons, pages and apps, also by German words and with a typo (`Schalter` finds the switch)
-- **71 documented component properties** (`--mat-btn-radius`, `--mat-card-pad`, `--mat-table-pad-y` ...) that change the shape of a control
+- **75 documented component properties** (`--mat-btn-radius`, `--mat-card-pad`, `--mat-table-pad-y` ...) that change the shape of a control
   from `:root`, `[data-app]` or one element, without overriding a class. They have no value in the toolkit (each use falls back to a global token),
   so an app that sets none sees no change; the list, with types and defaults, is read from the CSS
 
 **The documentation**
-- **70 components with 228 examples**, an **overview of tiles by group** and a **page for each** (one click from the tile, Previous and Next with the arrow keys), each example with its **code beside it** – coloured, with *Copy* –
+- **72 components with 236 examples**, an **overview of tiles by group** and a **page for each** (one click from the tile, Previous and Next with the arrow keys), each example with its **code beside it** – coloured, with *Copy* –
   and for each component how to use it: the classes it uses, its properties and the rules it follows
 - **Every group in a real page**: the page of a sample app next to the components, on a desktop or a phone,
   the component outlined
@@ -78,7 +78,7 @@ revision, and a change becomes a numbered, immutable **release** of the design s
 - **Versions**: which release of MatUi each app carries, and which one is behind
 - **People and roles** (`CODE-10`): administrators, editors and viewers, decided on the server for every page and every change (a viewer reads everything and changes nothing, an editor maintains the design, only administrators make releases or manage people); each person signs in with their own name, a password an administrator chose has to be changed first, and the activity list names who did what to whom, never a secret
 - **Company and templates**: the instance belongs to one company, whose names the site, its releases and the archive carry; it starts from the **demo** (the Mat apps) or a **blank** brand with no apps, and a blank site shows no word of the Mat family (the toolkit's rules, components and changelog are read in the company's words through one map, `TenantWords`)
-- **Component properties and overrides**: the 71 `--mat-<component>-*` properties are editable next to the real control with a live preview, per brand, per app (`[data-app]`) and, for the surfaces, inside each colour scheme; a height under 44 px is written for a mouse only, so a touch screen keeps its 44 px; the order is toolkit, brand, app, scheme
+- **Component properties and overrides**: the 75 `--mat-<component>-*` properties are editable next to the real control with a live preview, per brand, per app (`[data-app]`) and, for the surfaces, inside each colour scheme; a height under 44 px is written for a mouse only, so a touch screen keeps its 44 px; the order is toolkit, brand, app, scheme
 
 ## The rules in one minute
 

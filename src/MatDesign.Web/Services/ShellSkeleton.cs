@@ -92,6 +92,8 @@ public static class ShellSkeleton
             <div class="mat-main">
               <header class="mat-topbar">
                 <button type="button" class="mat-burger" data-nav-toggle aria-label="Open the menu" aria-controls="mat-nav" aria-expanded="false"><svg class="mat-icon"><use href="#mat-i-menu"></use></svg></button>
+                <!-- if the app offers to fold the menu to its icons (SHELL-22) --><button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-topbar__fold" data-nav-fold aria-label="Menu" aria-controls="mat-nav" aria-expanded="true"><svg class="mat-icon"><use href="#mat-i-sidebar"></use></svg></button>
+                <!-- an app that keeps several things open shows them here as tabs instead of the breadcrumb (SHELL-21): <div class="mat-worktabs" role="tablist" data-worktabs> ... -->
                 <nav class="mat-crumbs" aria-label="Breadcrumb">
                   <ol><li><a href="/">MatMail</a></li><li><a href="/accounts">Settings</a></li><li aria-current="page">Accounts</li></ol>
                 </nav>

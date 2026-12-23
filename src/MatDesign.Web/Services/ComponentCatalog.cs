@@ -1232,8 +1232,8 @@ public static class ComponentCatalog
         "buttons", "button-group", "dropdown", "button-row",
         "fields", "input-types", "selects", "checks", "choices", "range", "slider", "number-stepper", "input-groups", "special-inputs", "rich-select", "checkbox-select", "tag-input", "search", "date-picker", "time-picker", "colour-picker", "code-input", "rating", "floating-labels", "form-layout", "form-grid", "validation",
         "toolbar", "table", "table-groups", "pager", "gallery",
-        "typography", "cards", "list-group", "accordion", "carousel", "avatars", "stat", "pills", "kv", "meter", "empty", "code",
-        "tabs", "menu", "breadcrumb", "topbar", "steps", "wizard", "navmenu", "switcher", "toc", "footer",
+        "typography", "cards", "list-group", "accordion", "carousel", "avatars", "stat", "pills", "kv", "meter", "empty", "divider", "code",
+        "tabs", "menu", "breadcrumb", "topbar", "worktabs", "steps", "wizard", "navmenu", "switcher", "toc", "footer",
         "alerts", "toasts", "dialogs", "popover", "tooltip", "spinner", "skeleton",
         "breakpoints", "grid-cols", "stack-row-grid",
         "u-spacing", "u-display", "u-flex", "u-text", "u-colour", "u-borders", "u-sizing",
@@ -1257,12 +1257,13 @@ public static class ComponentCatalog
         .. UploadComponents.All,
         .. SearchComponents.All,
         .. WizardComponents.All,
+        .. WorkAreaComponents.All,
     ]);
 
     /// <summary>A component with the examples that other files add to it.</summary>
     private static ComponentDoc Extend(ComponentDoc doc)
     {
-        var more = ContentComponents.Extensions.Concat(SearchComponents.Extensions).Where(e => e.Id == doc.Id).ToList();
+        var more = ContentComponents.Extensions.Concat(SearchComponents.Extensions).Concat(WorkAreaComponents.Extensions).Where(e => e.Id == doc.Id).ToList();
         return more.Count == 0
             ? doc
             : doc with
