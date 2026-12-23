@@ -100,6 +100,7 @@ public sealed class MatTable<T> : Border
         IsVisible = false,
     };
 
+    private readonly Action _handFocusOnLater;
     private bool _isSetting;
 
     /// <summary>An empty table; <paramref name="name"/> is what a screen reader calls it ("Invoices").</summary>
@@ -113,6 +114,7 @@ public sealed class MatTable<T> : Border
         {
             if (!_isSetting)
             {
+                List.AutoScrollToSelectedItem = true; // SetItems may have turned it off
                 SelectionChanged?.Invoke(this, EventArgs.Empty);
             }
         };
@@ -135,9 +137,13 @@ public sealed class MatTable<T> : Border
         _empty.Text = MatText.Get("list.empty");
         var head = new Border { Child = _headings }.Themed("MatTableHead");
         Child = new DockPanel { Children = { head.Docked(Dock.Top), new Panel { Children = { List, _empty } } } };
+        _handFocusOnLater = this.HandFocusOnLater(method => FocusInPlace(method, PlaceAwayFromChosen()));
     }
 
-    /// <summary>Another row is chosen, or none. <see cref="SetItems"/> raises it once, and only when the chosen entry is another one than before.</summary>
+    /// <summary>
+    /// Another entry is chosen, or none. <see cref="SetItems"/> raises it once, and only when the chosen entry is another one than before: the same entry (the same key, or the same object when it was
+    /// given no <c>keyOf</c>) loaded again raises nothing, so a page that shows its details draws them again itself.
+    /// </summary>
     public event EventHandler? SelectionChanged;
 
     /// <summary>An entry was opened: a double click on its row, or Enter.</summary>
@@ -187,35 +193,54 @@ public sealed class MatTable<T> : Border
 
     /// <summary>
     /// The entries. The one of <paramref name="preferredKey"/> is chosen when it is there; else the chosen one stays chosen when it is still there (found by <paramref name="keyOf"/>, so a list
-    /// that was loaded again keeps it); else the first, or none without <paramref name="selectFirst"/>. The table takes a copy of the list, so a program may change its own and give it again. When
-    /// the focus was in the table, it is on the chosen row afterwards.
+    /// that was loaded again keeps it; without it the object itself is looked for); else the first, or none without <paramref name="selectFirst"/>. The table takes a copy of the list, so a program
+    /// may change its own and give it again. When the focus was in the table, it is on the chosen row afterwards. While the same entry stays chosen and the person has scrolled away from its row,
+    /// the list stays where it is.
     /// </summary>
     public void SetItems(IReadOnlyList<T> items, Func<T, object>? keyOf = null, bool selectFirst = true, object? preferredKey = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         var before = SelectedItem;
         var key = before is null ? null : keyOf?.Invoke(before);
-        T? Of(object? wanted) => wanted is null || keyOf is null ? null : items.FirstOrDefault(item => Equals(keyOf(item), wanted));
+        bool IsBefore(T? item) => keyOf is null || item is null || before is null ? ReferenceEquals(item, before) : Equals(keyOf(item), key);
+        var preferred = preferredKey is null || keyOf is null ? null : items.FirstOrDefault(item => Equals(keyOf(item), preferredKey));
+        var chosen = preferred ?? items.FirstOrDefault(IsBefore) ?? (selectFirst ? items.FirstOrDefault() : null);
+        var isAnother = !IsBefore(chosen);
+        var place = isAnother ? null : PlaceAwayFromChosen();
         var focus = this.FocusWithin();
         List.Focusable = false; // its rows take the focus, the list itself only while it has none (FocusChosen)
         _isSetting = true;
         try
         {
+            if (place is not null)
+            {
+                List.AutoScrollToSelectedItem = false; // an entry above the chosen one would be enough to go there
+            }
+
             List.ItemsSource = items.ToArray(); // the same list again would change nothing
-            List.SelectedItem = Of(preferredKey) ?? Of(key) ?? (selectFirst ? items.FirstOrDefault() : null);
+            List.SelectedItem = chosen;
         }
         finally
         {
             _isSetting = false;
         }
 
+        if (place is null)
+        {
+            List.AutoScrollToSelectedItem = true;
+        }
+
         _empty.IsVisible = items.Count == 0;
         if (focus is { } method)
         {
-            FocusChosen(method);
+            FocusInPlace(method, place);
+        }
+        else
+        {
+            _handFocusOnLater();
         }
 
-        if (!ReferenceEquals(before, SelectedItem))
+        if (isAnother)
         {
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -238,6 +263,29 @@ public sealed class MatTable<T> : Border
         List.UpdateLayout(); // the rows are made there
         List.ScrollIntoView(index);
         List.ContainerFromIndex(index)?.Focus(method);
+    }
+
+    /// <summary>Where the list is scrolled to while the chosen row cannot be seen as a whole, else null: the place that a refresh keeps.</summary>
+    private Vector? PlaceAwayFromChosen()
+    {
+        if (List.Scroll is not ScrollViewer scroll)
+        {
+            return null; // not drawn yet
+        }
+
+        var row = List.ContainerFromIndex(List.SelectedIndex);
+        var isSeen = row?.TranslatePoint(default, scroll) is { } top && top.Y > -0.5 && top.Y + row.Bounds.Height < scroll.Viewport.Height + 0.5;
+        return isSeen ? null : scroll.Offset;
+    }
+
+    /// <summary>Gives the focus to the chosen row; with a <paramref name="place"/> the list stays there instead of going to the row.</summary>
+    private void FocusInPlace(NavigationMethod method, Vector? place)
+    {
+        FocusChosen(method);
+        if (place is { } offset && List.Scroll is { } scroll)
+        {
+            scroll.Offset = offset;
+        }
     }
 
     private Grid Row(T item)

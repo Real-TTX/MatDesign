@@ -45,8 +45,9 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   of the entry, `SetBadge` changes a count, `Problems()` is what a test of the program holds empty.
 - **The pages** (`DESK-12`): `MatPage` is the frame (title, sentence, `MatInfoBar` as the message line, toolbar, content, `MatActionBar` at the left, `MatPager` at the right). A list is `MatListToolbar`, `MatTable<T>` and
   `MatPager`, or the three as one `MatEntryList<T>` when it lies in memory; its cells are `MatTable.TextCell`, `TwoLineCell`, `NumberCell` and `MatStatePill`. A form is `MatPage.FormBody`, `MatFormFields` (the error of the
-  business layer at its field, on the tab that opens for it) and `MatPage.FormActions`. `MatStatTile` is a figure of a start page, `MatEmptyState` a list that has nothing yet, `MatIconLabel` the content of a button,
-  `MatSpinner` something that works. The README has the code.
+  business layer at its field, on the tab that opens for it; `takeFocus: false` when it comes late, from a server) and `MatPage.FormActions`. Edit and Delete act on `MatEntryList.ChosenKey`, always the row
+  chosen on screen. `MatStatTile` is a figure of a start page, `MatEmptyState` a list that has nothing yet, `MatIconLabel` the content of a button, `MatSpinner` something that works. The README has the
+  code.
 - **Document programs** (`DESK-11`, section 2a): `MatRibbon` draws a `MatRibbonDefinition` (tabs, groups and items as plain C#, free of any user interface, so that a web app can draw
   the same definition), `MatBackstage` is the view behind the file tab, `MatStatusBar` the bar under the document with the zoom, `MatQuickAccess` the small buttons of the title bar.
 - **The tray**: `MatTrayMenu` builds the menu of `TRAY-01` in its order whatever order a program adds its items in (and has no Uninstall), `MatTray` shows it with Avalonia's tray icon and

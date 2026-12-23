@@ -147,16 +147,18 @@ public sealed class PageKitTests
         Assert.Same(rows[2], table.SelectedItem);
         Assert.Equal(1, changes);
 
-        // loaded again: other objects, the same entry
-        var again = rows.Select(r => r with { }).ToList();
+        // loaded again: other objects, the same entry, so nothing is raised (a form bound to it would lose what was typed)
+        var again = rows.Select(r => r with { Subject = r.Subject + ", changed" }).ToList();
         table.SetItems(again, r => r.Number);
         Assert.Same(again[2], table.SelectedItem);
-        Assert.Equal(2, changes);
         table.SetItems(again, r => r.Number, preferredKey: "gone");
         Assert.Same(again[2], table.SelectedItem);
-        Assert.Equal(2, changes); // nothing changed, nothing is raised
+        Assert.Equal(1, changes);
         table.SetItems([again[0]], r => r.Number, selectFirst: false);
         Assert.Null(table.SelectedItem);
+        Assert.Equal(2, changes);
+        table.SetItems([again[1]], r => r.Number, selectFirst: false);
+        Assert.Equal(2, changes); // none before, none now
 
         table.SetItems(again, r => r.Number, preferredKey: again[1].Number);
         Ui.Settle(window);
@@ -178,6 +180,23 @@ public sealed class PageKitTests
         DoubleClick(window, new Point(500, Top(table, window) + table.Bounds.Height - 12));
         Assert.Equal(3, opened.Count);
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_table_without_keys_keeps_the_object_that_was_chosen()
+    {
+        var rows = PageSample.Invoices.Take(5).ToList();
+        var table = new MatTable<SampleInvoice>("Invoices").AddColumn("Number", "*", i => MatTable.TextCell(i.Number));
+        table.SetItems(rows);
+        table.SelectedItem = rows[3];
+        var changes = 0;
+        table.SelectionChanged += (_, _) => changes++;
+        table.SetItems([.. rows.Skip(1)]);
+        Assert.Same(rows[3], table.SelectedItem);
+        Assert.Equal(0, changes);
+        table.SetItems([.. rows.Take(3)]); // it is gone: the first
+        Assert.Same(rows[0], table.SelectedItem);
+        Assert.Equal(1, changes);
     }
 
     [AvaloniaFact]
@@ -333,11 +352,220 @@ public sealed class PageKitTests
         list.Table.SelectedItem = "No. 02";
         entries.Remove("No. 02");
         list.Refresh();
-        Assert.Equal((0, "No. 02", "No. 00"), (list.Pager.PageIndex, list.ChosenKey, list.Table.SelectedItem));
+        Assert.Equal((0, "No. 00", "No. 00"), (list.Pager.PageIndex, list.ChosenKey, list.Table.SelectedItem));
         Click(list.Pager.NextButton);
         entries.Insert(2, "No. 02");
         list.Refresh();
         Assert.Equal((1, "No. 06"), (list.Pager.PageIndex, list.Table.SelectedItem));
+    }
+
+    [AvaloniaFact]
+    public void The_chosen_key_is_the_one_of_the_row_chosen_on_screen_also_while_the_selection_changes()
+    {
+        Ui.Theme(false);
+        var entries = Enumerable.Range(1, 12).Select(i => $"No. {i:00}").ToList();
+        var list = Numbers(entries, pageSize: 5);
+        var heard = new List<(object? Key, string? Row)>();
+        list.Table.SelectionChanged += (_, _) => heard.Add((list.ChosenKey, list.Table.SelectedItem));
+        void IsChosen(string expected)
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal((expected, expected), (list.ChosenKey, list.Table.SelectedItem));
+            Assert.Equal([(expected, expected)], heard);
+            heard.Clear();
+        }
+
+        list.Refresh();
+        IsChosen("No. 01");
+        Click(list.Pager.NextButton);
+        IsChosen("No. 06");
+        list.Toolbar.SearchBox.Text = "3";
+        IsChosen("No. 03");
+
+        // deleted, or paid while the list loads only the open ones: Delete and Edit act on the row that is tinted now
+        list.Toolbar.SearchBox.Text = string.Empty;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("No. 03", list.ChosenKey);
+        entries.Remove("No. 03");
+        list.Refresh();
+        IsChosen("No. 01");
+
+        // that row moves to another page: the list follows it; and the entry that was wanted is chosen when it is back
+        entries.InsertRange(0, ["A", "B", "C", "D", "E"]);
+        list.Refresh();
+        Assert.Equal((1, "No. 01"), (list.Pager.PageIndex, list.ChosenKey));
+        Assert.Empty(heard);
+        entries.Add("No. 03");
+        list.Refresh();
+        IsChosen("No. 03");
+        Assert.Equal(3, list.Pager.PageIndex);
+
+        // an entry the page made: it is the chosen one when its row is, after the refresh
+        entries.Insert(0, "New");
+        list.ChosenKey = "New";
+        Assert.Equal("No. 03", list.ChosenKey);
+        list.Refresh();
+        IsChosen("New");
+    }
+
+    [AvaloniaFact]
+    public void A_refresh_leaves_the_list_where_the_person_scrolled_it_and_goes_only_to_another_entry()
+    {
+        Ui.Theme(false);
+        var entries = Enumerable.Range(1, 60).Select(i => $"No. {i:00}").ToList();
+        var list = Numbers(entries, pageSize: 100);
+        list.Refresh();
+        var window = Ui.Show(new MatWindow { Width = 600, Height = 400, Content = list.Table });
+        var scroll = Assert.IsType<ScrollViewer>(list.Table.List.Scroll);
+        void Refresh()
+        {
+            list.Refresh();
+            Ui.Settle(window);
+        }
+
+        foreach (var hasFocus in new[] { false, true })
+        {
+            if (hasFocus)
+            {
+                scroll.Offset = default;
+                Ui.Settle(window);
+                list.Table.List.ContainerFromIndex(list.Table.List.SelectedIndex)!.Focus(NavigationMethod.Tab);
+            }
+
+            scroll.Offset = new Vector(0, 900);
+            Ui.Settle(window);
+            var place = scroll.Offset;
+            Assert.Equal(900, place.Y);
+            Refresh();
+            Assert.Equal(place, scroll.Offset);
+            entries.Insert(0, $"New {hasFocus}"); // the chosen row has another place now
+            Refresh();
+            Assert.Equal(place, scroll.Offset);
+            Assert.Equal("No. 01", list.ChosenKey);
+            Assert.Equal(hasFocus, list.Table.List.IsKeyboardFocusWithin);
+        }
+
+        // the focus is on the chosen row still: Down goes to the next one
+        Assert.Equal("No. 01", Assert.IsType<ListBoxItem>(Focused(window)).Content);
+        Press(window, Key.Down);
+        Assert.Equal("No. 02", list.ChosenKey);
+        Assert.True(scroll.Offset.Y < 200);
+
+        // a chosen row that is seen stays seen, whatever comes above it; and an entry that was just made is shown
+        entries.InsertRange(0, Enumerable.Range(1, 30).Select(i => $"Top {i:00}"));
+        Refresh();
+        Assert.True(IsSeen());
+        entries.Add("Last");
+        list.ChosenKey = "Last";
+        Refresh();
+        Assert.True(IsSeen());
+
+        // the same without the focus, and with the place in the list that the entry before it had
+        window.FocusManager!.ClearFocus();
+        list.Table.SelectedItem = entries[0];
+        Ui.Settle(window);
+        Assert.True(IsSeen());
+        scroll.Offset = new Vector(0, 900);
+        Ui.Settle(window);
+        entries.Insert(0, "First");
+        list.ChosenKey = "First";
+        Refresh();
+        Assert.True(IsSeen());
+        window.Close();
+
+        bool IsSeen()
+        {
+            var row = list.Table.List.ContainerFromIndex(list.Table.List.SelectedIndex); // null: too far away to be made
+            return row?.TranslatePoint(default, scroll) is { } top && top.Y > -0.5 && top.Y + row.Bounds.Height < scroll.Viewport.Height + 0.5;
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_focus_is_on_the_chosen_row_when_the_person_comes_back_to_a_list_that_was_loaded_again()
+    {
+        Ui.Theme(false);
+        var (page, list) = PageSample.ListPage();
+        var window = Ui.Show(new MatWindow { Width = 1000, Height = 700, Content = page });
+        var opened = new List<string>();
+        list.Table.ItemActivated += (_, invoice) => opened.Add(invoice.Number);
+        list.Table.List.ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+
+        // a second window of the program: a form that saves, whose fields keep the focus
+        Ui.Leave(window);
+        var box = new TextBox();
+        var other = Ui.Show(new MatWindow { Width = 400, Height = 200, Content = box });
+        box.Focus();
+        list.Refresh();
+        list.Refresh();
+        Ui.Settle(window);
+        Assert.Same(box, Focused(window));
+
+        Ui.Return(window);
+        var row = Assert.IsType<ListBoxItem>(Focused(window));
+        Assert.Same(list.Table.SelectedItem, row.Content);
+        Assert.Contains(":focus-visible", row.Classes);
+        Press(window, Key.Enter);
+        Assert.Equal(["RE-2026-0142"], opened);
+        Press(window, Key.Down);
+        Assert.Equal("RE-2026-0141", list.ChosenKey);
+        other.Close();
+
+        // another program, and the person had scrolled away: the list stays there
+        window.Height = 400;
+        Ui.Return(window);
+        list.Table.List.ContainerFromIndex(1)!.Focus();
+        var scroll = list.Table.List.Scroll!;
+        scroll.Offset = new Vector(0, 120);
+        Ui.Settle(window);
+        var place = scroll.Offset;
+        Assert.True(place.Y > 60);
+        Ui.Leave(window);
+        list.Refresh();
+        Ui.Settle(window);
+        Ui.Return(window);
+        Assert.Equal(place, scroll.Offset);
+        Assert.Same(list.Table.SelectedItem, Assert.IsType<ListBoxItem>(Focused(window)).Content);
+
+        // the focus was elsewhere, or the program put it there meanwhile: it stays
+        list.Toolbar.SearchBox.Focus();
+        Ui.Leave(window);
+        list.Refresh();
+        Ui.Return(window);
+        Assert.True(list.Toolbar.SearchBox.IsKeyboardFocusWithin);
+        list.Table.FocusChosen();
+        Ui.Leave(window);
+        list.Toolbar.SearchBox.Focus();
+        list.Refresh();
+        Ui.Return(window);
+        Assert.True(list.Toolbar.SearchBox.IsKeyboardFocusWithin);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_focus_of_a_pager_that_went_while_the_person_was_away_is_on_the_chosen_row()
+    {
+        Ui.Theme(false);
+        var entries = Enumerable.Range(1, 8).Select(i => $"No. {i}").ToList();
+        var list = Numbers(entries, pageSize: 5);
+        var page = new MatPage("Numbers") { Body = list.Table };
+        page.SetFooter(null, list.Pager);
+        list.Refresh();
+        var window = Ui.Show(new MatWindow { Width = 600, Height = 400, Content = page });
+        list.Pager.NextButton.Focus(NavigationMethod.Tab);
+
+        Ui.Leave(window);
+        list.Refresh();
+        Ui.Return(window);
+        Assert.Same(list.Pager.NextButton, Focused(window)); // it is still there
+
+        Ui.Leave(window);
+        entries.RemoveRange(3, 5);
+        list.Refresh();
+        Ui.Settle(window);
+        Ui.Return(window);
+        Assert.False(list.Pager.IsVisible);
+        Assert.Same(list.Table.List.ContainerFromIndex(0), Focused(window));
+        window.Close();
     }
 
     [AvaloniaFact]
@@ -483,6 +711,65 @@ public sealed class PageKitTests
         window.Close();
     }
 
+    [AvaloniaFact]
+    public void A_filter_or_a_search_before_the_first_refresh_waits_for_it()
+    {
+        Ui.Theme(false);
+        var loads = 0;
+        List<string> entries = [];
+        var list = new MatEntryList<string>(null, "Numbers", () =>
+        {
+            loads++;
+            return entries;
+        }, (entry, search) => MatTable.Has(entry, search), entry => entry);
+        list.Table.AddColumn("Number", "*", entry => MatTable.TextCell(entry));
+        var halves = list.Toolbar.AddChoice("Half", ["All", "Even"]);
+        list.Arrange = all => halves.SelectedIndex == 1 ? all.Where((_, index) => index % 2 == 1) : all;
+        var page = new MatPage("Numbers") { Body = list.Table };
+        page.SetToolbar(list.Toolbar);
+        page.SetFooter(null, list.Pager);
+        var window = Ui.Show(new MatWindow { Width = 600, Height = 400, Content = page });
+
+        halves.SelectedIndex = 1; // the choice of the last start
+        list.Toolbar.SearchBox.Text = "No"; // typed while the request runs
+        Ui.Settle(window);
+        Assert.False(list.Table.IsEmptyTextVisible);
+        Assert.Empty(list.Pager.RangeText);
+        Assert.Equal(0, loads);
+
+        entries.AddRange(["No. 1", "No. 2", "No. 3", "Two"]);
+        list.Refresh();
+        Assert.Equal(["No. 2"], list.Matching);
+        list.Toolbar.SearchBox.Text = "nobody";
+        Ui.Settle(window);
+        Assert.True(list.Table.IsEmptyTextVisible);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_message_that_is_taken_away_leaves_no_strip_where_the_bar_is_stretched()
+    {
+        Ui.Theme(false);
+        var bar = new MatInfoBar();
+        var window = Ui.Show(new MatWindow { Width = 600, Height = 200, Content = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top, Children = { bar, new Button { Content = "Again" }.Cell(0, 1) } } });
+        Assert.Null(bar.Background);
+        bar.Show("Could not save.", MatInfoSeverity.Error);
+        Ui.Settle(window);
+        var tint = bar.Background;
+        Assert.NotNull(tint);
+
+        bar.Hide();
+        Ui.Settle(window);
+        Assert.True(bar.Bounds.Height > 20); // as high as the button beside it
+        Assert.Null(bar.Background);
+        Ui.Theme(true);
+        Assert.Null(bar.Background); // the other colours do not bring it back
+        Ui.Theme(false);
+        bar.Show("Could not save.", MatInfoSeverity.Error);
+        Assert.Equal(tint, bar.Background);
+        window.Close();
+    }
+
     /// <summary>What Avalonia does on Windows is played here: it raises LiveRegionChanged for a new name of a node that a reader found in the tree before and that is live (a real screen reader is not used).</summary>
     [AvaloniaFact]
     public void A_message_is_a_change_of_a_live_region_that_was_in_the_tree_before_it_and_is_one_again_after_hide()
@@ -517,6 +804,14 @@ public sealed class PageKitTests
         page.Message.Show("Saved.", MatInfoSeverity.Success);
         Assert.Equal(("Saved.", AutomationLiveSetting.Polite), heard[^1]);
         window.Close();
+    }
+
+    /// <summary>A list of texts that are their own keys.</summary>
+    private static MatEntryList<string> Numbers(IReadOnlyList<string> entries, int pageSize)
+    {
+        var list = new MatEntryList<string>(null, "Numbers", () => entries, (entry, search) => MatTable.Has(entry, search), entry => entry, pageSize);
+        list.Table.AddColumn("Number", "*", entry => MatTable.TextCell(entry));
+        return list;
     }
 
     private static IEnumerable<AutomationPeer> Tree(AutomationPeer peer) => peer.GetChildren().SelectMany(Tree).Prepend(peer);

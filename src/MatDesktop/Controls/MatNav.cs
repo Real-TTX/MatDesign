@@ -284,7 +284,9 @@ public sealed class MatNav : Border
     private readonly StackPanel _bottom = new() { Spacing = 2 };
     private readonly StackPanel _bottomHost;
     private readonly List<MatNavItem> _entries = [];
+    private readonly Action _handFocusOnLater;
     private string? _currentKey;
+    private string? _focusedKey; // the entry that has the focus, or had it when the focus left the menu; null for another button of the menu
     private TopLevel? _topLevel;
     private MatNavItem? _settings;
     private double _windowWidth = 1180;
@@ -346,6 +348,8 @@ public sealed class MatNav : Border
         Child = dock;
 
         Items.CollectionChanged += (_, _) => RebuildItems();
+        AddHandler(GotFocusEvent, (_, e) => _focusedKey = (e.Source as MatNavItem)?.Key, RoutingStrategies.Bubble, handledEventsToo: true);
+        _handFocusOnLater = this.HandFocusOnLater(FocusEntry);
         Refresh();
     }
 
@@ -607,8 +611,7 @@ public sealed class MatNav : Border
 
     private void RebuildModel()
     {
-        var focused = _entries.FirstOrDefault(i => i.IsFocused);
-        var focus = focused?.FocusWithin();
+        var focus = _entries.FirstOrDefault(i => i.IsFocused)?.FocusWithin();
         foreach (var item in _entries)
         {
             item.Click -= OnEntryClick;
@@ -632,10 +635,25 @@ public sealed class MatNav : Border
         _bottom.Children.AddRange((model?.Bottom ?? []).Select(ItemOf));
         MarkCurrentEntry();
 
-        // the focus goes to the same entry of the new menu; when a module took it along, to the current one or the first (A11Y-09)
-        var next = focus is null ? null : Find(focused?.Key) ?? Current ?? Shown.FirstOrDefault();
-        next?.Focus(focus ?? default);
-        Reveal(next ?? Find(_currentKey));
+        if (focus is { } method)
+        {
+            FocusEntry(method);
+        }
+        else
+        {
+            _handFocusOnLater();
+            Reveal(Find(_currentKey));
+        }
+    }
+
+    /// <summary>Gives the focus to the entry that had it, in a menu that was drawn again; when a module took it along, to the current one or the first (A11Y-09).</summary>
+    private void FocusEntry(NavigationMethod method)
+    {
+        if (_focusedKey is not null && (Find(_focusedKey) ?? Current ?? Shown.FirstOrDefault()) is { } next)
+        {
+            next.Focus(method);
+            Reveal(next);
+        }
     }
 
     /// <summary>Scrolls the groups of a low window to an entry, once it is laid out.</summary>

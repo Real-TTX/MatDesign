@@ -15,8 +15,11 @@ public sealed class MatEntryList<T>
     private readonly Func<T, string, bool> _matches;
     private readonly Func<T, object> _keyOf;
     private readonly int _pageSize;
+    private readonly Action _handPagerFocusOnLater;
+    private object? _wantedKey; // the entry the next refresh chooses when it is there
     private int _pageIndex;
     private bool _isRefreshing;
+    private bool _isLoaded;
 
     /// <summary>
     /// A list: the prompt of its search ("Search invoices", null for "Search"), its name for a screen reader, its entries, which of them a search finds, the key of an entry (the chosen one is
@@ -32,30 +35,48 @@ public sealed class MatEntryList<T>
         Toolbar = new MatListToolbar(searchPrompt);
         Table = new MatTable<T>(name);
         Pager = new MatPager(hideWhenSingle: true);
-        Toolbar.Changed += (_, _) => GoTo(0);
+        Toolbar.Changed += (_, _) =>
+        {
+            // a filter the page restores, or a search while the first load runs: the first Refresh applies it, and until then the list does not say that it is empty (A11Y-10)
+            if (_isLoaded)
+            {
+                GoTo(0);
+            }
+        };
         Pager.PageChanged += (_, index) =>
         {
             GoTo(index);
-            ChosenKey = SelectedKey; // who turns the page chooses there: an entry that left the list and comes back later does not turn it back
+            _wantedKey = ChosenKey; // who turns the page chooses there: an entry that left the list and comes back later does not turn it back
         };
         Table.SelectionChanged += (_, _) =>
         {
             // what the person or the page chose; what a refresh chose, Refresh decides
             if (!_isRefreshing)
             {
-                ChosenKey = SelectedKey;
+                _wantedKey = ChosenKey;
             }
         };
 
         // a click on the row that is chosen already chooses it too, although the selection does not change
-        Table.List.AddHandler(InputElement.TappedEvent, (_, _) => ChosenKey = SelectedKey, RoutingStrategies.Bubble, handledEventsToo: true);
+        Table.List.AddHandler(InputElement.TappedEvent, (_, _) => _wantedKey = ChosenKey, RoutingStrategies.Bubble, handledEventsToo: true);
+        _handPagerFocusOnLater = Pager.HandFocusOnLater(method =>
+        {
+            if (!Pager.IsVisible)
+            {
+                Table.FocusChosen(method);
+            }
+        });
     }
 
     /// <summary>
-    /// The key of the chosen entry: the row chosen on screen, by the person or by a refresh (a search that hides the chosen row chooses another, and that one stays chosen when the search goes).
-    /// An entry that left the list itself stays the chosen one until the page gives another key (a record that was renamed) or it is back: a refresh chooses it whenever it is there.
+    /// The key of the entry whose row is chosen on screen, or null when none is; also inside a handler of <see cref="MatTable{T}.SelectionChanged"/>. Edit and Delete act on this one.
+    /// Setting it changes nothing yet: the next <see cref="Refresh"/> chooses that entry (one the page just made, a record that was renamed) and shows its page.
     /// </summary>
-    public object? ChosenKey { get; set; }
+    public object? ChosenKey
+    {
+        get => Table.SelectedItem is { } entry ? _keyOf(entry) : null;
+        set => _wantedKey = value;
+    }
 
     /// <summary>The toolbar: goes to <see cref="MatPage.SetToolbar"/>.</summary>
     public MatListToolbar Toolbar { get; }
@@ -72,13 +93,15 @@ public sealed class MatEntryList<T>
     /// <summary>The entries of all pages after the search and the filters.</summary>
     public IReadOnlyList<T> Matching { get; private set; } = [];
 
-    private object? SelectedKey => Table.SelectedItem is { } entry ? _keyOf(entry) : null;
-
     /// <summary>
     /// Loads the entries and shows the page again; the chosen entry stays chosen, also when it stands on another page now (a new entry came above it, or the page set <see cref="ChosenKey"/> to
-    /// an entry that was just made): then that page is shown.
+    /// an entry that was just made): then that page is shown. A chosen entry that is gone gives way to another row; when it comes back before the person chose one, it is chosen again.
     /// </summary>
-    public void Refresh() => Load(followsChosen: true);
+    public void Refresh()
+    {
+        _isLoaded = true;
+        Load(followsChosen: true);
+    }
 
     private void Load(bool followsChosen)
     {
@@ -87,35 +110,42 @@ public sealed class MatEntryList<T>
         var entries = search.Length == 0 ? all : all.Where(entry => _matches(entry, search));
         Matching = [.. Arrange is null ? entries : Arrange(entries)];
         var pageCount = Math.Max(1, (Matching.Count + _pageSize - 1) / _pageSize);
-        if (followsChosen && ChosenKey is not null)
+        if (followsChosen)
         {
-            var at = Matching.Select(_keyOf).TakeWhile(key => !Equals(key, ChosenKey)).Count();
-            _pageIndex = at < Matching.Count ? at / _pageSize : _pageIndex;
+            // to the page of the wanted entry; when it is not there, to the one of the entry chosen on screen
+            List<object?> keys = [.. Matching.Select(_keyOf)];
+            var at = _wantedKey is null ? -1 : keys.IndexOf(_wantedKey);
+            at = at < 0 && ChosenKey is { } chosen ? keys.IndexOf(chosen) : at;
+            _pageIndex = at < 0 ? _pageIndex : at / _pageSize;
         }
 
         _pageIndex = Math.Clamp(_pageIndex, 0, pageCount - 1);
         _isRefreshing = true;
         try
         {
-            Table.SetItems([.. Matching.Skip(_pageIndex * _pageSize).Take(_pageSize)], _keyOf, preferredKey: ChosenKey);
+            Table.SetItems([.. Matching.Skip(_pageIndex * _pageSize).Take(_pageSize)], _keyOf, preferredKey: _wantedKey);
         }
         finally
         {
             _isRefreshing = false;
         }
 
-        // the row chosen now is the chosen entry, unless the chosen one left the list itself (not only the rows shown: a search, a filter, another page)
-        if (ChosenKey is null || all.Any(entry => Equals(_keyOf(entry), ChosenKey)))
+        // the next refresh looks for the row chosen now, unless the wanted entry left the list itself (not only the rows shown: a search, a filter, another page): it may come back
+        if (_wantedKey is null || all.Any(entry => Equals(_keyOf(entry), _wantedKey)))
         {
-            ChosenKey = SelectedKey;
+            _wantedKey = ChosenKey;
         }
 
         // with a single page the pager has no buttons: the focus that one of them had goes to the chosen row (A11Y-09)
         var pagerFocus = Pager.FocusWithin();
         Pager.Show(_pageIndex, pageCount, Matching.Count, _pageSize);
-        if (pagerFocus is { } method && pageCount == 1)
+        if (pagerFocus is null)
         {
-            Table.FocusChosen(method);
+            _handPagerFocusOnLater();
+        }
+        else if (pageCount == 1)
+        {
+            Table.FocusChosen(pagerFocus.Value);
         }
     }
 

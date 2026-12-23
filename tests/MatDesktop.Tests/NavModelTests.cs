@@ -264,6 +264,31 @@ public sealed class NavModelTests
     }
 
     [AvaloniaFact]
+    public void The_focus_is_on_its_entry_when_the_person_comes_back_to_a_menu_that_was_drawn_again()
+    {
+        Ui.Theme(false);
+        var (window, nav) = PageSample.Window(null, new Panel(), "today");
+        Ui.Show(window);
+        nav.Find("tasks")!.Focus(NavigationMethod.Tab);
+        Ui.Leave(window);
+        nav.Model = new MatNavModel([new MatNavSection(null, [new MatNavEntry("today", "home", "Today")])]);
+        nav.Model = PageSample.Menu(overdue: 1); // the module is back
+        Ui.Settle(window);
+        Assert.Null(window.FocusManager?.GetFocusedElement()); // while the person is away nothing is taken
+        Ui.Return(window);
+        Assert.Same(nav.Find("tasks"), window.FocusManager?.GetFocusedElement());
+        Assert.Contains(":focus-visible", nav.Find("tasks")!.Classes);
+
+        // another button of the menu keeps it
+        nav.FoldButton.Focus();
+        Ui.Leave(window);
+        nav.Model = PageSample.Menu();
+        Ui.Return(window);
+        Assert.Same(nav.FoldButton, window.FocusManager?.GetFocusedElement());
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void The_main_action_carries_no_count_whoever_gives_it_one()
     {
         Ui.Theme(false);

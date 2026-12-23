@@ -13,12 +13,12 @@ namespace MatDesktop;
 
 /// <summary>
 /// The fields of a form (FORM-01, DESK-12): each one is a <see cref="MatFormField"/> (label, hint, error) known by the name that the business layer of the program uses in its errors.
-/// <see cref="ShowError(string?, string)"/> opens the tab of the field, shows the message right below it, also when that tab was never open, and puts the focus into the field (FORM-24). While
+/// <see cref="ShowError(string?, string, bool)"/> opens the tab of the field, shows the message right below it, also when that tab was never open, and puts the focus into the field (FORM-24). While
 /// the error stands it is the help text of the input, so a screen reader reads it with the name (A11Y-04). The name is a plain string; upper and lower case do not matter.
 /// </summary>
 public sealed class MatFormFields
 {
-    /// <summary>The name of a field written in XAML: <c>mat:MatFormFields.Field="ServerUrl"</c>, found by <see cref="ShowError(Control, string?, string)"/>.</summary>
+    /// <summary>The name of a field written in XAML: <c>mat:MatFormFields.Field="ServerUrl"</c>, found by <see cref="ShowError(Control, string?, string, bool)"/>.</summary>
     public static readonly AttachedProperty<string?> FieldProperty = AvaloniaProperty.RegisterAttached<MatFormFields, MatFormField, string?>("Field");
 
     /// <summary>What takes the error off the input again: the help text a program gave it itself comes back.</summary>
@@ -26,7 +26,11 @@ public sealed class MatFormFields
 
     private readonly List<(MatFormField FormField, TabItem? Tab)> _fields = [];
 
-    static MatFormFields() => MatFormField.ErrorProperty.Changed.AddClassHandler<MatFormField>((field, _) => DescribeError(field));
+    static MatFormFields()
+    {
+        MatFormField.ErrorProperty.Changed.AddClassHandler<MatFormField>((field, _) => DescribeError(field));
+        InputElement.GotFocusEvent.AddClassHandler<MatFormField>((field, _) => DescribeFocused(field), handledEventsToo: true);
+    }
 
     public static string? GetField(MatFormField field)
     {
@@ -72,22 +76,24 @@ public sealed class MatFormFields
     public void Clear() => Clear(_fields.Select(entry => entry.FormField));
 
     /// <summary>
-    /// Clears every error, opens the tab of the field, shows the message below it and puts the focus into it. False when no field with the name can be seen (it, its group or its tab is hidden, or
-    /// there is none): the page then shows the message in its message line (<see cref="MatPage.Message"/>).
+    /// Clears every error, opens the tabs and the expanders around the field, shows the message below it and puts the focus into it. False when no field with the name can be seen (it, its group or
+    /// its tab is hidden or was taken out of the page, a new form with tabs is not laid out yet, or there is none): the page then shows the message in its message line (<see cref="MatPage.Message"/>).
+    /// <paramref name="takeFocus"/> is false for an error that comes late, from a server for example: the person may be typing somewhere else by then. While another window is the active one, the
+    /// focus is never taken.
     /// </summary>
-    public bool ShowError(string? field, string message)
+    public bool ShowError(string? field, string message, bool takeFocus = true)
     {
         Clear();
         var (formField, tab) = _fields.FirstOrDefault(entry => IsNamed(entry.FormField, field) && IsShown(entry.FormField) && entry.Tab is not { IsVisible: false });
-        return Show(formField, tab, message);
+        return Show(formField, tab, message, takeFocus);
     }
 
     /// <summary>The same for a page in XAML, whose fields have their name in <see cref="FieldProperty"/>: clears the errors inside <paramref name="root"/> and shows the message at the field.</summary>
-    public static bool ShowError(Control root, string? field, string message)
+    public static bool ShowError(Control root, string? field, string message, bool takeFocus = true)
     {
         var fields = root.GetLogicalDescendants().OfType<MatFormField>().ToList();
         Clear(fields);
-        return Show(fields.FirstOrDefault(f => IsNamed(f, field) && IsShown(f, root)), null, message);
+        return Show(fields.FirstOrDefault(f => IsNamed(f, field) && IsShown(f, root)), null, message, takeFocus);
     }
 
     /// <summary>A heading inside a form.</summary>
@@ -133,20 +139,26 @@ public sealed class MatFormFields
     private static bool IsNamed(MatFormField formField, string? field) => field is not null && string.Equals(GetField(formField), field, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// True when neither the field nor anything around it in the form is hidden. A tab that was never open counts as shown, so this does not ask <c>IsEffectivelyVisible</c>; the page and the window
-    /// do not count, because their message line is hidden with them.
+    /// True when the field stands in a page or a window and neither it nor anything around it in the form is hidden. A tab that was never open counts as shown, so this does not ask
+    /// <c>IsEffectivelyVisible</c>; the page and the window may be hidden, because their message line is hidden with them. A field that was taken out of the page stands nowhere, and so does one on a
+    /// tab of an <c>ItemsSource</c> before the first layout: nobody knows yet which tabs to open for it.
     /// </summary>
     private static bool IsShown(MatFormField formField, Control? root = null)
     {
-        for (ILogical? part = formField; part is not null and not (MatPage or TopLevel) && part != root; part = part.LogicalParent)
+        for (ILogical? part = formField; part is not null; part = part.LogicalParent)
         {
+            if (part is MatPage or TopLevel || part == root)
+            {
+                return true;
+            }
+
             if (part is Visual { IsVisible: false })
             {
                 return false;
             }
         }
 
-        return true;
+        return false;
     }
 
     private static void Clear(IEnumerable<MatFormField> fields)
@@ -157,29 +169,39 @@ public sealed class MatFormFields
         }
     }
 
-    private static bool Show(MatFormField? formField, TabItem? tab, string message)
+    private static bool Show(MatFormField? formField, TabItem? tab, string message, bool takeFocus)
     {
         if (formField is null)
         {
             return false;
         }
 
-        tab ??= formField.FindLogicalAncestorOfType<TabItem>();
-        if (tab?.Parent is TabControl tabs)
+        foreach (var part in formField.GetLogicalAncestors().Prepend(tab))
         {
-            tabs.SelectedItem = tab;
+            if (part is TabItem { Parent: TabControl tabs })
+            {
+                tabs.SelectedItem = part;
+            }
+            else if (part is Expander expander)
+            {
+                expander.SetCurrentValue(Expander.IsExpandedProperty, true);
+            }
         }
 
         formField.Error = message;
 
-        // once the tab that was just opened is laid out: a long form scrolls to the field and the focus goes into it, unless the error was cleared meanwhile
+        // once the tab that was just opened is laid out: a long form scrolls to the field and the focus goes into it, unless the error was cleared meanwhile. The focus is one for all windows of the
+        // program: taken while another one is active, it would bring the keys typed there into this field
         Dispatcher.UIThread.Post(
             () =>
             {
                 if (formField.Error is not null)
                 {
                     formField.BringIntoView();
-                    FocusInput(formField);
+                    if (takeFocus && TopLevel.GetTopLevel(formField) is not Window { IsActive: false })
+                    {
+                        FocusInput(formField);
+                    }
                 }
             },
             DispatcherPriority.Loaded);
@@ -198,12 +220,25 @@ public sealed class MatFormFields
             return;
         }
 
-        input.Focus(NavigationMethod.Directional); // with the ring: the person has to find the field; not Tab, which marks the whole text
-
-        // some inputs hand the focus on to a text box inside them (NumericUpDown): the error belongs to the one that is read
-        if (TopLevel.GetTopLevel(input)?.FocusManager?.GetFocusedElement() is Control focused && focused != input && input.IsVisualAncestorOf(focused))
+        // with the ring: the person has to find the field; not Tab, which marks the whole text
+        if (!input.Focus(NavigationMethod.Directional))
         {
-            formField.GetValue(ErrorHelpProperty)?.Add(SetHelp(focused, formField.Error));
+            // a date or a time takes no focus itself, only the button it is drawn with
+            input.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c is { Focusable: true, IsEffectivelyVisible: true, IsEffectivelyEnabled: true })?.Focus(NavigationMethod.Directional);
+        }
+    }
+
+    /// <summary>
+    /// Some inputs have the focus in a part of their own (the text box of a number, the button of a date): the error belongs to the one that is read too, whether the focus was there before the error
+    /// or comes later.
+    /// </summary>
+    private static void DescribeFocused(MatFormField formField)
+    {
+        if (formField.GetValue(ErrorHelpProperty) is { } helps && InputOf(formField) is { } input
+            && TopLevel.GetTopLevel(input)?.FocusManager?.GetFocusedElement() is Control focused && input.IsVisualAncestorOf(focused)
+            && AutomationProperties.GetHelpText(focused) != formField.Error)
+        {
+            helps.Add(SetHelp(focused, formField.Error));
         }
     }
 
@@ -218,6 +253,7 @@ public sealed class MatFormFields
         }
 
         formField.SetValue(ErrorHelpProperty, helps);
+        DescribeFocused(formField);
     }
 
     /// <summary>Puts the text over the help text a program gave the control, until it is disposed.</summary>

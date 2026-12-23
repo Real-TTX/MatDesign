@@ -42,7 +42,7 @@ public sealed class MatPage : Border
     /// <summary>The sentence below the title.</summary>
     public TextBlock SubtitleText { get; }
 
-    /// <summary>The message line: hidden until the page shows a message in it.</summary>
+    /// <summary>The message line: it takes no room until the page shows a message in it.</summary>
     public MatInfoBar Message { get; } = new();
 
     /// <summary>The title ("Invoices", "New customer").</summary>

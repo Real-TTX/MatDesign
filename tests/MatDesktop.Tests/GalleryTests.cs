@@ -128,9 +128,15 @@ public sealed class GalleryTests
         foreach (var dark in new[] { false, true })
         {
             Ui.Theme(dark);
-            void Draw(string name, MatWindow window)
+            void Draw(string name, MatWindow window, MatFormFields? withError = null)
             {
                 window.Show();
+                if (withError is not null)
+                {
+                    Ui.Settle(window); // the error comes to a form that is on the screen
+                    withError.ShowError("Email", "This is no e-mail address.");
+                }
+
                 Save(Ui.Frame(window), $"matdesktop-{name}-{(dark ? "dark" : "light")}.png");
                 window.Close();
             }
@@ -138,21 +144,15 @@ public sealed class GalleryTests
             Draw("pages-list", PageSample.Window(logo, PageSample.ListPage().Page, "invoices").Window);
             Draw("pages-narrow", PageSample.Window(logo, PageSample.ListPage().Page, "invoices", width: 880).Window);
             Draw("pages-today", PageSample.Window(logo, PageSample.TodayPage(), "today").Window);
-            Draw("pages-form", PageSample.Window(logo, WithError().Page, "customers").Window);
-            Draw("pages-form-narrow", new MatWindow { Width = 390, Height = 760, Title = PageSample.App, Content = WithError().Page });
+            var (wide, narrow) = (PageSample.FormPage(), PageSample.FormPage());
+            Draw("pages-form", PageSample.Window(logo, wide.Page, "customers").Window, wide.Fields);
+            Draw("pages-form-narrow", new MatWindow { Width = 390, Height = 760, Title = PageSample.App, Content = narrow.Page }, narrow.Fields);
             Draw("nav-groups", new MatWindow { Width = MatNav.NarrowWidth, Height = 640, Title = PageSample.App, Content = Menu() });
             Draw("nav-rail", PageSample.Window(logo, PageSample.ListPage().Page, "invoices", isFolded: true).Window);
         }
 
         Ui.Theme(false);
         Assert.All(Directory.GetFiles(Folder, "matdesktop-*.png"), f => Assert.True(new FileInfo(f).Length < 200_000, f));
-
-        static (MatPage Page, MatFormFields Fields, TabControl Tabs) WithError()
-        {
-            var form = PageSample.FormPage();
-            form.Fields.ShowError("Email", "This is no e-mail address.");
-            return form;
-        }
 
         static MatNav Menu() => new() { AppName = PageSample.App, Version = Version, Channel = MatVersion.Release, Model = PageSample.Menu(), CurrentKey = "invoices", HorizontalAlignment = HorizontalAlignment.Left };
     }

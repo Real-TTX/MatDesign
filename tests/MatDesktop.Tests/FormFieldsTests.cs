@@ -90,6 +90,158 @@ public sealed class FormFieldsTests
     }
 
     [AvaloniaFact]
+    public void An_error_opens_the_expander_around_its_field()
+    {
+        Ui.Theme(false);
+        var fields = new MatFormFields();
+        var bank = new Expander { Header = "Bank", Content = new StackPanel { Children = { fields.Add("Iban", "IBAN", new TextBox()) } } };
+        var window = Ui.Show(new MatWindow { Width = 700, Height = 400, Content = new MatPage("Customer") { Body = MatPage.FormBody(bank) } });
+        Assert.True(fields.ShowError("Iban", "The IBAN is wrong."));
+        Ui.Settle(window);
+        Assert.True(bank.IsExpanded);
+        Assert.True(IsRead(window, "The IBAN is wrong."));
+        Assert.True(((Control)fields.Find("Iban")!.Content!).IsFocused);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void An_error_opens_every_tab_around_its_field()
+    {
+        Ui.Theme(false);
+        var fields = new MatFormFields();
+        var terms = new TabItem { Header = "Terms", Content = fields.Add("Days", "Days to pay", new TextBox()) };
+        var inner = new TabControl { Items = { new TabItem { Header = "Prices" }, terms } };
+        var sales = new TabItem { Header = "Sales", Content = inner };
+        var outer = new TabControl { Items = { new TabItem { Header = "General" }, sales } };
+        var window = Ui.Show(new MatWindow { Width = 700, Height = 400, Content = new MatPage("Customer") { Body = MatPage.FormBody(outer) } });
+        Assert.True(fields.ShowError("Days", "At least one day."));
+        Ui.Settle(window);
+        Assert.Equal((sales, terms), (outer.SelectedItem, inner.SelectedItem));
+        Assert.True(IsRead(window, "At least one day."));
+
+        // tabs that come from a list belong to no one before they were drawn: the page says it then
+        fields = new MatFormFields();
+        terms = new TabItem { Header = "Terms" };
+        terms.Content = fields.Add("Days", "Days to pay", new TextBox(), tab: terms);
+        inner = new TabControl { ItemsSource = new[] { new TabItem { Header = "Prices" }, terms } };
+        sales = new TabItem { Header = "Sales", Content = inner };
+        outer = new TabControl { ItemsSource = new[] { new TabItem { Header = "General" }, sales } };
+        window.Content = new MatPage("Customer") { Body = MatPage.FormBody(outer) };
+        Ui.Settle(window);
+        Assert.False(fields.ShowError("Days", "At least one day."));
+        outer.SelectedItem = sales;
+        Ui.Settle(window);
+        outer.SelectedIndex = 0;
+        Ui.Settle(window);
+        Assert.True(fields.ShowError("Days", "At least one day."));
+        Ui.Settle(window);
+        Assert.True(IsRead(window, "At least one day."));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void An_error_of_a_form_that_is_not_laid_out_yet_is_at_its_field_or_the_page_says_it()
+    {
+        Ui.Theme(false);
+        var window = Ui.Show(new MatWindow { Width = 700, Height = 400 });
+        var fields = new MatFormFields();
+        window.Content = new MatPage("Customer") { Body = MatPage.FormBody(fields.Add("Name", "Name", new TextBox())) };
+        Assert.True(fields.ShowError("Name", "A name is missing."));
+        Ui.Settle(window);
+        Assert.True(IsRead(window, "A name is missing."));
+
+        fields = new MatFormFields();
+        var server = new TabItem { Header = "Server" };
+        server.Content = fields.Add("ServerUrl", "Address", new TextBox(), tab: server);
+        window.Content = new MatPage("Connection") { Body = MatPage.FormBody(new TabControl { ItemsSource = new[] { new TabItem { Header = "General" }, server } }) };
+        Assert.False(fields.ShowError("ServerUrl", "The server does not answer."));
+        Ui.Settle(window);
+        Assert.True(fields.ShowError("ServerUrl", "The server does not answer."));
+        Ui.Settle(window);
+        Assert.True(IsRead(window, "The server does not answer."));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_field_that_was_taken_out_of_the_page_shows_no_error_and_a_new_one_of_its_name_does()
+    {
+        Ui.Theme(false);
+        var fields = new MatFormFields();
+        var delivery = new StackPanel { Children = { fields.Add("City", "Town", new TextBox()) } };
+        var form = new StackPanel { Children = { fields.Add("Name", "Name", new TextBox()), delivery } };
+        var window = Ui.Show(new MatWindow { Width = 700, Height = 400, Content = new MatPage("Customer") { Body = MatPage.FormBody(form) } });
+        form.Children.Remove(delivery);
+        Assert.False(fields.ShowError("City", "The town is missing."));
+        form.Children.Add(fields.Add("City", "Town", new TextBox())); // drawn again for another type
+        Assert.True(fields.ShowError("City", "The town is missing."));
+        Ui.Settle(window);
+        Assert.True(IsRead(window, "The town is missing."));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_date_and_a_number_have_the_focus_and_the_help_text_in_the_part_that_is_read()
+    {
+        Ui.Theme(false);
+        var fields = new MatFormFields();
+        var days = new NumericUpDown();
+        var save = new Button { Content = "Save" };
+        var form = new StackPanel { Children = { fields.Add("Date", "Date", new DatePicker()), fields.Add("Time", "Time", new TimePicker()), fields.Add("Due", "Due", new CalendarDatePicker()), fields.Add("Days", "Days to pay", days), save } };
+        var window = Ui.Show(new MatWindow { Width = 700, Height = 500, Content = new MatPage("Invoice") { Body = MatPage.FormBody(form) } });
+        foreach (var name in new[] { "Date", "Time", "Due" })
+        {
+            save.Focus();
+            fields.ShowError(name, $"{name} is wrong.");
+            Ui.Settle(window);
+            Assert.True(((Control)fields.Find(name)!.Content!).IsKeyboardFocusWithin, name);
+            Assert.Equal($"{name} is wrong.", Help(Focused(window)!));
+        }
+
+        // saved with a shortcut while the number is typed: the focus is there already
+        days.Focus();
+        var inner = Assert.IsType<TextBox>(Focused(window));
+        fields.ShowError("Days", "At least one day.");
+        Ui.Settle(window);
+        Assert.Same(inner, Focused(window));
+        Assert.Equal("At least one day.", Help(inner));
+        fields.Clear();
+        Assert.Equal(string.Empty, Help(inner));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void An_error_that_comes_late_leaves_the_focus_where_it_is_and_never_takes_it_from_another_window()
+    {
+        Ui.Theme(false);
+        var fields = new MatFormFields();
+        var note = new TextBox();
+        var form = new StackPanel { Children = { fields.Add("Days", "Days to pay", new NumericUpDown()), fields.Add("Email", "E-mail", new TextBox()), note } };
+        var page = new MatPage("Customer") { Body = MatPage.FormBody(form) };
+        var window = Ui.Show(new MatWindow { Width = 700, Height = 400, Content = page });
+        note.Focus(); // the answer of the server comes while the person types here
+        Assert.True(fields.ShowError("Email", "The address does not exist.", takeFocus: false));
+        Ui.Settle(window);
+        Assert.Same(note, Focused(window));
+        Assert.True(IsRead(window, "The address does not exist."));
+        Assert.True(MatFormFields.ShowError(page, "Days", "At least one day.", takeFocus: false));
+        Ui.Settle(window);
+        Assert.Same(note, Focused(window));
+        ((Control)fields.Find("Days")!.Content!).Focus(); // the person goes there: the box in it is read with the error
+        Assert.Equal("At least one day.", Help(Assert.IsType<TextBox>(Focused(window))));
+
+        Ui.Leave(window);
+        var box = new TextBox();
+        var other = Ui.Show(new MatWindow { Width = 300, Height = 200, Content = box });
+        box.Focus();
+        Assert.True(fields.ShowError("Email", "The address does not exist."));
+        Ui.Settle(window);
+        Assert.Same(box, Focused(window));
+        Assert.True(IsRead(window, "The address does not exist."));
+        other.Close();
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void The_input_with_the_error_has_the_focus_and_the_message_as_its_help_text_until_it_is_cleared()
     {
         Ui.Theme(false);
@@ -116,8 +268,7 @@ public sealed class FormFieldsTests
         var page = new MatPage("Customer") { Body = MatPage.FormBody(new TabControl { ItemsSource = new[] { general, contact } }) };
         page.SetFooter(MatPage.FormActions(save, new Button { Content = "Back" }));
         var window = Ui.Show(new MatWindow { Width = 700, Height = 500, Content = page });
-        Control? Focused() => window.FocusManager?.GetFocusedElement() as Control;
-        string Help(Control control) => ControlAutomationPeer.CreatePeerForElement(control).GetHelpText();
+        Control? Focused() => FormFieldsTests.Focused(window);
         save.Focus();
 
         fields.ShowError("Email", "This is no e-mail address.");
@@ -222,6 +373,13 @@ public sealed class FormFieldsTests
     }
 
     private static double RightOf(Control control, Window window) => control.TranslatePoint(new Point(control.Bounds.Width, 0), window)!.Value.X;
+
+    private static Control? Focused(Window window) => window.FocusManager?.GetFocusedElement() as Control;
+
+    private static string Help(Control control) => ControlAutomationPeer.CreatePeerForElement(control).GetHelpText();
+
+    /// <summary>True when the person can read the message.</summary>
+    private static bool IsRead(Window window, string message) => ErrorOf(window, message) is { IsEffectivelyVisible: true, Bounds.Height: > 0 };
 
     private static TextBlock? ErrorOf(Window window, string message) => window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Text == message);
 }

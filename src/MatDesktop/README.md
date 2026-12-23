@@ -143,6 +143,9 @@ page.SetFooter(actions, list.Pager);                                            
 list.Refresh();                                                                          // and again whenever the data changed: the chosen entry stays chosen, on the page where it stands now
 ```
 
+Edit and Delete act on `list.ChosenKey` (or `list.Table.SelectedItem`): it is always the row that is chosen on screen. An entry the page just made is chosen by `list.ChosenKey = id; list.Refresh();`. A
+refresh leaves the list where the person scrolled it, and `Table.SelectionChanged` comes only for another entry: details beside the list are drawn again after `Refresh`.
+
 A list that a server pages takes `MatListToolbar`, `MatTable<T>` and `MatPager` on their own: `toolbar.Changed` and `pager.PageChanged` load a page, then `table.SetItems(items, i => i.Id, preferredKey: id)`
 and `pager.Show(pageIndex, pageCount, totalCount, pageSize)` show it. Before the first `SetItems` and `Show` the two say nothing, so a list that is loading or failed does not look empty (`A11Y-10`): say in the message line what
 happens. `SetItems` keeps the focus on the chosen row; when the pager had it and goes, because one page is left, call `table.FocusChosen()`. `page.ShowTools(false)` with a `MatEmptyState` as the
@@ -157,11 +160,13 @@ server.Content = fields.Add("ServerUrl", "Address", new TextBox(), "With https",
 var page = new MatPage("Connection") { Body = MatPage.FormBody(new TabControl { ItemsSource = new[] { general, server } }) };   // scrolls, at most 760 wide
 page.SetFooter(MatPage.FormActions(save, back, delete, openInBrowser));                  // Save, Back, the others, and away from them Delete
 
-if (!fields.ShowError(error.Field, error.Message)) page.Message.Show(error.Message, MatInfoSeverity.Error);   // opens the tab; false: no such field, or it is hidden
+if (!fields.ShowError(error.Field, error.Message)) page.Message.Show(error.Message, MatInfoSeverity.Error);   // opens the tab; false: nobody would see it at a field
 ```
 
-`ShowError` puts the focus into the field, and while the error stands it is the help text of the input for a screen reader. A field counts as hidden when it, its group or its tab has `IsVisible` false.
-`page.Message` stays in the tree without a message and takes no room then (a hidden live region is not read, `A11Y-08`): ask `HasMessage`, not `IsVisible`.
+`ShowError` opens the tabs and expanders around the field and puts the focus into it, and while the error stands it is the help text of the input for a screen reader. An error that comes late, from a
+server, leaves the focus where the person types: `takeFocus: false`. It returns false when the form has no such field, when the field, its group or its tab has `IsVisible` false or was taken out of the
+page, and for tabs of an `ItemsSource` before their first layout. `page.Message` stays in the tree without a message and takes no room then (a hidden live region is not read, `A11Y-08`): ask `HasMessage`,
+not `IsVisible`. A `MatInfoBar` elsewhere has a `Margin`; the `Spacing` of its panel would stay as a gap.
 
 In XAML a field has its name in `mat:MatFormFields.Field="ServerUrl"`, and `MatFormFields.ShowError(page, field, message)` finds it. `Section`, `Row`, `SwitchRow` and `Pair` are the parts of a longer form.
 The other blocks: `new MatIconLabel("plus", "New")` is the content of a button, `MatStatTile` a figure (`tile.Show("1,204.50 €", "3 invoices")`), `MatSpinner` something that works beside its words,
@@ -373,7 +378,9 @@ Not released yet: the version is raised when these blocks go out, then this head
 - Control themes: `MatButton.Pager`, `MatBadge.Count`, `MatPill`, `MatPill.Large`, `MatStatTile`, `MatInfoBar`, `MatTable`, `MatTableHead`, `MatTableHeading`, `MatTableRow`, `MatNav.GroupTitle`.
 
 A program with blocks of its own (`PageFrame`, `DataTable`, `ActionBar` …) keeps them until it changes over: every name here begins with `Mat`. What reads differently then: the cells are in the static class
-`MatTable`, `MatTable.SelectionChanged` is raised once by `SetItems` and only when another entry is chosen, a column has no width `Auto`, and the toolbar has no margin of its own (the page has it).
+`MatTable`, `MatTable.SelectionChanged` is raised once by `SetItems` and only when another entry is chosen (another key; the same entry loaded again raises nothing), a column has no width `Auto`, and the
+toolbar has no margin of its own (the page has it). `MatEntryList.ChosenKey` is always the key of the row on screen; setting it takes effect with the next `Refresh`. `ShowError` takes the focus unless it
+is told `takeFocus: false`, and never while another window is active.
 
 ## 0.6.2
 
