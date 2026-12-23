@@ -25,7 +25,7 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 
 - **Copy, do not reference** (`CODE-03`). `node tools/matdesktop-copy.js <folder of the program's project>` writes the files into `<folder>/MatDesktop/`, each with the line
   `// MatDesktop <version> – a copy from MatDesign, do not edit here` (an XML comment in `.axaml`), a manifest `matdesktop.version` with the SHA-256 of each file, and removes the files of an
-  older copy. The version is `MatDesktopVersion` (0.5.2; its README lists what each version brought).
+  older copy. The version is `MatDesktopVersion` (0.6.3; its README lists what each version brought).
 - **Generated from MatUi, never by hand.** `node tools/desktop.js` writes `Tokens/MatTokens.g.cs` from `matui.tokens.css` (the colours of light and dark, the sizes, the type, the motion and
   the rules by which the accent tokens are derived) and `Themes/MatIcons.axaml` from the sprite (every symbol as a geometry `MatIcon.<name>`), and the same icons as plain segments for WinForms (`Tokens/MatIconPaths.g.cs`: MoveTo, LineTo, CubicTo, Close; a test holds them to the geometries). CI runs it and fails on a difference.
   **A desktop window is used with a mouse, so the sizes are those of MatUi's compact density with a fine pointer**: controls 34 px, body type 14 px, the radii and the spacing of the tokens.
@@ -221,6 +221,10 @@ first install and keeps what an installed program has. An unknown option, a wron
 (`installer` is the program's `installer.json`, `SETUP-08`). The program downloads,
 checks the SHA-256, runs nothing that differs, starts the new version, which has to confirm its start (a file or a call) within a set time; otherwise the old version is put back and
 the version is marked failed, so that it is not tried again and again (the agents keep `pending.json` and `last-update.json` for it). Users and the policy `DisableUpdates` can switch automatic updates off.
+
+**A Mac whose display sleeps** starts no window: Avalonia ends the program with "not able to start the RenderTimer", -6661. A program that runs is not disturbed, so an automatic update
+must not replace it then: `MatDisplay.PostponeUntilOn(…)` is the first line of the check that installs updates on its own, and `MatDisplay.WaitUntilOn(args)` stands right before the start of
+Avalonia for every other start (autostart, a restart by the system). Try it on a Mac: `pmset displaysleepnow`, then `open -n <App>.app`; `caffeinate -u -t 5` wakes the display.
 
 **Installed by MatLauncher** (`SETUP-06a`, MatLauncher `docs/MANAGED-APPS.md`). A program MatLauncher installed does not update itself: MatLauncher keeps a file per app in
 `%LOCALAPPDATA%\Thix\MatLauncher\managed` (macOS `~/Library/Application Support/Thix/MatLauncher/managed`) that names the app's program and the launcher. Every

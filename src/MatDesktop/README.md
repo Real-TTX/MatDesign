@@ -18,6 +18,7 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | Where a window starts: where it was, or centred when that lies outside the screens connected now; maximised or full screen again | `Windows/MatWindowPlacement.cs`, `Controls/MatWindow.cs` | `DESK-06` |
 | Setting rows, form fields, facts, a value to copy, the state as a dot and a word | `Controls/MatSettingRow.cs`, `MatFacts.cs`, `MatCopyField.cs`, `MatStateDot.cs`, `MatState.cs` | `DESK-04`, `TRAY-02`, `COLOR-04`, `AGENT-02` |
 | The version, the texts in English and German, the language of the program (the choice, the pairs `T(de, en)` and `{mat:T de, en}`, the setting row, the restart) | `MatVersion.cs`, `MatText.cs`, `MatLanguage.cs`, `MatRestart.cs`, `Controls/MatLanguageRow.cs` | `SETUP-07`, `DESK-08` |
+| A start on a Mac whose display sleeps: wait for it, and postpone an automatic update | `MatDisplay.cs` (only System) | `DESK-01`, `SETUP-06` |
 | The tray: the menu in the order of the rule, the icons with the dot of the state, the clicks, a notification of its own, the Info window | `Tray/MatTrayMenu.cs`, `MatTray.cs`, `MatTrayIcons.cs`, `MatNotification.cs`, `Windows/MatInfoWindow.cs` | `TRAY-01` … `TRAY-05` |
 | The header and the footer of a dialog (Info, the setup, a program's own dialogs) | `Windows/MatDialogChrome.cs` | `SETUP-01`, `SETUP-07`, `AGENT-05` |
 | The setup window for Setup, Update and Uninstall, its steps as building blocks | `Setup/MatSetupWindow.cs`, `MatSetupStep.cs` | `SETUP-01`, `SETUP-02`, `SETUP-04`, `SETUP-07` |
@@ -38,7 +39,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.5.1 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.6.3 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
@@ -53,6 +54,16 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
    (`OnAccent`, `AccentText`, as `--mat-app-on-accent` and `--mat-app-accent-text` of `matui.apps.css`).
 3. Windows derive from `MatWindow`. Colours are `{DynamicResource Mat.Surface}` and never a literal (`DESK-02`); the named looks are control themes:
    `Theme="{DynamicResource MatButton.Primary}"` (in code `button.Themed("MatButton.Primary")`).
+4. In `Main`, right before the start of Avalonia, and in the check that installs updates on its own (`MatDisplay`, a Mac whose display sleeps):
+
+   ```csharp
+   MatDisplay.WaitUntilOn(args);
+   return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
+
+   private static async Task CheckInBackgroundAsync()
+   {
+       if (MatDisplay.PostponeUntilOn(CheckInBackgroundAsync)) return;
+   ```
 
 ### The keys of the theme
 
@@ -277,6 +288,18 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.6.3
+
+**A Mac whose display sleeps** (2026-12-23): Avalonia cannot start then ("not able to start the RenderTimer", -6661), and the program ended. A program that runs is not disturbed, but an
+automatic update at night ended the old version, and the new one stayed away until somebody signed in again. Seen with MatBu and MatDrive on a Mac.
+
+- `MatDisplay` (only System): `WaitUntilOn(args)` right before the start of Avalonia waits until somebody wakes the display; a start that does a job and ends (`--configure`, `--self-test`) is not held back.
+  `PostponeUntilOn(work)` is the first line of the check that installs updates on its own: while the display sleeps it returns true and calls the check again when the display has been on for a minute,
+  so that the running version keeps working through the night. `IsOn` for a rule of the program's own. On Windows and Linux nothing changes.
+
+To take it: copy again and add the two lines ("Use it in a program").
+The same is in 0.8.1; this line is for the programs that have not taken 0.7.0 yet.
 
 ## 0.6.2
 
