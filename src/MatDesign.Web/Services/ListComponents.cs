@@ -888,7 +888,7 @@ internal static class ListComponents
 
         new("split", "List with a preview", "Lists and data", "columns",
             "A list and beside it a read-only preview of the chosen row. Every row stays a link to its own page: on a wide window a click shows the preview, on a narrow one it opens the page.",
-            ["LIST-20", "LIST-01", "LIST-05", "LIST-09", "TABLE-05", "A11Y-02", "A11Y-08", "MOBILE-01", "SHELL-21"],
+            ["LIST-20", "LIST-01", "LIST-05", "LIST-09", "TABLE-05", "A11Y-02", "A11Y-08", "MOBILE-01", "SHELL-23"],
             [
                 new("A table with a preview", $"""
                     <div class="mat-split" data-split>

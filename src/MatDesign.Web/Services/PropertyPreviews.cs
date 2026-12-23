@@ -56,6 +56,7 @@ public static partial class PropertyPreviews
         new("nav", "navmenu", 0, Frame: "menu"),
         new("chart", "chart", 0),
         new("topbar", "topbar", 0, Frame: "bar"),
+        new("worktabs", "worktabs", 1, Frame: "bar"),
         new("search", "search", 0),
     ];
 

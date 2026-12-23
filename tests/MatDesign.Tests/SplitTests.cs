@@ -35,7 +35,7 @@ public sealed partial class SplitTests(WebApplicationFactory<Program> factory) :
     {
         get
         {
-            var from = Js.IndexOf("a list with a preview beside it, and printing (LIST-20, SHELL-21)", StringComparison.Ordinal);
+            var from = Js.IndexOf("a list with a preview beside it, and printing (LIST-20, SHELL-23)", StringComparison.Ordinal);
             var to = Js.IndexOf("  // a meter is filled by data", StringComparison.Ordinal);
             Assert.True(from > 0 && to > from, "the section of the preview was not found before init");
             return Js[from..to];

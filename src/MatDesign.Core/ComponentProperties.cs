@@ -55,6 +55,7 @@ public static partial class ComponentProperties
         new("nav", "Menu item", ["navmenu"]),
         new("chart", "Chart", ["chart"]),
         new("topbar", "Header bar", ["topbar"]),
+        new("worktabs", "Open things as tabs", ["worktabs"]),
         new("search", "Search field", ["search", "topbar"]),
     ];
 

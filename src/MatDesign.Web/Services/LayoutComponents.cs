@@ -357,7 +357,7 @@ internal static class LayoutComponents
 
         new("print", "Printing", "Utilities", "print",
             "Paper shows the content of a page and not its frame, always in the light colours on white. Two classes decide about the rest, and a button prints the page or one part of it.",
-            ["SHELL-21", "TABLE-02", "COLOR-08"],
+            ["SHELL-23", "TABLE-02", "COLOR-08"],
             [
                 new("Only on the screen, only on paper", """
                     <div class="mat-stack">

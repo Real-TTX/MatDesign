@@ -56,10 +56,13 @@ A back office with a long menu, many fields and long tables needs less air than 
 <html lang="en" data-app="yourapp" data-density="compact">
 ```
 
-- **What changes.** The menu is 236 px wide, the top bar 52 px, the body type 14 px and the page padding 28 / 24 / 16 px by width; with a **mouse** the controls are 34 px (large 40 px), a menu row 32 px and the table cells tighter.
-  A **touch screen** keeps the 44 px targets (`MOBILE-04`) and the 16 px type of a field (`MOBILE-06`), so a phone looks the same either way; nothing is ever under 32 px.
+- **What changes.** The menu is 236 px wide, the top bar 52 px, the body type 14 px and the page padding 28 / 24 / 16 px by width; with a **mouse** the controls are 34 px (large 40 px), a menu row 32 px,
+  the page title 22 px, a card has 16 px of padding (its head 10 px) and tables, toolbars, lists of rows, forms, tabs, alerts, empty lists, dialogs, pickers and the calendar are tighter to match.
+  A **touch screen** keeps the 44 px targets (`MOBILE-04`), the 16 px type of a field (`MOBILE-06`) and the spacing of the components, so a phone looks nearly the same either way.
+- **Your own values still win.** The compact sizes are the fallbacks of the component properties: `--mat-card-pad`, `--mat-table-pad-y`, `--mat-alert-pad-x`, `--mat-dialog-pad`, `--mat-tabs-pad-x` … set by the app
+  apply in both densities, and so do the variants (`mat-avatar--lg`, `mat-itemlist--compact`, `mat-table--compact`).
 - **Opt-in, per app, not per user.** Without the attribute, or with any other value, the app looks as it always did. Set it in the layout of the app's own pages; leave it off pages that are not the back office (a sign-in card, a public page).
-- Used by MatCMS, Matmon and Matmon.Cloud. The tokens it sets are in `matui.tokens.css`, the menu's own spacing in `matui.shell.css`.
+- Used by MatCMS, Matmon, Matmon.Cloud, MatDock and Schulio. The tokens it sets are in `matui.tokens.css`; every other compact size stands next to its component (search the parts for "Density compact").
 
 ## 2a. Colour schemes (optional, `COLOR-09`)
 
@@ -158,6 +161,9 @@ Replace the app's own frame with the shell:
 | Icons at the right end of the header bar (`mat-topbar__actions`), at most four; the main action (scan, add) filled with the accent, last: `mat-btn--primary mat-btn--icon` instead of `mat-btn--ghost`, and a second one beside it as `mat-btn--secondary mat-btn--icon` | `SHELL-17` |
 | Sign-in, setup and error pages without a menu: a centred card (`mat-auth`) | `SHELL-11` |
 | A search of the whole app in the header bar, after the breadcrumb and before the icons: `<div class="mat-topbar__search">` around a `mat-search` in a `<form role="search">` (section 4: search with suggestions); below 640 px it is one icon button that opens a full-screen panel, and it is not one of the four icons | `SHELL-20`, `FORM-23` |
+| Several things that stay open (connections, documents, terminals): tabs in the header bar in the place of the breadcrumb, `<header class="mat-topbar mat-topbar--tabs">` with `<div class="mat-worktabs" role="tablist" data-worktabs>`, a plus beside it and `mat-topbar__tools` at the end. Copy the example of the components page; ask before something unsaved is closed by cancelling `mat:worktab-close` | `SHELL-21` |
+| The menu folded to its icons, if the content needs the width: `<button class="mat-btn mat-btn--ghost mat-btn--icon mat-topbar__fold" data-nav-fold aria-label="Menu" aria-controls="mat-nav" aria-expanded="true">` after the burger. `matui.boot.js` in the head sets it before the page is drawn; `data-nav="rail"` on `<html>` from the server is only the start until the user chooses | `SHELL-22` |
+| Folders the user made, in the menu below the items: `mat-nav__find` with a field `data-tree-filter="id"` and `<ul class="mat-tree mat-tree--nav" id="id" data-tree>` inside `mat-nav__scroll` | `LIST-17` |
 
 Saving the theme: `data-theme-save-url` on the theme button posts the choice (`theme=system|light|dark`) so it can be kept per user; without it the choice stays in the browser.
 
@@ -189,9 +195,9 @@ A text that goes into the markup of a page (a label, a hint, the words of a `dat
 The script tells a page what happened with `CustomEvent`s named `mat:<noun>-<verb>` (`CODE-13`). **These are all of them**, and what is written here is part of the contract (docs/VERSIONING.md): a new one is added to this table, to the header of `matui.js`
 and to the changelog, and a unit test fails for a script that sends one that is not in the table or whose row says something else than the code does. A `detail` that names an element is the element itself.
 
-- **On the element, bubbling:** all but the first four are sent on the element they are about and bubble, so `document.addEventListener('mat:rating-change', e => ...)` hears every rating of the page. A listener on the element is the same with less to filter.
-- **On `<html>`, not bubbling:** `mat:theme`, `mat:accent`, `mat:scheme` and `mat:navset` are sent on the root element and do not bubble: listen on `document.documentElement` (`window` hears them only in the capture phase). `mat:theme` is also sent once when the script starts.
-- **Cancelable:** `mat:otp-complete`, `mat:schedule-select`, `mat:search-select`, `mat:split-select` and `mat:wizard-step` are; `preventDefault()` stops what the script would do next (the form that `data-submit` would send, a link that would be followed, the choice that would be made, the preview that would be loaded, the step that would be shown).
+- **On the element, bubbling:** all but the first five are sent on the element they are about and bubble, so `document.addEventListener('mat:rating-change', e => ...)` hears every rating of the page. A listener on the element is the same with less to filter.
+- **On `<html>`, not bubbling:** `mat:theme`, `mat:accent`, `mat:scheme`, `mat:navset` and `mat:nav-fold` are sent on the root element and do not bubble: listen on `document.documentElement` (`window` hears them only in the capture phase). `mat:theme` is also sent once when the script starts.
+- **Cancelable:** `mat:otp-complete`, `mat:schedule-select`, `mat:search-select`, `mat:split-select`, `mat:worktab-select`, `mat:worktab-close` and `mat:wizard-step` are; `preventDefault()` stops what the script would do next (the form that `data-submit` would send, a link that would be followed, the choice that would be made, the preview that would be loaded, the step that would be shown).
 - **A white-labelled copy** (`CODE-09`) sends the same events under its prefix: `acme:theme`.
 
 | Event | Sent on | When | `detail` | Bubbles | Cancelable |
@@ -200,6 +206,7 @@ and to the changelog, and a unit test fails for a script that sends one that is 
 | `mat:accent` | `<html>` | `MatUi.accent.set(name)`, `MatUi.accent.custom(hex)` and, once at the start, a `data-custom-accent` on `<html>` | `accent`: the name, `null` when it was removed or `custom` (then `color` is the `#rrggbb`) | no | no |
 | `mat:scheme` | `<html>` | The colour scheme was chosen: a `data-scheme-set` button, `MatUi.scheme.set` | `scheme`: `standard`, `paper`, `contrast` or `oled` | no | no |
 | `mat:navset` | `<html>` | The menu switcher shows another menu: an entry that is a button (not a link), `MatUi.nav.set` | `set`: the id of the menu | no | no |
+| `mat:nav-fold` | `<html>` | The menu was folded to its icons or unfolded: the button `data-nav-fold`, a parent pressed in the folded menu, `MatUi.nav.fold` | `folded`: true or false | no | no |
 | `mat:dialog-open` | the `dialog.mat-dialog` | A dialog was opened: `data-dialog-open`, `data-autoopen`, `MatUi.dialog.open`, `MatUi.confirm`, `alert` or `prompt` | none | yes | no |
 | `mat:group-toggle` | the `tbody.mat-group` | A group of a grouped table opened or closed (not when it was already so) | `group`: its name, `open`: true or false | yes | no |
 | `mat:item-action` | the `li.mat-item` | A sliding option of a row was pressed | `item`, `list`, `action`: its `data-item-action`, else its text in lower case | yes | no |
@@ -215,6 +222,8 @@ and to the changelog, and a unit test fails for a script that sends one that is 
 | `mat:tree-toggle` | the `li.mat-tree__item` | A parent opened or closed (not when what was remembered is restored) | `tree`, `item`, `open`: true or false | yes | no |
 | `mat:tree-load` | the `li.mat-tree__item` | A lazy parent (`data-lazy`) opens for the first time: answer with `MatUi.tree.setChildren(item, html)` | `tree`, `item`, `id`, `value` | yes | no |
 | `mat:tree-filter` | the `ul.mat-tree` | The filter field of a tree changed which items are shown | `tree`, `text`, `shown` and `total`: the number of items | yes | no |
+| `mat:worktab-select` | the `.mat-worktab` | Another tab of the header bar is about to come to the front: a click, Enter, `MatUi.worktabs.select`, or its neighbour was closed. `preventDefault()` leaves the tab that is in front | `tab`, `panel`: the element of its `aria-controls` or null | yes | yes |
+| `mat:worktab-close` | the `.mat-worktab` | A tab is about to be closed: its X, a middle click, Delete, `MatUi.worktabs.close`. `preventDefault()` keeps it (to ask first, or to take it away yourself) | `tab`, `panel`: the element of its `aria-controls` or null | yes | yes |
 | `mat:upload-change` | the `.mat-upload` | The list of files changed | `files`: all of them now, `added`, `removed`, `source`: `picker`, `drop`, `paste`, `remove`, `reset` or `api` | yes | no |
 | `mat:upload-refused` | the `.mat-upload` | Files were not taken (type, size, number, a folder, a duplicate) | `refused`: each with its reason, `source` as above | yes | no |
 | `mat:search-results` | the `.mat-search` | Suggestions were drawn, or the question failed | `query`, `count`, `source`: `local`, `server` or `error` | yes | no |
@@ -449,7 +458,7 @@ categories, an icon can be in several, with *General* and *Home automation* firs
 ## 4c. Change the shape of a control: component properties (`SPACE-06`)
 
 If the app wants its buttons square, its cards roomier or its tabs thicker, it does **not** override `.mat-btn`: it sets one of the documented properties `--mat-<component>-<aspect>`
-(76 of them: `--mat-btn-radius`, `--mat-card-pad`, `--mat-table-pad-y` ...; every one with its type and its default on **Foundations → Tokens → Component properties**, on the page of the component and at
+(80 of them: `--mat-btn-radius`, `--mat-card-pad`, `--mat-table-pad-y` ...; every one with its type and its default on **Foundations → Tokens → Component properties**, on the page of the component and at
 `/api/properties`). They have **no value in the toolkit**: each use is `var(--mat-btn-radius, var(--mat-radius))`, so an app that sets none looks exactly as before. Where you set it decides who gets it:
 
 ```css
@@ -475,7 +484,7 @@ a padding on its label or a `::before` (`content: ""; position: absolute; left: 
 check it in a touch-emulating browser (`tests/e2e/touch-audit.js` of this repository measures a whole site: `node touch-audit.js <url>`). Only the `--sm` and `--compact` variants stay at 36 px, and a link inside a sentence is exempt.
 Do the same in an app's own CSS (the example above). `(pointer: fine)` is the device's primary pointer: a laptop with a touch screen counts as a mouse. A brand can also change, inside a colour scheme, the colours that scheme sets, and an app its radii, spacing, type and motion tokens on `[data-app]`.
 
-## 4d. Printing (`SHELL-21`)
+## 4d. Printing (`SHELL-23`)
 
 The toolkit prints the content of a page and not its frame; **an app has nothing to do for it, and deletes its own print styles for the menu and the header bar**.
 

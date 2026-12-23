@@ -26,6 +26,12 @@ h1, h2, h3, h4, h5, h6 { margin: 0; font-weight: 650; line-height: var(--mat-lh-
 h1 { font-size: var(--mat-fs-2xl); }
 h2 { font-size: var(--mat-fs-xl); }
 h3 { font-size: var(--mat-fs-lg); }
+/* Density compact with a mouse: headings a step smaller, next to a body type of 14 px (rules, not tokens: the type scale itself stays, and with it the desktop programs) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) h1 { font-size: 1.375rem; }
+  :where(:root[data-density="compact"]) h2 { font-size: 1.125rem; }
+  :where(:root[data-density="compact"]) h3 { font-size: 1rem; }
+}
 h4, h5, h6 { font-size: var(--mat-fs-md); }
 p { margin: 0 0 var(--mat-space-3); }
 p:last-child { margin-bottom: 0; }

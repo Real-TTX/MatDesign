@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Version 0.18.1 of the toolkit MatUi (what changed in each version: CHANGELOG.md; how to update an app: docs/VERSIONING.md).
+   Version 0.19.0 of the toolkit MatUi (what changed in each version: CHANGELOG.md; how to update an app: docs/VERSIONING.md).
    `node tools/bump.js` writes the version here, in matui.boot.js and in MatUiVersion (Directory.Build.props); window.MatUi.version has it.
    MatUi · behaviour
    Dependency-free. Everything is wired by delegated listeners and data-attributes, so server-rendered and dynamically added
@@ -22,11 +22,16 @@
      data-theme-color="own" (on <html>)     the page keeps <meta name="theme-color"> itself (a shell of its own that paints its own bar, such as a home screen): under a
                                             look the script leaves the metas alone; taken away, the script writes the colour at once
      data-nav-toggle / data-nav-close       open / close the menu drawer (phones)
+     data-nav-fold                          the button that folds the menu to its icons and back (SHELL-22, from 901 px on; aria-expanded): data-nav="rail" on <html>, remembered per app.
+                                            Event: mat:nav-fold. API: MatUi.nav.fold(true | false) / folded()
      data-nav-branch="key"                  the parent of a submenu in the menu (aria-expanded; the choice is remembered per app)
      data-nav-set="id" / data-nav-panel="id"  the menu switcher: an entry of its menu shows the panel of items with the same id; an entry that is a link
                                             (<a href>, the start page of the menu) loads its page instead, and that page shows its own menu;
                                             the menu names the element with the switcher and the panels: data-nav-scope="id". There can be a switcher
                                             under the logo and one at the foot of the menu (both in the scope, both kept in step), or one at the end of the menu
+     data-worktabs                          open things as tabs in the header bar (SHELL-21): .mat-worktab boxes with .mat-worktab__main (role=tab, aria-controls = its panel) and maybe
+                                            .mat-worktab__close. Arrow keys walk, Enter opens, Delete and a middle click close. A tab that is a link loads its page. Events:
+                                            mat:worktab-select, mat:worktab-close (both cancelable). API: MatUi.worktabs.select / close; MatUi.refresh() after a tab was added
      data-nav-group                         the parent of some menus in the popup of the switcher (aria-expanded, aria-controls = the element with its menus;
                                             the menus carry data-nav-parent="Title of the parent"); choosing a menu opens its group
      data-scrollspy                         an index of #links to sections of the page ("On this page"): the link of the section in view is marked
@@ -161,15 +166,16 @@
      data-split                             a list with a preview beside it (LIST-20), on .mat-split; a row (tr, li.mat-item) has data-split-url (a piece of HTML of the same origin) and data-split-key
                                             and stays a link to its page. From 1200 px a click loads the preview and writes ?sel=<key> (data-split-param: another name); arrow up and down
                                             choose, Enter opens the page, Escape or data-split-close closes. MatUi.split.init / open(split, key) / close / current. The texts: data-sp-<name> on <html>
-     data-print                             print the page; data-print="#id" prints only that element (SHELL-21). MatUi.print(target)
+     data-print                             print the page; data-print="#id" prints only that element (SHELL-23). MatUi.print(target)
 
    Events (CustomEvents named after the control and what happened; this is all of them, docs/ADOPTING.md section 3b has the same list as a table and a test holds both to the code).
-   Each is sent on the element it is about and bubbles, so one listener on document hears them all, except the first four: they are sent on <html> and do not bubble
+   Each is sent on the element it is about and bubbles, so one listener on document hears them all, except the first five: they are sent on <html> and do not bubble
    (listen on document.documentElement). None can be cancelled except where it says so; a cancelled one (preventDefault) stops what the script would do next.
      mat:theme            <html>           { theme: 'system' | 'light' | 'dark' }: the theme was applied (a click, MatUi.theme.set) and once when the script starts
      mat:accent           <html>           { accent: name | null } or { accent: 'custom', color: '#rrggbb' }: MatUi.accent.set / .custom, and once at the start for data-custom-accent
      mat:scheme           <html>           { scheme: 'standard' | 'paper' | 'contrast' | 'oled' }: the colour scheme was chosen (data-scheme-set, MatUi.scheme.set)
      mat:navset           <html>           { set: id }: the menu switcher shows another menu (an entry that is a button, MatUi.nav.set)
+     mat:nav-fold         <html>           { folded }: the menu was folded to its icons or unfolded (data-nav-fold, MatUi.nav.fold)
      mat:dialog-open      the dialog       no detail: a dialog.mat-dialog was opened (data-dialog-open, data-autoopen, MatUi.dialog.open, MatUi.confirm / alert / prompt)
      mat:group-toggle     tbody.mat-group  { group, open }: a group of a table opened or closed
      mat:item-action      li.mat-item      { item, action, list }: a sliding option was pressed (action is its data-item-action or its text in lower case)
@@ -185,6 +191,8 @@
      mat:tree-toggle      li.mat-tree__item  { tree, item, open }: a parent opened or closed (not when the remembered state is restored)
      mat:tree-load        li.mat-tree__item  { tree, item, id, value }: a lazy parent opens for the first time; answer with MatUi.tree.setChildren
      mat:tree-filter      ul.mat-tree      { tree, text, shown, total }: the filter field changed which items are shown
+     mat:worktab-select   .mat-worktab     { tab, panel }: a tab of the header bar is about to come to the front; cancelable: preventDefault leaves the one that is there
+     mat:worktab-close    .mat-worktab     { tab, panel }: a tab is about to be closed; cancelable: preventDefault keeps it (ask first, or take it away yourself)
      mat:upload-change    .mat-upload      { files, added, removed, source }: the list of files changed (source: picker, drop, paste, remove, reset or api)
      mat:upload-refused   .mat-upload      { refused, source }: files that were not taken, each with its reason
      mat:search-results   .mat-search      { query, count, source }: suggestions were drawn (source: local, server or error)
@@ -448,6 +456,32 @@
     }
   });
   doc.addEventListener('touchcancel', function () { edgeSwipe = null; });
+
+  // ------------------------------------------------------------------------------------- the menu folded to its icons (SHELL-22)
+  // data-nav="rail" on <html>, which matui.boot.js writes before the page is drawn when the user left it folded. An item without a word gets it as a tooltip.
+  function navFolded() { return root.getAttribute('data-nav') === 'rail'; }
+  // folded and not a drawer: only then are the words gone
+  function railShown() { return navFolded() && window.matchMedia('(min-width: 901px)').matches; }
+
+  function markFold() {
+    var on = navFolded();
+    $$('[data-nav-fold]').forEach(function (b) { b.setAttribute('aria-expanded', on ? 'false' : 'true'); });
+    $$('.mat-nav__item, .mat-switcher, .mat-user').forEach(function (el) {
+      if (!on) { if (el.hasAttribute('data-nav-named')) { el.removeAttribute('data-nav-named'); el.removeAttribute('title'); } return; }
+      if (el.hasAttribute('title')) { return; }
+      var word = $(':scope > span:not([class]), .mat-switcher__name, .mat-user__name', el);
+      if (word) { el.setAttribute('data-nav-named', ''); el.title = word.textContent.trim(); }
+    });
+  }
+
+  function foldNav(on) {
+    on = !!on;
+    if (on === navFolded()) { return; }
+    if (on) { root.setAttribute('data-nav', 'rail'); } else { root.removeAttribute('data-nav'); }
+    try { localStorage.setItem('mat-nav:' + (root.getAttribute('data-app') || ''), on ? 'rail' : 'open'); } catch (e) { /* storage blocked: it holds for this page */ }
+    markFold();
+    root.dispatchEvent(new CustomEvent('mat:nav-fold', { detail: { folded: on } }));
+  }
 
   // ------------------------------------------------------------------------------ menu: submenus and menu sets (SHELL-13, SHELL-15)
   // A parent item is a button (data-nav-branch="key", aria-expanded) that opens its children. The branch with the current page is open
@@ -1044,7 +1078,8 @@
     if (!panel || e.ctrlKey || e.metaKey || e.altKey) { return false; }
     var keys = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowRight', 'ArrowLeft'];
     if (keys.indexOf(e.key) < 0) { return false; }
-    var items = $$('.mat-nav__item', panel).filter(function (el) { return !el.closest('.mat-nav__branch:not(.is-open)') || !el.classList.contains('mat-nav__item--sub'); });
+    var rail = railShown();
+    var items = $$('.mat-nav__item', panel).filter(function (el) { return !el.classList.contains('mat-nav__item--sub') || (!rail && !el.closest('.mat-nav__branch:not(.is-open)')); });
     var current = e.target.closest('.mat-nav__item');
     var i = items.indexOf(current);
     if (i < 0) { return false; }
@@ -1054,7 +1089,8 @@
     else if (e.key === 'Home') { target = items[0]; }
     else if (e.key === 'End') { target = items[items.length - 1]; }
     else if (e.key === 'ArrowRight' && current.hasAttribute('data-nav-branch')) {
-      if (current.getAttribute('aria-expanded') !== 'true') { setBranch(current, true, true); }
+      if (rail) { foldNav(false); setBranch(current, true, true); }
+      else if (current.getAttribute('aria-expanded') !== 'true') { setBranch(current, true, true); }
       else { target = $('.mat-nav__sub .mat-nav__item', current.closest('.mat-nav__branch')); }
     } else if (e.key === 'ArrowLeft') {
       if (current.hasAttribute('data-nav-branch') && current.getAttribute('aria-expanded') === 'true') { setBranch(current, false, true); }
@@ -1866,6 +1902,104 @@
     if (focus) { tab.focus(); }
   }
 
+  // ------------------------------------------------------------------------------------ open things as tabs (SHELL-21)
+  // <div class="mat-worktabs" role="tablist" data-worktabs> of .mat-worktab boxes, each with the tab (.mat-worktab__main, role=tab, aria-controls = its panel) and maybe its X
+  // (.mat-worktab__close). One tab stop: Left, Right, Home and End move the focus along the strip, Enter or Space opens the tab (a tab can be a session or a document, so walking
+  // over it does not open it), Delete closes it. A middle click closes as well. The app hears mat:worktab-select and mat:worktab-close; both can be cancelled.
+  function wtMain(tab) { return tab && $('.mat-worktab__main', tab); }
+  function wtTabs(strip) { return $$('.mat-worktab', strip).filter(function (t) { return !t.hidden && wtMain(t); }); }
+  function wtPanel(tab) { var id = wtMain(tab).getAttribute('aria-controls'); return id ? doc.getElementById(id) : null; }
+  function wtOf(el) {
+    var tab = typeof el === 'string' ? doc.getElementById(el) : el;
+    tab = tab && tab.closest ? tab.closest('.mat-worktab') : null;
+    return tab && tab.closest('[data-worktabs]') && wtMain(tab) ? tab : null;
+  }
+
+  function wtShow(strip, tab) {
+    var s = strip.getBoundingClientRect(), t = tab.getBoundingClientRect();
+    if (t.left < s.left) { strip.scrollLeft -= s.left - t.left + 8; } else if (t.right > s.right) { strip.scrollLeft += t.right - s.right + 8; }
+  }
+
+  // which tab is in front: the class, the state for screen readers, the tab stop and the panels
+  function wtMark(strip, front) {
+    wtTabs(strip).forEach(function (tab) {
+      var on = tab === front, main = wtMain(tab), panel = wtPanel(tab);
+      tab.classList.toggle('is-active', on);
+      if (main.getAttribute('role') === 'tab') { main.setAttribute('aria-selected', on ? 'true' : 'false'); }
+      main.tabIndex = on ? 0 : -1;
+      if (panel) { panel.hidden = !on; }
+    });
+    // two tabs may share one panel: the one in front has the last word
+    var shown = front && wtPanel(front);
+    if (shown) { shown.hidden = false; }
+    if (front) { wtShow(strip, front); }
+  }
+
+  function wtSelect(el, focus) {
+    var tab = wtOf(el);
+    if (!tab) { return false; }
+    if (!tab.classList.contains('is-active')) {
+      if (!tab.dispatchEvent(new CustomEvent('mat:worktab-select', { bubbles: true, cancelable: true, detail: { tab: tab, panel: wtPanel(tab) } }))) { return false; }
+      wtMark(tab.closest('[data-worktabs]'), tab);
+    }
+    if (focus) { wtMain(tab).focus({ preventScroll: true }); }
+    return true;
+  }
+
+  function wtClose(el) {
+    var tab = wtOf(el);
+    if (!tab || !$('.mat-worktab__close', tab)) { return false; }
+    var strip = tab.closest('[data-worktabs]'), panel = wtPanel(tab), held = tab.contains(doc.activeElement);
+    if (!tab.dispatchEvent(new CustomEvent('mat:worktab-close', { bubbles: true, cancelable: true, detail: { tab: tab, panel: panel } }))) { return false; }
+    var all = wtTabs(strip), i = all.indexOf(tab), next = all[i + 1] || all[i - 1] || null;
+    var front = tab.classList.contains('is-active');
+    tab.remove();
+    if (panel) { panel.remove(); }
+    // the neighbour comes to the front, and the focus goes there instead of to the page (A11Y-09)
+    if (next && front) { wtSelect(next, held); } else if (next && held) { wtMain(next).focus({ preventScroll: true }); }
+    return true;
+  }
+
+  function wtKeys(e) {
+    var main = e.target.closest ? e.target.closest('.mat-worktab__main') : null;
+    var strip = main && main.closest('[data-worktabs]');
+    if (!strip || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) { return false; }
+    var all = wtTabs(strip), i = all.indexOf(main.closest('.mat-worktab')), to = -1;
+    if (e.key === 'Delete') { if (!$('.mat-worktab__close', all[i])) { return false; } e.preventDefault(); wtClose(main); return true; }
+    if (e.key === 'ArrowRight') { to = (i + 1) % all.length; }
+    else if (e.key === 'ArrowLeft') { to = (i - 1 + all.length) % all.length; }
+    else if (e.key === 'Home') { to = 0; }
+    else if (e.key === 'End') { to = all.length - 1; }
+    else { return false; }
+    e.preventDefault();
+    all.forEach(function (t, k) { wtMain(t).tabIndex = k === to ? 0 : -1; });
+    wtMain(all[to]).focus({ preventScroll: true });
+    wtShow(strip, all[to]);
+    return true;
+  }
+
+  function initWorktabs(scope) {
+    $$('[data-worktabs]', scope).forEach(function (strip) {
+      var all = wtTabs(strip);
+      wtMark(strip, all.filter(function (t) { return t.classList.contains('is-active'); })[0] || null);
+      if (all.length && !all.some(function (t) { return t.classList.contains('is-active'); })) { wtMain(all[0]).tabIndex = 0; }
+      if (strip._matWorktabs) { return; }
+      strip._matWorktabs = true;
+      // a mouse wheel over a strip that does not fit moves it sideways
+      strip.addEventListener('wheel', function (e) {
+        if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || strip.scrollWidth <= strip.clientWidth) { return; }
+        e.preventDefault();
+        strip.scrollLeft += e.deltaY;
+      }, { passive: false });
+      // the bar gets narrower (a smaller window, tools of the thing in front that come into it): the tab in front stays in view
+      if (window.ResizeObserver) { new ResizeObserver(function () { var front = $('.mat-worktab.is-active', strip); if (front) { wtShow(strip, front); } }).observe(strip); }
+    });
+  }
+
+  // a middle click closes a tab; the press is taken as well, or the browser would start to scroll
+  doc.addEventListener('mousedown', function (e) { if (e.button === 1 && e.target.closest && wtOf(e.target) && $('.mat-worktab__close', wtOf(e.target))) { e.preventDefault(); } });
+  doc.addEventListener('auxclick', function (e) { if (e.button === 1 && e.target.closest && wtOf(e.target) && wtClose(e.target)) { e.preventDefault(); } });
+
   // --------------------------------------------------------------------------------------------- list / gallery view
   function setView(btn) {
     var scope = btn.closest('[data-view-scope]') || doc;
@@ -1898,11 +2032,14 @@
     if (schemeSet) { chooseScheme(schemeSet, schemeSet.getAttribute('data-scheme-set')); return; }
 
     var branchBtn = t.closest('[data-nav-branch]');
+    // in the rail there is no room for the children: the parent unfolds the menu and opens them
+    if (branchBtn && railShown()) { foldNav(false); setBranch(branchBtn, true, true); return; }
     if (branchBtn) { setBranch(branchBtn, branchBtn.getAttribute('aria-expanded') !== 'true', true); return; }
     // the parent of some menus in the popup of the switcher only opens or closes its menus: the popup stays
     var groupBtn = t.closest('[data-nav-group]');
     if (groupBtn) { setNavGroup(groupBtn, groupBtn.getAttribute('aria-expanded') !== 'true'); return; }
 
+    if (t.closest('[data-nav-fold]')) { foldNav(!navFolded()); return; }
     var navToggle = t.closest('[data-nav-toggle]');
     if (navToggle) { setNav(!(app() && app().classList.contains('is-nav-open')), navToggle); return; }
     // a link in the drawer closes it; a parent of a submenu only opens its children
@@ -1966,6 +2103,12 @@
     var tab = t.closest('[role=tab]');
     if (tab && tab.closest('[data-tabs]')) { selectTab(tab); return; }
 
+    var wtX = t.closest('.mat-worktab__close');
+    if (wtX && wtOf(wtX)) { wtClose(wtX); return; }
+    // a tab that is a link is a page of its own: the browser loads it
+    var wt = t.closest('.mat-worktab__main');
+    if (wt && !wt.hasAttribute('href') && wtOf(wt)) { wtSelect(wt); return; }
+
     var dismiss = t.closest('[data-dismiss]');
     if (dismiss) { var al = dismiss.closest('.mat-alert, .mat-toast'); if (al) { al.remove(); } return; }
 
@@ -2023,7 +2166,7 @@
       }
     }
 
-    if (!openMenu && e.target.closest && navKeys(e)) { return; }
+    if (!openMenu && e.target.closest && (navKeys(e) || wtKeys(e))) { return; }
 
     var tab = e.target.closest && e.target.closest('[role=tab]');
     if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End')) {
@@ -9062,7 +9205,7 @@
   }, true);
   var views = { init: initViews };
 
-  // ---------------------------------------------------------------------------- a list with a preview beside it, and printing (LIST-20, SHELL-21)
+  // ---------------------------------------------------------------------------- a list with a preview beside it, and printing (LIST-20, SHELL-23)
   // <div class="mat-split" data-split> of .mat-split__list and aside.mat-split__pane. Every row (a tr or a li.mat-item) is an ordinary link to its own page and carries data-split-url, the address of
   // a piece of HTML of the same origin, and data-split-key. From 1200 px a click on the row loads that piece into the preview, marks the row and writes the key into the address (?sel=, or the name in
   // data-split-param), so a reload and a link show the same: the server draws the preview then, and the script takes over the mark. Below 1200 px, with a modifier key, with the middle button and with
@@ -9341,6 +9484,7 @@
     initRatings();
     initTables();
     initTrees();
+    initWorktabs();
     initUploads();
     initSearches();
     initWizards();
@@ -9350,6 +9494,7 @@
     // the saved state of the submenus is applied without animating them
     root.classList.add('mat-nav-init');
     restoreBranches();
+    markFold();
     restoreGroups();
     window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { root.classList.remove('mat-nav-init'); }); });
     fillMeters();
@@ -9373,7 +9518,7 @@
   if (doc.readyState === 'loading') { doc.addEventListener('DOMContentLoaded', init); } else { init(); }
 
   window.MatUi = {
-    version: '0.18.1',
+    version: '0.19.0',
     dialog: { open: openDialog, close: closeDialog },
     confirm: confirmDialog,
     alert: alertDialog,
@@ -9383,7 +9528,7 @@
     scheme: { get: currentScheme, set: function (name) { applyScheme(name); } },
     accent: { set: setAccent, custom: customAccent },
     scrollspy: { update: updateSpy },
-    nav: { set: setNavSet, branch: function (key, open) { var b = $('[data-nav-branch="' + key + '"]'); if (b) { setBranch(b, open !== false, true); } } },
+    nav: { set: setNavSet, branch: function (key, open) { var b = $('[data-nav-branch="' + key + '"]'); if (b) { setBranch(b, open !== false, true); } }, fold: function (on) { foldNav(on !== false); }, folded: navFolded },
     picker: { init: initPickers, close: closePicker, setSlots: setSlots, slotsFailed: slotsFailed, set: pickerSet, addOption: pickerAddOption, suggest: pickerSuggest },
     slider: { init: initSliders, update: slUpdate },
     otp: { init: initOtps, clear: otpClear, focus: otpFocusFirst, setInvalid: otpSetInvalid, value: otpValue },
@@ -9394,6 +9539,7 @@
     itemlist: { init: initItemLists, close: function () { ilCloseAll(); }, open: function (item, side) { if (item && item._matSlide) { ilOpen(item, side === 'start' ? 'start' : 'end'); } } },
     rating: { init: initRatings, get: ratGet, set: ratSet },
     tree: tree,
+    worktabs: { init: initWorktabs, select: function (el) { return wtSelect(el); }, close: function (el) { return wtClose(el); } },
     upload: { init: initUploads, files: upFiles, add: upAddFiles, remove: upRemoveFile, clear: upClearFiles, setProgress: upSetProgress, setError: upSetError },
     search: search,
     wizard: wizard,
@@ -9402,6 +9548,6 @@
     split: split,
     print: printPart,
     appMenu: appMenu,
-    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); initWizards(scope); initCharts(scope); initViews(scope); initSplits(scope); restoreGroups(scope); }
+    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initWorktabs(scope); markFold(); initUploads(scope); initSearches(scope); initWizards(scope); initCharts(scope); initViews(scope); initSplits(scope); restoreGroups(scope); }
   };
 })();

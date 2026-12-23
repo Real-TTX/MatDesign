@@ -5,7 +5,7 @@ using MatDesign.Web.Services;
 namespace MatDesign.Tests;
 
 /// <summary>
-/// SHELL-21: paper shows the content of a page and not its frame, always in the light colours: one block of what is left out (matui.layout.css), one of the colours (matui.tokens.css), and the
+/// SHELL-23: paper shows the content of a page and not its frame, always in the light colours: one block of what is left out (matui.layout.css), one of the colours (matui.tokens.css), and the
 /// button that prints (how a printed page looks is held by tests/e2e/run.js in a browser).
 /// </summary>
 public sealed class PrintTests
@@ -111,14 +111,14 @@ public sealed class PrintTests
     [Fact]
     public void Printing_is_a_rule_a_page_of_the_catalogue_and_a_button()
     {
-        var rule = RuleBook.Get("SHELL-21");
+        var rule = RuleBook.Get("SHELL-23");
         Assert.NotNull(rule);
         Assert.Equal((RuleLevel.Should, RuleBook.Design), (rule.Level, rule.Source));
         Assert.Contains("light colours on white", rule.Statement);
 
         var doc = ComponentCatalog.All.Single(c => c.Id == "print");
         Assert.Equal("Utilities", doc.Group);
-        Assert.Equal("SHELL-21", doc.Rules[0]);
+        Assert.Equal("SHELL-23", doc.Rules[0]);
         var part = doc.Examples[1].Html;
         var target = Regex.Match(part, @"data-print=""#([\w-]+)""").Groups[1].Value;
         Assert.Contains($"id=\"{target}\"", part);
@@ -128,6 +128,6 @@ public sealed class PrintTests
         Assert.Contains("window.addEventListener('afterprint', printEnd, { once: true });", Js);
         Assert.Contains("window.addEventListener('beforeprint'", Js);
         Assert.Contains("data-print ", Js[..Js.IndexOf("(function () {", StringComparison.Ordinal)]);
-        Assert.Contains("## 4d. Printing (`SHELL-21`)", File.ReadAllText(Path.Combine(TestPaths.RepoRoot, "docs", "ADOPTING.md")));
+        Assert.Contains("## 4d. Printing (`SHELL-23`)", File.ReadAllText(Path.Combine(TestPaths.RepoRoot, "docs", "ADOPTING.md")));
     }
 }

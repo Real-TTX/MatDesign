@@ -36,7 +36,7 @@ public class ComponentTokensTests
     public void Every_documented_property_is_editable_with_a_kind_and_limits()
     {
         Assert.Equal(Properties.Count, Props.Count);
-        Assert.Equal(76, Props.Count);
+        Assert.Equal(80, Props.Count);
         Assert.All(Props, p =>
         {
             Assert.False(string.IsNullOrWhiteSpace(p.Token.Hint));

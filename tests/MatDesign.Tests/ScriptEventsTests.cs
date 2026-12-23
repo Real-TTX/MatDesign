@@ -227,14 +227,14 @@ public partial class ScriptEventsTests
             }
         }
 
-        // what the text above the table says: the four, and the three
+        // what the text above the table says: the ones on the root element, and the ones that can be cancelled
         var section = Adopting[Adopting.IndexOf("## 3b. Events the script sends", StringComparison.Ordinal)..];
         var rootOnes = Table().Where(r => r.SentOn == "`<html>`").Select(r => r.Name).Order().ToList();
-        Assert.Equal(["mat:accent", "mat:navset", "mat:scheme", "mat:theme"], rootOnes);
+        Assert.Equal(["mat:accent", "mat:nav-fold", "mat:navset", "mat:scheme", "mat:theme"], rootOnes);
         var line = section.Split('\n').Single(l => l.StartsWith("- **On `<html>`, not bubbling:**", StringComparison.Ordinal));
         Assert.All(rootOnes, n => Assert.Contains(n, line));
         var cancelable = Table().Where(r => r.Cancelable).Select(r => r.Name).Order().ToList();
-        Assert.Equal(["mat:otp-complete", "mat:schedule-select", "mat:search-select", "mat:split-select", "mat:wizard-step"], cancelable);
+        Assert.Equal(["mat:otp-complete", "mat:schedule-select", "mat:search-select", "mat:split-select", "mat:wizard-step", "mat:worktab-close", "mat:worktab-select"], cancelable);
         var cancel = section.Split('\n').Single(l => l.StartsWith("- **Cancelable:**", StringComparison.Ordinal));
         Assert.All(cancelable, n => Assert.Contains(n, cancel));
     }

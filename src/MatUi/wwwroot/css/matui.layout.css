@@ -465,7 +465,7 @@
 .mat-overflow-x-auto { overflow-x: auto; }
 .mat-pointer { cursor: pointer; }
 
-/* ---- On paper (SHELL-21): the content of the page, not its frame ----
+/* ---- On paper (SHELL-23): the content of the page, not its frame ----
    mat-no-print is never printed, mat-print-only only there. data-print prints the page, data-print="#id" one part of it (matui.js marks it mat-print-target for as long as the browser prints).
    The colours of paper are at the end of matui.tokens.css. :root:not(#mat-print) is there for its weight: what a component or an app says for the screen does not come back on paper. */
 @media screen { .mat-print-only { display: none; } }

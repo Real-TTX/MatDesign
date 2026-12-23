@@ -153,9 +153,12 @@
    Opt-in: <html data-density="compact">. Absent or any other value is the look above. For an app whose pages are dense - a back
    office with a long menu, many fields, long tables (MatCMS, Matmon) - where the default air is made for a sparse page. It
    changes sizes only: the menu is narrower, the top bar lower, the body type 14 px and the page padding smaller; with a MOUSE the
-   controls are 34 px, the menu rows 32 px and the table cells tighter (those two as rules in matui.shell.css / matui.lists.css,
-   so the component properties stay the app's to set). A touch screen keeps the 44 px targets above (MOBILE-04)
-   and its 16 px field type (MOBILE-06); nothing is ever under 32 px. The rules for the menu's own spacing are in matui.shell.css. */
+   controls are 34 px, the menu rows 32 px, the headings a step smaller and cards, tables, lists, forms, dialogs and pickers tighter. All
+   but the tokens here are rules that stand next to the component they belong to ("Density compact" in the parts), in :where(), so the
+   component properties stay the app's to set and a variant (--sm, --lg, --compact) still wins. A new component with air of its own gets
+   its line there; do not change the space or type scale here for it: the sizes of MatDesktop are made from these blocks (tools/desktop.js).
+   A touch screen keeps the 44 px targets above (MOBILE-04) and its 16 px field type (MOBILE-06); no control is under 32 px (the
+   buttons inside a segmented control or a stacked stepper are parts of one). */
 :root[data-density="compact"] {
   --mat-nav-w: 236px;
   --mat-topbar-h: 52px;
@@ -574,7 +577,7 @@
 }
 
 /* ==========================================================================
-   On paper (SHELL-21): the light set on white, whatever the screen shows: dark, a look or a colour scheme. No shadow, no glow, no tint of the page.
+   On paper (SHELL-23): the light set on white, whatever the screen shows: dark, a look or a colour scheme. No shadow, no glow, no tint of the page.
    The selector is :root:not(#mat-print) for its weight: a brand, a look and a scheme are written for the screen. What hides the frame is at the end of matui.layout.css.
    ========================================================================== */
 @media print {

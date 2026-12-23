@@ -83,6 +83,10 @@
   margin-top: var(--mat-space-2);
   border-top: 1px solid var(--mat-border);
 }
+/* Density compact with a mouse: the row stands closer to its form */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-btn-row { padding-top: var(--mat-space-4); margin-top: var(--mat-space-1); }
+}
 .mat-btn-row > .mat-btn, .mat-actions > .mat-btn { order: 1; }
 .mat-btn-row > .mat-btn--primary, .mat-actions > .mat-btn--primary { order: 0; }
 .mat-btn-row > .mat-btn--danger, .mat-btn-row > .mat-btn--end, .mat-actions > .mat-btn--danger, .mat-actions > .mat-btn--end { order: 3; }
@@ -120,6 +124,13 @@
 .mat-card__foot { padding: var(--mat-card-head-pad-y, var(--mat-space-4)) var(--mat-card-pad, var(--mat-space-6)); border-top: 1px solid var(--mat-border); }
 .mat-card--flush > .mat-card__body { padding: 0; }
 @media (max-width: 600px) { .mat-card__head, .mat-card__body, .mat-card__foot { padding-inline: var(--mat-card-pad, var(--mat-space-5)); } }
+/* Density compact with a mouse: a card with the padding of a table cell, near enough (an app's --mat-card-* still apply) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-card__head { gap: 10px; }
+  :where(:root[data-density="compact"]) :is(.mat-card__head, .mat-card__foot) { padding: var(--mat-card-head-pad-y, 10px) var(--mat-card-pad, var(--mat-space-4)); }
+  :where(:root[data-density="compact"]) .mat-card__body { padding: var(--mat-card-pad, var(--mat-space-4)); }
+  :where(:root[data-density="compact"]) .mat-card__title { font-size: 1rem; }
+}
 
 a.mat-card, .mat-card--link { display: block; color: inherit; text-decoration: none; transition: border-color var(--mat-dur) var(--mat-ease), background var(--mat-dur) var(--mat-ease); }
 a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); background: var(--mat-surface-2); text-decoration: none; }
@@ -197,6 +208,10 @@ a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); b
   background: var(--mat-info-bg); color: var(--mat-info-text);
 }
 .mat-alert > .mat-icon { margin-top: 2px; font-size: 1.15rem; }
+/* Density compact with a mouse: a message is one row of 40 px */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-alert { gap: var(--mat-alert-gap, 10px); padding: var(--mat-alert-pad-y, var(--mat-space-2)) var(--mat-alert-pad-x, var(--mat-space-3)); }
+}
 .mat-alert--info { background: var(--mat-info-bg); color: var(--mat-info-text); }
 .mat-alert__body { flex: 1 1 auto; min-width: 0; color: var(--mat-text); }
 .mat-alert__body strong { color: inherit; }
@@ -248,10 +263,20 @@ a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); b
 .mat-empty { display: flex; flex-direction: column; align-items: center; gap: var(--mat-space-3); padding: var(--mat-space-12) var(--mat-space-6); text-align: center; color: var(--mat-text-muted); }
 .mat-empty__icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--mat-accent-soft); color: var(--mat-accent-text); font-size: 1.8rem; }
 .mat-empty__title { font-size: var(--mat-fs-lg); font-weight: 650; color: var(--mat-text); }
+/* Density compact with a mouse: an empty list does not fill the page */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-empty { padding: var(--mat-space-8) var(--mat-space-5); }
+  :where(:root[data-density="compact"]) .mat-empty__icon { width: 48px; height: 48px; font-size: 1.4rem; }
+  :where(:root[data-density="compact"]) .mat-empty__title { font-size: 1rem; }
+}
 
 /* The label column is 200 px (or 40 % of a narrow list) and grows with the longest label; the value keeps at least 40 %, so a long label wraps
    instead of pushing the value out, and a list in a narrow card (a side panel, a two-column grid on a tablet) still has room for its values. */
 .mat-kv { display: grid; grid-template-columns: minmax(min(200px, 40%), max-content) minmax(40%, 1fr); gap: var(--mat-space-3) var(--mat-space-5); margin: 0; }
+/* Density compact with a mouse: names and values closer */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-kv { gap: var(--mat-space-2) var(--mat-space-4); }
+}
 .mat-kv dt { color: var(--mat-text-muted); min-width: 0; overflow-wrap: anywhere; }
 .mat-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .mat-kv { grid-template-columns: minmax(0, 1fr); gap: 2px; } .mat-kv dd { margin-bottom: var(--mat-space-3); } }
@@ -285,6 +310,9 @@ a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); b
 @keyframes mat-shimmer { to { background-position: -200% 0; } }
 
 .mat-divider { border: 0; border-top: 1px solid var(--mat-border); margin: var(--mat-space-4) 0; }
+/* With a word in the middle ("or", between two ways to sign in): a div with the text in a span, not an hr. */
+.mat-divider--text { display: flex; align-items: center; gap: var(--mat-space-3); border-top: 0; margin: 0; color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
+.mat-divider--text::before, .mat-divider--text::after { content: ""; flex: 1; border-top: 1px solid var(--mat-border-strong); }
 
 /* Steps of a wizard. */
 .mat-steps { display: flex; gap: var(--mat-space-2); list-style: none; }
@@ -388,6 +416,11 @@ a.mat-card:hover, .mat-card--link:hover { border-color: var(--mat-text-faint); b
 .mat-accordion__item[open] > summary .mat-accordion__chev, .mat-collapse[open] > summary .mat-accordion__chev { transform: rotate(180deg); }
 .mat-accordion__item[open] > summary { color: var(--mat-accent-text); }
 .mat-accordion__body { padding: 0 var(--mat-space-5) var(--mat-space-5); color: var(--mat-text); }
+/* Density compact with a mouse: rows of 40 px (the folded text of mat-collapse below keeps its own) */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) :is(.mat-accordion__item, .mat-collapse) > summary { padding: var(--mat-space-2) var(--mat-space-4); }
+  :where(:root[data-density="compact"]) .mat-accordion__body { padding: 0 var(--mat-space-4) var(--mat-space-4); }
+}
 .mat-collapse > summary { padding-inline: 0; min-height: var(--mat-control-h); color: var(--mat-accent-text); width: fit-content; }
 .mat-collapse > .mat-accordion__body { padding-inline: 0; }
 
@@ -402,6 +435,10 @@ a.mat-listgroup__item:hover, button.mat-listgroup__item:hover { background: var(
 .mat-listgroup__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .mat-listgroup__text small { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
 .mat-listgroup__item > .mat-icon { color: var(--mat-text-muted); font-size: 1.2rem; }
+/* Density compact with a mouse: rows as high as the rows of a table */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-listgroup__item { min-height: var(--mat-control-h); padding: var(--mat-space-2) var(--mat-space-4); }
+}
 .mat-listgroup__item.is-active > .mat-icon { color: inherit; }
 .mat-listgroup--flush { border: 0; border-radius: 0; background: transparent; }
 .mat-listgroup--flush .mat-listgroup__item { padding-inline: 0; }
@@ -459,6 +496,11 @@ a.mat-listgroup__item:hover, button.mat-listgroup__item:hover { background: var(
 .mat-stats > .mat-stat > .mat-stat__value { font-size: var(--mat-fs-xl); line-height: var(--mat-lh-tight); overflow-wrap: anywhere; }
 .mat-stats > .mat-stat > .mat-stat__delta { font-weight: 500; }
 .mat-stats > .mat-stat > .mat-stat__icon { position: absolute; top: var(--mat-space-3); right: var(--mat-space-3); font-size: 1.05rem; color: var(--mat-text-faint); }
+/* Density compact with a mouse: flatter tiles */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-stats > .mat-stat { padding: var(--mat-space-2) var(--mat-space-3); }
+  :where(:root[data-density="compact"]) .mat-stats > .mat-stat > .mat-stat__icon { top: 10px; }
+}
 .mat-stats > .mat-stat:has(> .mat-stat__icon) > .mat-stat__label { padding-right: var(--mat-space-6); }
 .mat-stat--danger { --mat-stat-tone: var(--mat-danger); --mat-stat-tint: var(--mat-danger-bg); --mat-stat-text: var(--mat-danger-text); }
 .mat-stat--warning { --mat-stat-tone: var(--mat-warning); --mat-stat-tint: var(--mat-warning-bg); --mat-stat-text: var(--mat-warning-text); }
