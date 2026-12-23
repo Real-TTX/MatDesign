@@ -158,7 +158,7 @@ public sealed partial class ComponentPropertiesTests(WebApplicationFactory<Progr
     {
         var all = All();
 
-        Assert.InRange(all.Count, 40, 75);
+        Assert.InRange(all.Count, 40, 80);
         foreach (var component in ComponentProperties.Components)
         {
             // the saved views look like tabs and take the properties of the tabs: only their gap is their own

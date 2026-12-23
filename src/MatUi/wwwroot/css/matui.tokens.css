@@ -572,3 +572,58 @@
     --mat-text-faint: #6b6b6b;
   }
 }
+
+/* ==========================================================================
+   On paper (SHELL-21): the light set on white, whatever the screen shows: dark, a look or a colour scheme. No shadow, no glow, no tint of the page.
+   The selector is :root:not(#mat-print) for its weight: a brand, a look and a scheme are written for the screen. What hides the frame is at the end of matui.layout.css.
+   ========================================================================== */
+@media print {
+  :root:not(#mat-print) {
+    color-scheme: light;
+    --mat-bg: #ffffff;
+    --mat-bg-2: #ffffff;
+    --mat-surface: #ffffff;
+    --mat-surface-2: #faf9f7;
+    --mat-surface-3: #efeeea;
+    --mat-glass: #ffffff;
+    --mat-nav-bg: #ffffff;
+    --mat-border: rgba(31, 30, 27, .22);
+    --mat-border-strong: rgba(31, 30, 27, .45);
+    --mat-text: #1f1e1b;
+    --mat-text-muted: #5d5b55;
+    --mat-text-faint: #85827a;
+    --mat-accent-text-keep: 100%;
+    --mat-thumb: #ffffff;
+    --mat-danger: #d92d4a;
+    --mat-danger-bg: rgba(217, 45, 74, .10);
+    --mat-danger-text: #b3203b;
+    --mat-on-danger: #ffffff;
+    --mat-success: #0f9d58;
+    --mat-success-bg: rgba(15, 157, 88, .12);
+    --mat-success-text: #0b7a44;
+    --mat-warning: #c47500;
+    --mat-warning-bg: rgba(245, 158, 11, .16);
+    --mat-warning-text: #8a5200;
+    --mat-info: #2563eb;
+    --mat-info-bg: rgba(37, 99, 235, .10);
+    --mat-info-text: #1d4fc4;
+    --mat-shadow-1: none;
+    --mat-shadow-2: none;
+    --mat-shadow-3: none;
+    --mat-shadow-primary: none;
+    --mat-shadow-logo: none;
+    --mat-shadow-field: none;
+    --mat-canvas: none;
+  }
+
+  :root:not(#mat-print),
+  :root:not(#mat-print) [data-app] {
+    --mat-accent: var(--mat-app-accent, #5b5fe6);
+    --mat-accent-hover: color-mix(in oklab, var(--mat-accent) 86%, black);
+    --mat-accent-active: color-mix(in oklab, var(--mat-accent) 74%, black);
+    --mat-accent-soft: color-mix(in srgb, var(--mat-accent) 11%, transparent);
+    --mat-accent-soft-strong: color-mix(in srgb, var(--mat-accent) 19%, transparent);
+    --mat-accent-text: color-mix(in oklab, var(--mat-app-accent-text, color-mix(in oklab, var(--mat-accent) 78%, black)) var(--mat-accent-text-keep, 100%), var(--mat-text));
+    --mat-on-accent: var(--mat-app-on-accent, #ffffff);
+  }
+}

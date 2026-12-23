@@ -464,3 +464,57 @@
 .mat-overflow-visible { overflow: visible; }
 .mat-overflow-x-auto { overflow-x: auto; }
 .mat-pointer { cursor: pointer; }
+
+/* ---- On paper (SHELL-21): the content of the page, not its frame ----
+   mat-no-print is never printed, mat-print-only only there. data-print prints the page, data-print="#id" one part of it (matui.js marks it mat-print-target for as long as the browser prints).
+   The colours of paper are at the end of matui.tokens.css. :root:not(#mat-print) is there for its weight: what a component or an app says for the screen does not come back on paper. */
+@media screen { .mat-print-only { display: none; } }
+@media print {
+  @page { margin: 15mm; }
+
+  /* the frame and everything that is pressed */
+  :root:not(#mat-print) :is(
+    .mat-nav, .mat-backdrop, .mat-topbar, .mat-footer, .mat-skip, .mat-toolbar, .mat-chips, .mat-pager, .mat-actions, .mat-btn-row, .mat-btn, .mat-bulk,
+    .mat-table__cell-actions, .mat-table__select, .mat-group__actions, .mat-group__add, .mat-group__chev, .mat-item__aside, .mat-item__handle, .mat-item__chevron,
+    .mat-toasts, .mat-menu, .mat-picker__panel, .mat-alert__close, .mat-split__actions, .mat-no-print
+  ) { display: none; }
+  :root:not(#mat-print) dialog.mat-dialog:not(.mat-print-target, :has(.mat-print-target)) { display: none; }
+  :root:not(#mat-print) .mat-table:has(td.mat-table__cell-actions) thead th:last-child:has(> .mat-sr-only:only-child) { display: none; }
+  /* a chart is its drawing or its table, whichever is shown; of the saved views only the name of the current one is left */
+  :root:not(#mat-print) :is(.mat-chart__toggle, .mat-views__tools, .mat-views__item:not([aria-current])) { display: none; }
+  :root:not(#mat-print) .mat-views__item { padding: 0; min-height: 0; border: 0; }
+  :root:not(#mat-print) .mat-views, :root:not(#mat-print) .mat-views__list { border: 0; box-shadow: none; }
+
+  /* the whole length and the whole width: nothing scrolls on paper */
+  :root:not(#mat-print), :root:not(#mat-print) body { height: auto; overflow: visible; }
+  :root:not(#mat-print) :is(.mat-app, .mat-main, .mat-page, .mat-list, .mat-split, .mat-split__list) { display: block; height: auto; min-height: 0; max-width: none; margin: 0; padding: 0; overflow: visible; background: none; }
+  :root:not(#mat-print) :is(.mat-page, .mat-list) > * + * { margin-top: var(--mat-space-5); }
+  :root:not(#mat-print) :is(.mat-table-wrap, .mat-itemlist, .mat-split__body) { max-height: none; overflow: visible; }
+  :root:not(#mat-print) .mat-code { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  :root:not(#mat-print) .mat-split__title { white-space: normal; }
+
+  /* a table stays a table, its head on every page and its sum once; its lines are its frame, a box around it would be cut open at the end of a page */
+  :root:not(#mat-print) .mat-table-wrap { border: 0; border-radius: 0; box-shadow: none; }
+  :root:not(#mat-print) .mat-table thead { display: table-header-group; }
+  :root:not(#mat-print) .mat-table tfoot { display: table-row-group; }
+  :root:not(#mat-print) .mat-table .is-col-hidden { display: table-cell; }
+  :root:not(#mat-print) .mat-table :is(th, td) { position: static; }
+  :root:not(#mat-print) .mat-itemlist__divider { position: static; }
+
+  /* nothing is torn that belongs together */
+  :root:not(#mat-print) :is(tr, .mat-item, .mat-tile, .mat-stat, .mat-alert, .mat-chart, .mat-card:not(:has(.mat-table, .mat-itemlist))) { break-inside: avoid; }
+  :root:not(#mat-print) :is(h1, h2, h3, h4, h5, h6, .mat-page__head, .mat-card__head, .mat-group__head, .mat-itemlist__divider) { break-after: avoid; }
+
+  /* a line where the screen has a shadow or a tint: a browser leaves out backgrounds, except those of the small marks that say something */
+  :root:not(#mat-print) :is(.mat-pill, .mat-timeline > li)::before, :root:not(#mat-print) .mat-timeline > li::after,
+  :root:not(#mat-print) :is(.mat-chart__legend, .mat-meter, .mat-switch__track, .mat-dot, .mat-tag) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  :root:not(#mat-print) :is(.mat-card, .mat-itemlist--inset, .mat-empty--framed) { border: 1px solid var(--mat-border); box-shadow: none; }
+  :root:not(#mat-print) .mat-pill { border: 1px solid currentColor; }
+  :root:not(#mat-print) .mat-alert { border-color: var(--mat-border-strong); }
+  :root:not(#mat-print) :is(.mat-badge, .mat-tag) { background: none; border: 1px solid var(--mat-border-strong); color: var(--mat-text); }
+
+  /* one part of the page: everything that neither holds it nor belongs to it goes */
+  .is-print-scope:not(#mat-print) body :not(.mat-print-target, .mat-print-target *, :has(.mat-print-target)) { display: none; }
+  .is-print-scope:not(#mat-print) .mat-split__pane:is(.mat-print-target, :has(.mat-print-target)) { display: block; }
+  .is-print-scope:not(#mat-print) dialog.mat-dialog:is(.mat-print-target, :has(.mat-print-target)) { position: static; width: auto; max-width: none; max-height: none; border: 0; overflow: visible; }
+}

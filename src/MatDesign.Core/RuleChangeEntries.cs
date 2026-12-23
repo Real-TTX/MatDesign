@@ -250,5 +250,7 @@ public static partial class RuleChanges
         Add("2026-12-22", "TABLE-06", "9610bbe1", "A chart is drawn from the table in its figure: the table stays readable, colour never carries the message alone, at most four series or six segments."),
         Add("2026-12-22", "LIST-19", "924b7a94", "Saved views may stand as a row of links above the toolbar; the columns of a table are chosen and ordered in a dialog."),
         Chg("2026-12-22", "LIST-05", "499ebc3b", "The row of saved views comes first, above the toolbar."),
+        Add("2026-12-22", "LIST-20", "dbf5f1bc", "A list may show a read-only preview beside it from 1200 px; every row stays a link to its page."),
+        Add("2026-12-22", "SHELL-21", "5116fc5b", "Paper shows the content of a page and not its frame, always in the light colours."),
     ];
 }

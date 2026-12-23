@@ -246,6 +246,9 @@ api.MapGet("/demo/suggest", (string? set) => Results.Json(new
 // The forms of the saved views (LIST-19): nothing is kept, the sample list (its state is the query) or the page of the component comes back as it was.
 api.MapPost("/demo/views", (HttpContext http) => Results.Redirect(http.Request.Query.ContainsKey("view") ? "/Preview" + http.Request.QueryString : "/Components/views"));
 
+// The preview beside a list (LIST-20): a piece of HTML for each item of the sample list, read only.
+api.MapSplitDemo();
+
 // A list too long for the page (FORM-25): 2400 made-up people, searched and paged here as an app's own endpoint would do it.
 var demoPeople = Enumerable.Range(1, 2400).Select(n =>
 {

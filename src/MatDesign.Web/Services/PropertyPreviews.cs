@@ -46,6 +46,7 @@ public static partial class PropertyPreviews
         new("tabs", "tabs", 0),
         new("views", "views", 1),
         new("table", "table", 0),
+        new("split", "split", 1),
         new("alert", "alerts", 0),
         new("toast", "toasts", 0, Html: $"""
             <div class="mat-toast mat-toast--success" role="status">{I("check-circle")}<span>Saved. The backup finished in 14 seconds.</span></div>

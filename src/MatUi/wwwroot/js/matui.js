@@ -158,6 +158,10 @@
                                             <tr> (a period that is still running), data-unit="€" (behind the numbers of the axis), data-chart-max="100" (the fixed end of the axis). The middle of a ring is the
                                             text of the <tfoot>. The pointer, a tap or the arrow keys choose a category, its values stand in .mat-chart__readout. Event: mat:chart-select. API:
                                             MatUi.chart.init / refresh (after the table changed) / table (the table on or off). The texts: data-ch-<name> on <html>
+     data-split                             a list with a preview beside it (LIST-20), on .mat-split; a row (tr, li.mat-item) has data-split-url (a piece of HTML of the same origin) and data-split-key
+                                            and stays a link to its page. From 1200 px a click loads the preview and writes ?sel=<key> (data-split-param: another name); arrow up and down
+                                            choose, Enter opens the page, Escape or data-split-close closes. MatUi.split.init / open(split, key) / close / current. The texts: data-sp-<name> on <html>
+     data-print                             print the page; data-print="#id" prints only that element (SHELL-21). MatUi.print(target)
 
    Events (CustomEvents named after the control and what happened; this is all of them, docs/ADOPTING.md section 3b has the same list as a table and a test holds both to the code).
    Each is sent on the element it is about and bubbles, so one listener on document hears them all, except the first four: they are sent on <html> and do not bubble
@@ -187,6 +191,9 @@
      mat:search-select    .mat-search      { item, group, query, source }: an option was chosen (source: result, recent or all); cancelable: preventDefault means the app takes over, nothing is followed
      mat:wizard-step      .mat-wizard      { wizard, from, to, direction }: another step is about to be shown (steps count from 1, direction: forward or back); cancelable: preventDefault keeps the wizard on its step
      mat:chart-select     .mat-chart       { index, label, values }: a category of a chart was chosen with the pointer, a tap or the arrow keys (values: the numbers of its row, null where there is none)
+     mat:split-select     .mat-split       { key, row, url }: a row was chosen and its preview is about to be loaded; cancelable: preventDefault means the page fills the preview itself
+     mat:split-loaded     .mat-split       { key, pane }: the preview of the row is shown
+     mat:split-close      .mat-split       no detail: the preview was closed, the list has the whole width
      mat:app-command      the template { command }: the shell (MatOS) passed on a chosen item of the menus of data-app-menu; sent on <body> when the menus came from MatUi.appMenu.set
    ========================================================================== */
 (function () {
@@ -8720,9 +8727,9 @@
   }
 
   // the drawing is made anew for its size (a new table, a new width) and takes the place of the old one before the browser paints
-  function chDraw(c) {
+  function chDraw(c, width) {
     if (!c.svg.getClientRects().length) { return; }
-    var css = getComputedStyle(c.svg), w = parseFloat(css.width), h = parseFloat(css.height);
+    var css = getComputedStyle(c.svg), w = width || parseFloat(css.width), h = parseFloat(css.height);
     if (!(w > 40 && h > 40)) { return; }
     var g = chSvg('g', { 'aria-hidden': 'true' }), old = c.svg.firstChild;
     c.svg.setAttribute('viewBox', '0 0 ' + chRound(w) + ' ' + chRound(h));
@@ -9018,6 +9025,249 @@
   }, true);
   var views = { init: initViews };
 
+  // ---------------------------------------------------------------------------- a list with a preview beside it, and printing (LIST-20, SHELL-21)
+  // <div class="mat-split" data-split> of .mat-split__list and aside.mat-split__pane. Every row (a tr or a li.mat-item) is an ordinary link to its own page and carries data-split-url, the address of
+  // a piece of HTML of the same origin, and data-split-key. From 1200 px a click on the row loads that piece into the preview, marks the row and writes the key into the address (?sel=, or the name in
+  // data-split-param), so a reload and a link show the same: the server draws the preview then, and the script takes over the mark. Below 1200 px, with a modifier key, with the middle button and with
+  // Enter the link does what a link does. The piece is a header .mat-split__head and what follows it, bare or inside a .mat-split__pane; an answer without that header (the page of a sign-in) is an error.
+  // Arrow up and down choose the row above or below and the preview follows when the keys rest for 120 ms; the focus stays in the list. Escape or data-split-close gives the list the whole width.
+  // The words are SP_TEXT, English and German; data-sp-<name> on <html> changes one. API: MatUi.split.init / open / close / current, MatUi.print(target).
+  var SP_TEXT = {
+    en: { preview: 'Preview', close: 'Close the preview', open: 'Open on its own page', loading: 'Loading the preview', loaded: 'Preview: {0}', failed: 'The preview could not be loaded.' },
+    de: { preview: 'Vorschau', close: 'Vorschau schließen', open: 'Auf eigener Seite öffnen', loading: 'Vorschau wird geladen', loaded: 'Vorschau: {0}', failed: 'Die Vorschau konnte nicht geladen werden.' }
+  };
+  var SP_REST = 120;
+  var spWide = window.matchMedia('(min-width: 1200px)');
+
+  function spText(key, a) {
+    var table = SP_TEXT[(root.lang || 'en').slice(0, 2).toLowerCase()] || SP_TEXT.en;
+    return (root.getAttribute('data-sp-' + key) || table[key]).replace('{0}', function () { return a === undefined ? '' : a; });
+  }
+  function spOf(ref) {
+    var el = typeof ref === 'string' ? $(ref) : ref;
+    return el && el.closest ? el.closest('[data-split]') : null;
+  }
+  function spPane(split) { return $('.mat-split__pane', split); }
+  function spRows(split) { return $$('.mat-split__list [data-split-url]', split).filter(function (r) { return r.getClientRects().length > 0; }); }
+  function spKey(row) { return row.getAttribute('data-split-key') || ''; }
+  function spRow(split, key) { return $$('.mat-split__list [data-split-url]', split).filter(function (r) { return spKey(r) === key; })[0] || null; }
+  function spChosen(split) { return $('.mat-split__list [data-split-url][aria-current="true"]', split); }
+  function spLink(row) { return $('.mat-table__primary a[href], a.mat-item__main[href]', row) || $('a[href]', row); }
+  function spParam(split) { return split.getAttribute('data-split-param') || 'sel'; }
+  // the address of the piece of HTML, or null when it is not one of this site
+  function spUrl(row) {
+    try {
+      var url = new URL(row.getAttribute('data-split-url'), location.href);
+      return url.origin === location.origin ? url : null;
+    } catch (e) { return null; }
+  }
+  function spState(split) {
+    if (!split._matSplit) {
+      var live = chHtml('div', 'mat-sr-only');
+      live.setAttribute('role', 'status');
+      live.setAttribute('aria-live', 'polite');
+      split.appendChild(live);
+      split._matSplit = { live: live, seq: 0, timer: 0, request: null };
+    }
+    return split._matSplit;
+  }
+  // a row that is ticked (data-selectable) keeps its tint when the preview goes on to another one
+  function spMark(split, row) {
+    $$('.mat-split__list [data-split-url]', split).forEach(function (r) {
+      var check = $('[data-select-row]', r);
+      r.classList.toggle('is-selected', r === row || !!(check && check.checked));
+      if (r === row) { r.setAttribute('aria-current', 'true'); } else { r.removeAttribute('aria-current'); }
+    });
+  }
+  function spWrite(split, key) {
+    var url = new URL(location.href), name = spParam(split);
+    if (url.searchParams.get(name) === key) { return; }
+    if (key === null) { url.searchParams.delete(name); } else { url.searchParams.set(name, key); }
+    history.replaceState(history.state, '', url.href);
+  }
+  // what was asked for before is not wanted any more
+  function spStop(split) {
+    var s = spState(split);
+    clearTimeout(s.timer);
+    s.seq += 1;
+    if (s.request) { s.request.abort(); s.request = null; }
+    split.classList.remove('is-loading');
+    spPane(split).removeAttribute('aria-busy');
+    return s;
+  }
+  function spFill(split, nodes) {
+    var pane = spPane(split);
+    pane.replaceChildren.apply(pane, nodes);
+    pane.scrollTop = 0;
+    split.classList.remove('is-loading');
+    pane.removeAttribute('aria-busy');
+    window.MatUi.refresh(pane);
+  }
+  function spIcon(href) {
+    var svg = chSvg('svg', { 'class': 'mat-icon', 'aria-hidden': 'true', focusable: 'false' });
+    svg.appendChild(chSvg('use', { href: spriteUrl() + href }));
+    return svg;
+  }
+  function spButton(name, className, text, href) {
+    var b = chHtml(name, 'mat-btn mat-btn--ghost mat-btn--icon ' + className);
+    b.setAttribute('aria-label', text);
+    b.setAttribute('data-tip', text);
+    b.setAttribute('data-tip-place', 'below');
+    b.setAttribute('data-tip-align', 'end');
+    b.appendChild(spIcon(href));
+    return b;
+  }
+  function spFail(split, row) {
+    var link = spLink(row), head = chHtml('header', 'mat-split__head'), body = chHtml('div', 'mat-split__body');
+    var alert = chHtml('div', 'mat-alert mat-alert--danger'), message = chHtml('div', 'mat-alert__body', spText('failed') + ' ');
+    head.appendChild(chHtml('h2', 'mat-split__title', link ? link.textContent.trim() : spText('preview')));
+    if (link) {
+      var open = spButton('a', 'mat-split__open', spText('open'), '#mat-i-external'), there = chHtml('a', '', spText('open'));
+      open.href = link.href;
+      there.href = link.href;
+      head.appendChild(open);
+      message.appendChild(there);
+    }
+    var close = spButton('button', '', spText('close'), '#mat-i-x');
+    close.type = 'button';
+    close.setAttribute('data-split-close', '');
+    head.appendChild(close);
+    alert.appendChild(spIcon('#mat-i-x-circle'));
+    alert.appendChild(message);
+    body.appendChild(alert);
+    spFill(split, [head, body]);
+    spState(split).live.textContent = spText('failed');
+  }
+  function spLoad(split, row, url) {
+    var s = spState(split), pane = spPane(split), seq = s.seq;
+    s.request = new AbortController();
+    split.classList.add('is-loading');
+    pane.setAttribute('aria-busy', 'true');
+    s.live.textContent = spText('loading');
+    // same-origin: a redirect to another site is an error, too
+    fetch(url.href, { mode: 'same-origin', headers: { Accept: 'text/html' }, signal: s.request.signal }).then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.text();
+    }).then(function (text) {
+      if (seq !== s.seq) { return; }
+      var page = new DOMParser().parseFromString(text, 'text/html'), from = $('.mat-split__pane', page) || page.body, head = $('.mat-split__head', from);
+      if (!head) { throw new Error('no preview'); }
+      s.request = null;
+      spFill(split, Array.prototype.slice.call(from.childNodes).map(function (n) { return doc.importNode(n, true); }));
+      s.live.textContent = spText('loaded', ($('.mat-split__title', pane) || head).textContent.trim());
+      split.dispatchEvent(new CustomEvent('mat:split-loaded', { bubbles: true, detail: { key: spKey(row), pane: pane } }));
+    }).catch(function () {
+      if (seq !== s.seq) { return; }
+      s.request = null;
+      spFail(split, row);
+    });
+  }
+  // the row is marked at once; the address and the preview follow after the wait, so keys that are held down ask for nothing
+  function spSelect(split, row, wait) {
+    var url = spUrl(row);
+    if (!url) { return false; }
+    var s = spStop(split), go = function () {
+      spWrite(split, spKey(row));
+      if (split.dispatchEvent(new CustomEvent('mat:split-select', { bubbles: true, cancelable: true, detail: { key: spKey(row), row: row, url: url.href } }))) { spLoad(split, row, url); }
+    };
+    spMark(split, row);
+    split.classList.remove('is-closed');
+    if (wait) { s.timer = setTimeout(go, wait); } else { go(); }
+    return true;
+  }
+  function spClose(split) {
+    var row = spChosen(split), pane = spPane(split), link = row && spLink(row), inside = pane.contains(doc.activeElement);
+    spStop(split).live.textContent = '';
+    spMark(split, null);
+    spWrite(split, null);
+    split.classList.add('is-closed');
+    pane.replaceChildren();
+    if (link && inside) { link.focus({ preventScroll: true }); }
+    split.dispatchEvent(new CustomEvent('mat:split-close', { bubbles: true }));
+  }
+  function initSplits(scope) {
+    var wire = function (split) {
+      var pane = spPane(split);
+      if (!pane || split._matSplit) { return; }
+      spState(split);
+      if (!pane.hasAttribute('aria-label') && !pane.hasAttribute('aria-labelledby')) { pane.setAttribute('aria-label', spText('preview')); }
+      var key = new URL(location.href).searchParams.get(spParam(split)), row = key === null ? null : spRow(split, key);
+      if (!row) { return; }
+      // the server drew the preview: only the mark is taken over; it did not: it is loaded where it can be seen
+      if ($('.mat-split__head', pane)) { spMark(split, row); } else if (spWide.matches && !split.classList.contains('is-closed')) { spSelect(split, row, 0); }
+    };
+    if (scope && scope.matches && scope.matches('[data-split]')) { wire(scope); }
+    $$('[data-split]', scope).forEach(wire);
+  }
+  doc.addEventListener('click', function (e) {
+    var t = e.target;
+    if (e.defaultPrevented || !t || !t.closest) { return; }
+    var print = t.closest('[data-print]'), close = t.closest('[data-split-close]');
+    if (print) { printPart(print.getAttribute('data-print')); return; }
+    if (close) { if (spOf(close)) { spClose(spOf(close)); } return; }
+    // a click of the keyboard (Enter) has no detail: it opens the page
+    if (e.button !== 0 || !e.detail || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !spWide.matches) { return; }
+    var row = t.closest('.mat-split__list [data-split-url]'), split = row && spOf(row);
+    if (!split) { return; }
+    // what else can be pressed in the row does what it always does, and a text that is being marked is no click
+    var on = t.closest('a, button, input, select, textarea, label, summary'), link = spLink(row);
+    if (on ? on !== link : String(window.getSelection())) { return; }
+    if (spSelect(split, row, 0)) {
+      e.preventDefault();
+      if (link) { link.focus({ preventScroll: true }); }
+    }
+  });
+  doc.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (e.defaultPrevented || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !spWide.matches || !t.closest) { return; }
+    var from = t.closest('.mat-split__list [data-split-url]'), split = from && spOf(from);
+    if (!split || openMenu || t.closest('input, select, textarea, [contenteditable]')) { return; }
+    var rows = spRows(split), to = rows[Math.max(0, Math.min(rows.length - 1, rows.indexOf(from) + (e.key === 'ArrowDown' ? 1 : -1)))];
+    e.preventDefault();
+    if (spLink(to)) { spLink(to).focus(); }
+    if (to.getAttribute('aria-current') !== 'true') { spSelect(split, to, SP_REST); }
+  });
+  // Escape in the capture phase: what is open above the list (a menu, a picker, a dialog, a row that is held) is still open now and takes it
+  doc.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !spWide.matches || openMenu || pickerOpen || searchFull || $('dialog[open]')) { return; }
+    var t = e.target, split = t.closest ? t.closest('[data-split]') : null;
+    if (!split && t === doc.body) { split = $('[data-split]'); }
+    if (!split || split.classList.contains('is-closed') || t.closest('input, select, textarea, [contenteditable]') || $('.mat-item.is-open, .mat-item.is-picked, .mat-item.is-dragging', split)) { return; }
+    spClose(split);
+  }, true);
+  var split = {
+    init: initSplits,
+    open: function (ref, key) { var s = spOf(ref), row = s && spRow(s, String(key)); return !!row && spWide.matches && spSelect(s, row, 0); },
+    close: function (ref) { var s = spOf(ref); if (s) { spClose(s); } },
+    current: function (ref) { var s = spOf(ref), row = s && spChosen(s); return row ? spKey(row) : null; }
+  };
+
+  // data-print prints the page, data-print="#id" only that element: it is marked for as long as the browser prints, and the CSS leaves out the rest
+  function printEnd() {
+    root.classList.remove('is-print-scope');
+    $$('.mat-print-target').forEach(function (el) { el.classList.remove('mat-print-target'); });
+  }
+  function printPart(target) {
+    var el = typeof target === 'string' && target ? $(target) : target;
+    printEnd();
+    if (target && !el) { return false; }
+    if (el) {
+      root.classList.add('is-print-scope');
+      el.classList.add('mat-print-target');
+      window.addEventListener('afterprint', printEnd, { once: true });
+    }
+    window.print();
+    return true;
+  }
+  // a wide chart would be made small for the paper, its letters too: while the browser prints it is drawn for the 180 mm between the margins of an A4 page
+  var PRINT_WIDTH = 640;
+  window.addEventListener('beforeprint', function () {
+    $$('.mat-chart').forEach(function (fig) { var c = fig._matChart; if (c && c.size && c.size.w > PRINT_WIDTH) { chDraw(c, PRINT_WIDTH); } });
+  });
+  window.addEventListener('afterprint', function () {
+    $$('.mat-chart').forEach(function (fig) { if (fig._matChart) { chDraw(fig._matChart); } });
+  });
+
   // ------------------------------------------------------------------------------------------------------- init
   // a meter is filled by data: <div class="mat-meter__fill" data-value="63"> (no inline style in the markup)
   function fillMeters(scope) {
@@ -9060,6 +9310,7 @@
     initWizards();
     initCharts();
     initViews();
+    initSplits();
     // the saved state of the submenus is applied without animating them
     root.classList.add('mat-nav-init');
     restoreBranches();
@@ -9112,7 +9363,9 @@
     wizard: wizard,
     chart: chart,
     views: views,
+    split: split,
+    print: printPart,
     appMenu: appMenu,
-    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); initWizards(scope); initCharts(scope); initViews(scope); restoreGroups(scope); }
+    refresh: function (scope) { refreshDependents(scope); fillMeters(scope); initForms(scope); applyColours(scope); initPickers(scope); initOtps(scope); initCalendars(scope); initCarousels(scope); initSchedules(scope); initItemLists(scope); initRatings(scope); initTables(scope); initTrees(scope); initUploads(scope); initSearches(scope); initWizards(scope); initCharts(scope); initViews(scope); initSplits(scope); restoreGroups(scope); }
   };
 })();

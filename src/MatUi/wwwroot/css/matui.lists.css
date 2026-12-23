@@ -121,7 +121,7 @@
 .mat-table .is-col-hidden { display: none; }
 
 /* Under 720 px a row becomes a card; every <td> needs data-label for that (RULE TABLE-02). */
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   .mat-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .mat-table, .mat-table tbody, .mat-table tr, .mat-table td { display: block; width: 100%; }
   .mat-table tr { padding: var(--mat-table-pad-y, var(--mat-space-3)) var(--mat-table-pad-x, var(--mat-space-4)); border-top: 1px solid var(--mat-border); }
@@ -219,7 +219,7 @@
 .mat-group__item > td:first-child::after, .mat-group__add > td:first-child::after { top: 50%; width: var(--mat-space-4); border-top: 1px solid var(--mat-group-line); }
 .mat-group__add > .mat-group__cell { color: var(--mat-text-muted); }
 .mat-group__add > .mat-group__cell > .mat-btn { margin-left: calc(var(--mat-space-3) * -1); }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   /* A row is a card here: no line, the heading is a bar over its cards, and the add row is a card with its button. */
   .mat-table .mat-group__head { padding: 0; }
   .mat-table tbody.mat-group:not(:first-of-type) > tr.mat-group__head { border-top: 1px solid var(--mat-border); }
@@ -441,6 +441,60 @@ th[aria-sort="descending"] .mat-icon { transform: rotate(180deg); }
 .mat-popover { max-width: min(92vw, 20rem); padding: var(--mat-space-4); }
 .mat-popover__title { font-weight: 650; margin-bottom: var(--mat-space-1); }
 .mat-popover p { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
+
+/* ---- A list with a preview beside it (LIST-20) ----
+   <div class="mat-split" data-split> of <div class="mat-split__list mat-list"> and <aside class="mat-split__pane">. From 1200 px of the window the two stand beside each other, as high as the room
+   under the page head, and each scrolls on its own; below that, and on paper, there is only the list, and a row opens its own page. The row that is shown is marked like a selected one (TABLE-05). */
+/* @prop split | --mat-split-pane | length | 46% | Width of the preview beside a list; the list keeps the rest and is never narrower than 420 px. */
+/* @prop split | --mat-split-gap | length | var(--mat-space-4) | Space between a list and its preview. */
+.mat-split { position: relative; min-width: 0; }
+.mat-split__pane { display: none; }
+@media screen and (min-width: 1200px) {
+  .mat-split {
+    display: grid; grid-template-columns: minmax(min(420px, 50%), 1fr) minmax(0, var(--mat-split-pane, 46%)); grid-template-rows: minmax(0, 1fr);
+    gap: var(--mat-split-gap, var(--mat-space-4)); height: clamp(420px, 70dvh, 760px);
+  }
+  /* straight in the page it fills the room under the page head */
+  .mat-page > .mat-split { flex: 1 1 0; height: auto; min-height: 420px; }
+  .mat-split.is-closed { grid-template-columns: minmax(0, 1fr); }
+  .mat-split.is-closed > .mat-split__pane { display: none; }
+
+  /* the padding is the room for a focus ring at the edge */
+  .mat-split__list { min-height: 0; margin: -3px; padding: 3px; overflow-y: auto; overscroll-behavior: contain; }
+  .mat-split__list > * { flex: none; }
+  .mat-split__list [data-split-url] { cursor: pointer; }
+  .mat-table tbody tr[data-split-url][aria-current="true"], .mat-item[data-split-url][aria-current="true"] { background: var(--mat-accent-soft-strong); }
+
+  .mat-split__pane {
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "head" "actions" "body";
+    min-width: 0; min-height: 0; overflow: hidden;
+    background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1);
+  }
+  .mat-split__pane > .mat-empty { grid-row: 1 / -1; align-self: center; }
+  /* what is shown fades only when the next one takes a moment */
+  .mat-split.is-loading > .mat-split__pane > * { opacity: .5; transition: opacity var(--mat-dur) var(--mat-ease) var(--mat-dur); }
+}
+.mat-split__head { grid-area: head; display: flex; align-items: center; gap: var(--mat-space-1); min-width: 0; padding: var(--mat-space-3) var(--mat-space-3) var(--mat-space-3) var(--mat-space-5); background: var(--mat-surface); border-bottom: 1px solid var(--mat-border); }
+.mat-split__title { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: var(--mat-fs-lg); text-overflow: ellipsis; white-space: nowrap; }
+.mat-split__head > .mat-split__open, .mat-split__head > [data-split-close] { flex: none; }
+.mat-split__actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-2); padding: var(--mat-space-3) var(--mat-space-5); border-bottom: 1px solid var(--mat-border); }
+.mat-split__body { grid-area: body; min-width: 0; padding: var(--mat-space-5); overflow-y: auto; overscroll-behavior: contain; }
+.mat-split__side { grid-area: side; min-width: 0; padding: var(--mat-space-5); border-top: 1px solid var(--mat-border); }
+/* the toolbar and the pagination stay and the rows between them scroll; a low window has no room for that, there the list scrolls as one */
+@media screen and (min-width: 1200px) and (min-height: 800px) {
+  .mat-split__list > :is(.mat-table-wrap, .mat-itemlist) { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-padding-top: 3rem; }
+  .mat-split__list > .mat-table-wrap .mat-table th { position: sticky; top: 0; z-index: 1; border-bottom: 0; box-shadow: 0 1px 0 var(--mat-border); }
+}
+/* facts beside the content on a wide window; below it they follow the content, and the preview scrolls as one under its head */
+@media screen and (min-width: 1200px) and (max-width: 1499px) {
+  .mat-split__pane:has(> .mat-split__side) { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .mat-split__pane:has(> .mat-split__side) > .mat-split__head { position: sticky; top: 0; z-index: 1; }
+  .mat-split__pane:has(> .mat-split__side) > .mat-split__body { overflow: visible; }
+}
+@media screen and (min-width: 1500px) {
+  .mat-split__pane:has(> .mat-split__side) { grid-template-columns: minmax(0, 1fr) minmax(200px, 34%); grid-template-areas: "head head" "actions actions" "body side"; }
+  .mat-split__side { overflow-y: auto; overscroll-behavior: contain; border-top: 0; border-left: 1px solid var(--mat-border); }
+}
 
 /* ---- Lists of rows (LIST-15): the list, its rows and what goes into a row ----
    <ul class="mat-itemlist"> of <li class="mat-item">. A row is .mat-item__main (a link, a button, a label or plain text) with a lead (an avatar, an icon tile, a thumbnail or a check), a body

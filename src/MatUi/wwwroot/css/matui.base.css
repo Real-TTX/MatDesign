@@ -116,7 +116,7 @@ kbd {
   border: 0;
 }
 .mat-hide-sm { }
-@media (max-width: 720px) { .mat-hide-sm { display: none !important; } }
+@media screen and (max-width: 720px) { .mat-hide-sm { display: none !important; } }
 
 /* ---- Icons: inline SVG from the sprite, sized by the font ---- */
 .mat-icon {

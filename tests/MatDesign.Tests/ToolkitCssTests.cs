@@ -345,7 +345,9 @@ public partial class ToolkitCssTests
     public void The_layout_classes_are_not_defined_a_second_time_elsewhere()
     {
         var names = (string css) => System.Text.RegularExpressions.Regex.Matches(WithoutComments(css), @"\.(mat-[a-z0-9_-]+)").Select(m => m.Groups[1].Value).ToHashSet();
-        var layout = names(Css("layout"));
+        // what is left out on paper (SHELL-21) names the classes of the other parts: it is the end of the file
+        var css = Css("layout");
+        var layout = names(css[..css.IndexOf("/* ---- On paper (SHELL-21)", StringComparison.Ordinal)]);
         foreach (var part in new[] { "tokens", "base", "shell", "controls", "forms", "pickers", "lists", "dialogs", "apps" })
         {
             Assert.Empty(names(Css(part)).Intersect(layout));

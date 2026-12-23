@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Web;
 using MatDesign.Core;
 using MatDesign.Web.Services;
+using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace MatDesign.Web.Pages;
@@ -9,16 +10,20 @@ namespace MatDesign.Web.Pages;
 /// <summary>
 /// A sample app of the family, drawn with the real shell and the real controls: it is what the preview frames of the site show.
 /// <c>?app=matmail&amp;theme=dark&amp;accent=%23ff6600&amp;view=list</c>. The search, filter and sort dialogs of the list work.
-/// <c>&amp;views=1</c> adds the saved views and the choice of the columns to the list (LIST-19);
+/// <c>&amp;views=1</c> adds the saved views and the choice of the columns to the list (LIST-19), <c>&amp;split=1</c> the preview beside it (LIST-20; <c>&amp;sel=</c> is the item it shows);
 /// <c>&amp;action=1</c> adds a main action to the menu (SHELL-19) and <c>&amp;switcher=end</c> puts the switcher at the end of the menu (SHELL-15), <c>&amp;tenants=1</c> adds the tenants as choices to its popup.
 /// </summary>
 public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
 {
     private const int PageSize = 8;
 
-    public sealed record Sample(string Name, string Detail, string Status, string Tone, DateOnly Date, int Size);
+    public sealed record Sample(string Name, string Detail, string Status, string Tone, DateOnly Date, int Size)
+    {
+        /// <summary>What names the item in an address: <c>quarterly-report</c>.</summary>
+        public string Key { get; } = Name.ToLowerInvariant().Replace(' ', '-');
+    }
 
-    private static readonly IReadOnlyList<Sample> Samples =
+    public static readonly IReadOnlyList<Sample> Samples =
     [
         new("Quarterly report", "Finance", "Done", "ok", new(2026, 9, 28), 412),
         new("Insurance policy", "Contracts", "Review", "warn", new(2026, 9, 21), 188),
@@ -57,6 +62,23 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
 
     /// <summary><c>?views=1</c>: the dialog that chooses the columns.</summary>
     public MatUi.Razor.ColumnsModel? ColumnChoices { get; private set; }
+
+    /// <summary><c>?split=1</c>: the preview beside the list (LIST-20).</summary>
+    public bool Split { get; private set; }
+
+    /// <summary><c>&amp;sel=</c>: the item whose preview the server draws.</summary>
+    public Sample? Selected { get; private set; }
+
+    /// <summary>The list beside a preview is narrow: the columns that are in the preview, too, go first (TABLE-02).</summary>
+    public string? HideSm => Split ? " mat-hide-sm" : null;
+
+    /// <summary>The classes of the head of a column, or null.</summary>
+    public string? HeadClass(string column)
+        => $"{(column == "size" ? "mat-num" : null)}{(column is "category" or "size" ? HideSm : null)}".Trim() is { Length: > 0 } names ? names : null;
+
+    /// <summary>What a row says about its preview: the address of the piece of HTML, the key and whether it is the one that is shown.</summary>
+    public IHtmlContent RowAttributes(Sample item)
+        => new HtmlString(Split ? $" data-split-key=\"{item.Key}\" data-split-url=\"/api/demo/preview?item={item.Key}&amp;{HttpUtility.HtmlAttributeEncode(Base())}\"{(item == Selected ? " class=\"is-selected\" aria-current=\"true\"" : null)}" : string.Empty);
 
     /// <summary>A saved view of the sample: a filter by status or category; <see cref="Own"/> views are the ones a person saved.</summary>
     private sealed record SampleView(string Key, string Label, string? Status = null, string? Category = null, string? Tone = null, bool Own = true, bool Shared = false, bool IsDefault = false);
@@ -313,6 +335,13 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
             ["view"] = View,
         };
         var withViews = View == "list" && Request.Query["views"].ToString() == "1";
+        Split = View == "list" && Request.Query["split"].ToString() == "1";
+        if (Split)
+        {
+            Selected = Items.FirstOrDefault(s => s.Key == Request.Query["sel"].ToString());
+            keep["split"] = "1";
+        }
+
         var saved = SampleViews.FirstOrDefault(v => v.Key == Request.Query["saved"].ToString()) ?? SampleViews[0];
         if (withViews)
         {

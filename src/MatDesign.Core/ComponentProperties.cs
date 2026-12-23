@@ -47,6 +47,7 @@ public static partial class ComponentProperties
         new("tabs", "Tabs", ["tabs"]),
         new("views", "Saved views", ["views"]),
         new("table", "Table", ["table"]),
+        new("split", "List with a preview", ["split"]),
         new("alert", "Alert", ["alerts"]),
         new("toast", "Toast", ["toasts"]),
         new("switch", "Switch", ["choices"]),

@@ -560,7 +560,7 @@ line.mat-chart__axis { stroke: var(--mat-border-strong); shape-rendering: crispE
 .mat-chart > .mat-chart__data :is(tbody, tfoot) th { background: none; border-top: 1px solid var(--mat-border); border-bottom: 0; color: var(--mat-text); }
 .mat-chart > .mat-chart__data :is(tbody, tfoot) th small { font-weight: 400; }
 .mat-chart > .mat-chart__data tfoot td { font-weight: 600; }
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   /* the category is the title of the card its row becomes (TABLE-02) */
   .mat-chart > .mat-chart__data tfoot { display: block; }
   .mat-chart > .mat-chart__data tr { padding-inline: 0; }

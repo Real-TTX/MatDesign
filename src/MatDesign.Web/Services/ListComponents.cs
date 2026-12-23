@@ -8,6 +8,9 @@ internal static class ListComponents
 {
     private static string I(string name, string? extraClass = null) => ComponentCatalog.Icon(name, extraClass);
 
+    /// <summary>A piece of markup that stands deeper in the code of an example.</summary>
+    private static string Indent(string html, int spaces) => string.Join("\n", html.Split('\n').Select(l => new string(' ', spaces) + l.TrimEnd('\r')));
+
     /// <summary>The arrow of a row that opens something.</summary>
     private static string Chev => I("chevron-right", "mat-item__chevron");
 
@@ -881,6 +884,101 @@ internal static class ListComponents
                 "A key the list does not know is dropped, and without a known key the list shows its own columns. Reset is the address of the list without cols.",
                 "On a phone, where a row is a card, the choice says which values the card shows and in which order (TABLE-02).",
                 "The rest of the state (search, filters, sort, the saved view) goes along as hidden fields, without the page: a list with other columns starts at its first page.",
+            ]),
+
+        new("split", "List with a preview", "Lists and data", "columns",
+            "A list and beside it a read-only preview of the chosen row. Every row stays a link to its own page: on a wide window a click shows the preview, on a narrow one it opens the page.",
+            ["LIST-20", "LIST-01", "LIST-05", "LIST-09", "TABLE-05", "A11Y-02", "A11Y-08", "MOBILE-01", "SHELL-21"],
+            [
+                new("A table with a preview", $"""
+                    <div class="mat-split" data-split>
+                      <div class="mat-split__list mat-list">
+                        <div class="mat-toolbar" role="toolbar" aria-label="Documents tools">
+                          <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn">{I("sliders")}<span>Filter</span></button>
+                          <span class="mat-toolbar__spacer"></span>
+                          <span class="mat-toolbar__info" aria-live="polite">3 documents</span>
+                        </div>
+                        <div class="mat-table-wrap">
+                          <table class="mat-table">
+                            <caption class="mat-sr-only">Documents</caption>
+                            <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col" class="mat-hide-sm">Date</th></tr></thead>
+                            <tbody>
+                              <tr class="is-selected" aria-current="true" data-split-key="quarterly-report" data-split-url="/api/demo/preview?item=quarterly-report&amp;pane=sp-table">
+                                <td class="mat-table__primary" data-label="Name"><a href="#split">Quarterly report</a></td>
+                                <td data-label="Status"><span class="mat-pill mat-pill--ok">Done</span></td>
+                                <td data-label="Date" class="mat-mono mat-nowrap mat-hide-sm">2026-09-28</td>
+                              </tr>
+                              <tr data-split-key="insurance-policy" data-split-url="/api/demo/preview?item=insurance-policy&amp;pane=sp-table">
+                                <td class="mat-table__primary" data-label="Name"><a href="#split">Insurance policy</a></td>
+                                <td data-label="Status"><span class="mat-pill mat-pill--warn">Review</span></td>
+                                <td data-label="Date" class="mat-mono mat-nowrap mat-hide-sm">2026-09-21</td>
+                              </tr>
+                              <tr data-split-key="tax-return-2025" data-split-url="/api/demo/preview?item=tax-return-2025&amp;pane=sp-table">
+                                <td class="mat-table__primary" data-label="Name"><a href="#split">Tax return 2025</a></td>
+                                <td data-label="Status"><span class="mat-pill mat-pill--error">Failed</span></td>
+                                <td data-label="Date" class="mat-mono mat-nowrap mat-hide-sm">2026-09-09</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                      <aside class="mat-split__pane" id="sp-table" aria-label="Preview">
+                    {Indent(SplitDemo.Fragment(SplitDemo.Find("quarterly-report")!, "#split", "sp-table"), 4)}
+                      </aside>
+                    </div>
+                    """, "Click a row, or walk through the rows with the arrow keys; Enter opens the page, Escape closes the preview. The first preview is in the page as the server draws it for ?sel=quarterly-report. Under 1200 px there is only the list."),
+                new("Rows with a preview", $"""
+                    <div class="mat-split" data-split data-split-param="document">
+                      <div class="mat-split__list mat-list">
+                        <ul class="mat-itemlist mat-itemlist--inset" aria-label="Latest documents">
+                          <li class="mat-item" data-split-key="lease-agreement" data-split-url="/api/demo/preview?item=lease-agreement&amp;pane=sp-rows">
+                            <a class="mat-item__main" href="#split"><span class="mat-item__lead">{I("file-text")}</span><span class="mat-item__body"><span class="mat-item__title">Lease agreement</span><span class="mat-item__text">Contracts, 240 KB</span></span><span class="mat-item__end"><span class="mat-item__note">30 Aug</span></span></a>
+                          </li>
+                          <li class="mat-item is-selected" aria-current="true" data-split-key="meeting-notes" data-split-url="/api/demo/preview?item=meeting-notes&amp;pane=sp-rows">
+                            <a class="mat-item__main" href="#split"><span class="mat-item__lead">{I("file-text")}</span><span class="mat-item__body"><span class="mat-item__title">Meeting notes</span><span class="mat-item__text">Work, 22 KB</span></span><span class="mat-item__end"><span class="mat-item__note">19 Aug</span></span></a>
+                          </li>
+                          <li class="mat-item" data-split-key="warranty-card" data-split-url="/api/demo/preview?item=warranty-card&amp;pane=sp-rows">
+                            <a class="mat-item__main" href="#split"><span class="mat-item__lead">{I("file-text")}</span><span class="mat-item__body"><span class="mat-item__title">Warranty card</span><span class="mat-item__text">Family, 38 KB</span></span><span class="mat-item__end"><span class="mat-item__note">3 Aug</span></span></a>
+                          </li>
+                        </ul>
+                      </div>
+                      <aside class="mat-split__pane" id="sp-rows" aria-label="Preview">
+                    {Indent(SplitDemo.Fragment(SplitDemo.Find("meeting-notes")!, "#split", "sp-rows"), 4)}
+                      </aside>
+                    </div>
+                    """, "data-split-param names the parameter of the address, here ?document=: two lists on one page need two names."),
+                new("Nothing chosen yet", $"""
+                    <div class="mat-split" data-split data-split-param="contract">
+                      <div class="mat-split__list mat-list">
+                        <ul class="mat-itemlist mat-itemlist--inset" aria-label="Contracts">
+                          <li class="mat-item" data-split-key="insurance-policy" data-split-url="/api/demo/preview?item=insurance-policy">
+                            <a class="mat-item__main" href="#split"><span class="mat-item__body"><span class="mat-item__title">Insurance policy</span><span class="mat-item__text">Contracts, 188 KB</span></span></a>
+                          </li>
+                          <li class="mat-item" data-split-key="lease-agreement" data-split-url="/api/demo/preview?item=lease-agreement">
+                            <a class="mat-item__main" href="#split"><span class="mat-item__body"><span class="mat-item__title">Lease agreement</span><span class="mat-item__text">Contracts, 240 KB</span></span></a>
+                          </li>
+                        </ul>
+                      </div>
+                      <aside class="mat-split__pane" id="sample-preview" aria-label="Preview">
+                        <div class="mat-empty">
+                          <span class="mat-empty__icon">{I("file-text")}</span>
+                          <div class="mat-empty__title">Choose a row to see it here.</div>
+                        </div>
+                      </aside>
+                    </div>
+                    """, "Draw the split with is-closed instead when the list should have the whole width until a row is chosen."),
+            ],
+            [
+                "A row is a tr or a li.mat-item with data-split-url (the address of a piece of HTML of the same origin; another origin is refused) and data-split-key. Its link stays the ordinary link to the page of the item, in mat-table__primary or mat-item__main (LIST-09).",
+                "The answer is the header mat-split__head (the title mat-split__title, the link mat-split__open, a button with data-split-close) and what follows it: mat-split__actions (one row of buttons), mat-split__body and mat-split__side (facts: at the right from 1500 px, below the content under that).",
+                "It may also be a whole page with a mat-split__pane in it. An answer without the header, such as the page of a sign-in, is shown as an error with the link to the page.",
+                "The preview is read only (LIST-20): links, buttons that lead to a page and forms with exactly one action, never a field to edit. Editing stays on the page of the item (LIST-01).",
+                "The choice is written into the address (?sel=key). The server reads it, marks the row with is-selected and aria-current=\"true\" and draws the preview into the page, so a reload and a link show the same without the script.",
+                "With the focus on a row the arrow keys choose the row above or below; the preview follows after 120 ms, and an answer that was overtaken is dropped.",
+                "The focus stays in the list, and a live region says that the preview loads and what it shows (A11Y-08). Escape gives the list the whole width.",
+                "A click with Ctrl, Cmd or Shift, the middle button and Enter do what a link does, and so does every other control of the row.",
+                "Straight in mat-page the split is as high as the room under the page head, elsewhere it has a height of its own; the toolbar and the pagination stay while the rows between them scroll.",
+                "mat:split-select is sent before the preview is loaded; preventDefault() means the page fills it itself. mat:split-loaded and mat:split-close follow. MatUi.split.open(split, key), close(split) and current(split) do the same from code.",
             ]),
     ];
 }

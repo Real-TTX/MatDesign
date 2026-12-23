@@ -12,7 +12,7 @@ public sealed record ComponentExample(string Title, string Html, string? Note = 
     [
         "mat-table-wrap", "mat-toolbar", "mat-topbar", "mat-footer", "mat-with-toc", "mat-gallery", "mat-cols", "mat-grid", "mat-form__grid", "mat-auth", "mat-pager",
         "mat-tabs--vertical", "mat-nav ", "mat-switcher", "mat-carousel",
-        "mat-schedule",
+        "mat-schedule", "mat-split",
     ];
 
     /// <summary>
@@ -1231,12 +1231,12 @@ public static class ComponentCatalog
     [
         "buttons", "button-group", "dropdown", "button-row",
         "fields", "input-types", "selects", "checks", "choices", "range", "slider", "number-stepper", "input-groups", "special-inputs", "rich-select", "checkbox-select", "tag-input", "search", "date-picker", "time-picker", "colour-picker", "code-input", "rating", "floating-labels", "form-layout", "form-grid", "validation",
-        "toolbar", "views", "columns", "table", "table-groups", "pager", "gallery",
+        "toolbar", "views", "columns", "table", "table-groups", "split", "pager", "gallery",
         "typography", "cards", "list-group", "accordion", "carousel", "avatars", "stat", "pills", "kv", "meter", "chart", "empty", "code",
         "tabs", "menu", "breadcrumb", "topbar", "steps", "wizard", "navmenu", "switcher", "toc", "footer",
         "alerts", "toasts", "dialogs", "popover", "tooltip", "spinner", "skeleton",
         "breakpoints", "grid-cols", "stack-row-grid",
-        "u-spacing", "u-display", "u-flex", "u-text", "u-colour", "u-borders", "u-sizing",
+        "u-spacing", "u-display", "u-flex", "u-text", "u-colour", "u-borders", "u-sizing", "print",
         "tree",
     ];
 

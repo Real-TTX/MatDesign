@@ -500,6 +500,221 @@ function seenAt(page, selector) {
     await ctx.close();
   });
 
+  // ---------------------------------------------------------------------------------------------------- a list with a preview beside it (LIST-20)
+  console.log('\nSplit');
+  {
+    const LIST = '/Preview?app=matmail&view=list&split=1';
+    const SPLIT = { viewport: { width: 1440, height: 900 } };
+    const { ctx, page } = await open(SPLIT, LIST);
+    const link = name => page.locator('.mat-table__primary a').filter({ hasText: name });
+    const sel = () => new URL(page.url()).searchParams.get('sel');
+    const chosen = () => page.$$eval('.mat-split__list tr[aria-current="true"]', rows => rows.map(r => r.dataset.splitKey + (r.classList.contains('is-selected') ? '' : ' without its tint')));
+    const title = () => page.evaluate(() => { const t = document.querySelector('.mat-split__pane .mat-split__title'); return t ? t.textContent : null; });
+    const shows = name => page.waitForFunction(n => { const t = document.querySelector('.mat-split__pane .mat-split__title'); return t && t.textContent === n && !document.querySelector('.mat-split.is-loading'); }, name, { timeout: 4000 });
+    const asked = [];
+    page.on('request', r => { if (r.url().includes('/api/demo/preview')) { asked.push(new URL(r.url()).searchParams.get('item')); } });
+
+    await check('the preview stands beside the list, both as high as the room under the page head, and says that nothing is chosen', async () => {
+      const list = await page.locator('.mat-split__list').boundingBox(), pane = await page.locator('.mat-split__pane').boundingBox();
+      expectTrue(pane.x >= list.x + list.width - 4, 'the preview is not beside the list');
+      expectTrue(list.width >= 420, 'the list is ' + list.width + ' px wide');
+      expect([Math.round(pane.y + pane.height), await page.locator('.mat-split__pane .mat-empty__title').textContent(), await chosen(), sel()],
+        [Math.round(list.y + list.height - 3), 'Choose a row to see it here.', [], null], 'before a choice');
+      expect(await page.evaluate(() => { const m = document.querySelector('.mat-main'); return m.scrollHeight - m.clientHeight; }), 0, 'the content scrolls by');
+    });
+    await check('a click on a row loads its preview, marks the row and writes the key into the address; the focus is on the row and a live region says what is shown', async () => {
+      const at = page.url();
+      await link('Insurance policy').click();
+      await shows('Insurance policy');
+      expect([sel(), await chosen(), await page.evaluate(() => document.activeElement.textContent)], ['insurance-policy', ['insurance-policy'], 'Insurance policy'], 'after the click');
+      expect(page.url().replace('&sel=insurance-policy', ''), at, 'the rest of the address');
+      expect(await page.locator('.mat-split > [role="status"]').textContent(), 'Preview: Insurance policy', 'the live region');
+      // the whole row is the target, and what else can be pressed in it does what it does
+      await page.locator('tr[data-split-key="tax-return-2025"] td[data-label="Status"]').click();
+      await shows('Tax return 2025');
+      expect(await chosen(), ['tax-return-2025'], 'after a click on a cell');
+      await Promise.all([page.waitForNavigation(), page.locator('tr[data-split-key="router-backup"] .mat-table__cell-actions a').click()]);
+      expect(new URL(page.url()).searchParams.get('view'), 'form', 'the button of the row');
+      await page.goBack({ waitUntil: 'networkidle' });
+    });
+    await check('a reload shows the same preview, drawn by the server, and nothing is loaded again', async () => {
+      await page.goto(BASE + LIST + '&sel=insurance-policy', { waitUntil: 'networkidle' });
+      asked.length = 0;
+      await page.reload({ waitUntil: 'networkidle' });
+      expect([await title(), await chosen(), asked], ['Insurance policy', ['insurance-policy'], []], 'after the reload');
+      const still = await browser.newContext({ ...SPLIT, javaScriptEnabled: false });
+      const plain = await still.newPage();
+      await plain.goto(BASE + LIST + '&sel=insurance-policy', { waitUntil: 'load' });
+      expect(await plain.locator('.mat-split__title').textContent(), 'Insurance policy', 'without JavaScript');
+      await still.close();
+    });
+    await check('the arrow keys choose the next row, the preview follows when they rest, the focus stays in the list, and Enter opens the page', async () => {
+      await page.goto(BASE + LIST + '&sel=insurance-policy', { waitUntil: 'networkidle' });
+      asked.length = 0;
+      await link('Insurance policy').focus();
+      for (let i = 0; i < 3; i++) { await page.keyboard.press('ArrowDown'); }
+      expect(await chosen(), ['router-backup'], 'the mark follows at once');
+      await shows('Router backup');
+      expect([asked, sel(), await page.evaluate(() => document.activeElement.textContent)], [['router-backup'], 'router-backup', 'Router backup'], 'what was asked for, the address, the focus');
+      await page.keyboard.press('ArrowUp');
+      await shows('Tax return 2025');
+      await link('Quarterly report').focus();
+      await page.keyboard.press('ArrowUp');
+      expect(await page.evaluate(() => document.activeElement.textContent), 'Quarterly report', 'above the first row');
+      await shows('Quarterly report');
+      await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+      expect(new URL(page.url()).searchParams.get('view'), 'form', 'Enter');
+    });
+    await check('an answer that was overtaken is dropped', async () => {
+      await page.goto(BASE + LIST, { waitUntil: 'networkidle' });
+      await page.route('**/api/demo/preview*', async route => { if (route.request().url().includes('quarterly-report')) { await new Promise(r => setTimeout(r, 600)); } await route.continue().catch(() => {}); });
+      await link('Quarterly report').click();
+      await link('Holiday photos').click();
+      await shows('Holiday photos');
+      await page.waitForTimeout(800);
+      expect([await title(), await chosen()], ['Holiday photos', ['holiday-photos']], 'after the late answer');
+      await page.unroute('**/api/demo/preview*');
+    });
+    await check('Escape and the X close the preview: the list has the whole width, the address has no key, and the next click opens it again', async () => {
+      const width = async () => Math.round((await page.locator('.mat-split__list').boundingBox()).width);
+      const narrow = await width();
+      await page.keyboard.press('Escape');
+      expect([sel(), await chosen(), await page.locator('.mat-split__pane').isVisible(), await page.evaluate(() => document.activeElement.textContent)], [null, [], false, 'Holiday photos'], 'after Escape');
+      expectTrue(await width() > narrow + 300, 'the list is ' + await width() + ' px wide, it was ' + narrow);
+      await link('Lease agreement').click();
+      await shows('Lease agreement');
+      await page.locator('[data-split-close]').click();
+      expect([await page.locator('.mat-split__pane').isVisible(), await page.evaluate(() => document.activeElement.textContent)], [false, 'Lease agreement'], 'after the X: the focus is on the row again');
+      // a dialog that is open takes Escape for itself
+      await link('Lease agreement').click();
+      await shows('Lease agreement');
+      await page.click('[data-dialog-open="sample-filter"]');
+      await page.keyboard.press('Escape');
+      expect([await page.locator('dialog[open]').count(), await page.locator('.mat-split__pane').isVisible()], [0, true], 'Escape in a dialog');
+    });
+    await check('what cannot be loaded, a page without a preview and an address of another site are an error with the link to the page, or no preview at all', async () => {
+      const before = consoleErrors.length;
+      for (const answer of [{ status: 500, body: 'x' }, { status: 200, contentType: 'text/html', body: '<h1>Sign in</h1><form><input name="password"></form>' }]) {
+        await page.route('**/api/demo/preview*', route => route.fulfill(answer));
+        await link(answer.status === 500 ? 'Router backup' : 'Invoice 2026-04').click();
+        await page.waitForSelector('.mat-split__pane .mat-alert--danger');
+        const href = await page.locator('.mat-split__pane .mat-alert a').getAttribute('href');
+        expect([(await page.locator('.mat-split__pane .mat-alert').textContent()).trim(), new URL(href, page.url()).searchParams.get('view'), await page.locator('.mat-split__pane input').count()], ['The preview could not be loaded. Open on its own page', 'form', 0], 'the error');
+        await page.unroute('**/api/demo/preview*');
+      }
+      // the browser itself reports the answer 500
+      consoleErrors.splice(before, consoleErrors.length, ...consoleErrors.slice(before).filter(e => !/status of 500/.test(e)));
+      await page.evaluate(() => document.querySelector('tr[data-split-key="meeting-notes"]').setAttribute('data-split-url', 'https://example.com/preview'));
+      await Promise.all([page.waitForNavigation(), link('Meeting notes').click()]);
+      expect(new URL(page.url()).searchParams.get('view'), 'form', 'an address of another site: the link is followed');
+    });
+    await check('MatUi.split and its events: open, current, close, and an app that fills the preview itself', async () => {
+      await page.goto(BASE + LIST, { waitUntil: 'networkidle' });
+      const log = await page.evaluate(async () => {
+        const seen = [], split = document.querySelector('.mat-split');
+        const loaded = new Promise(r => document.addEventListener('mat:split-loaded', e => { seen.push('loaded ' + e.detail.key + ' ' + e.detail.pane.className); r(); }, { once: true }));
+        document.addEventListener('mat:split-close', e => seen.push('close ' + (e.target === split)));
+        seen.push(MatUi.split.open(split, 'nothing'), MatUi.split.current(split), MatUi.split.open('.mat-split', 'family-budget'), MatUi.split.open(split, 'invoice-2026-04'));
+        await loaded;
+        seen.push(MatUi.split.current(split));
+        document.addEventListener('mat:split-select', e => { e.preventDefault(); e.detail.row.dataset.own = new URL(e.detail.url).searchParams.get('item'); }, { once: true });
+        MatUi.split.open(split, 'meeting-notes');
+        seen.push(document.querySelector('[data-own]').dataset.own, document.querySelector('.mat-split__title').textContent, split.classList.contains('is-loading'));
+        MatUi.split.close(split);
+        seen.push(MatUi.split.current(split));
+        return seen;
+      });
+      expect(log, [false, null, false, true, 'loaded invoice-2026-04 mat-split__pane', 'invoice-2026-04', 'meeting-notes', 'Invoice 2026-04', false, 'close true', null], 'the log');
+    });
+    await ctx.close();
+  }
+  await check('under 1200 px a row opens its page, on a phone and in a window of 1000 px, and there is no preview', async () => {
+    for (const [name, options] of [['390', phoneOptions], ['1000', { viewport: { width: 1000, height: 800 } }]]) {
+      const { ctx, page } = await open(options, '/Preview?app=matmail&view=list&split=1&sel=insurance-policy');
+      expect([await page.locator('.mat-split__pane').isVisible(), await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)], [false, 0], name + ': the preview, and the page scrolls sideways by');
+      const row = page.locator('.mat-table__primary a').filter({ hasText: 'Tax return 2025' });
+      await Promise.all([page.waitForNavigation(), options.hasTouch ? row.tap() : row.click()]);
+      expect(new URL(page.url()).searchParams.get('view'), 'form', name + ': the page');
+      await ctx.close();
+    }
+  });
+  await check('on a large touch screen the buttons of the preview are targets of 44 px, the small ones of 36 px', async () => {
+    const { ctx, page } = await open({ viewport: { width: 1366, height: 1024 }, isMobile: true, hasTouch: true }, '/Preview?app=matmail&view=list&split=1&sel=insurance-policy');
+    const small = await page.$$eval('.mat-split__pane a.mat-btn, .mat-split__pane button', list => list.map(b => ({ name: b.getAttribute('aria-label') || b.textContent.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, min: b.classList.contains('mat-btn--sm') ? 36 : 44 }))
+      .filter(b => b.w < b.min || b.h < b.min));
+    expect(small, [], 'too small');
+    await ctx.close();
+  });
+
+  // ---------------------------------------------------------------------------------------------------- printing (SHELL-21)
+  console.log('\nPrint');
+  {
+    const { ctx, page } = await open({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' }, '/Preview?app=matmail&view=list&split=1&views=1&theme=dark&look=airy&scheme=contrast&q=a&sel=insurance-policy');
+    const seen = selectors => page.evaluate(list => list.filter(s => [...document.querySelectorAll(s)].some(e => e.getClientRects().length > 0)), selectors);
+    const FRAME = ['.mat-nav', '.mat-topbar', '.mat-footer', '.mat-toolbar', '.mat-chips', '.mat-pager', '.mat-actions', '.mat-btn', '.mat-views__tools', '.mat-split__pane', '.mat-table__cell-actions', 'dialog'];
+    const colours = () => page.evaluate(() => { const of = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [of('body', 'backgroundColor'), of('.mat-table-wrap', 'backgroundColor'), of('.mat-table td', 'color')]; });
+
+    await check('the frame of the page is not printed, its title and its table are, in the light colours on white although the screen is dark', async () => {
+      const screen = await colours();
+      expectTrue(screen[0] !== 'rgb(255, 255, 255)' && (await seen(FRAME)).length > 9, 'the screen: ' + screen + ' ' + await seen(FRAME));
+      await page.emulateMedia({ media: 'print' });
+      expect(await seen(FRAME), [], 'printed');
+      expect(await seen(['h1', '.mat-table thead', '.mat-table tbody tr', '.mat-pill']), ['h1', '.mat-table thead', '.mat-table tbody tr', '.mat-pill'], 'the content');
+      const [body, wrap, text] = await colours();
+      expect([body, wrap], ['rgb(255, 255, 255)', 'rgb(255, 255, 255)'], 'the background');
+      expectTrue(contrastOf(text, body) > 12, 'the text is ' + text);
+      expect(await page.evaluate(() => [getComputedStyle(document.body).backgroundImage, getComputedStyle(document.querySelector('.mat-main')).overflowY]), ['none', 'visible'], 'the glow and the scrolling');
+      expect(await page.locator('.mat-views').innerText().then(t => t.replace(/\s+/g, ' ').trim()), 'All 12 changed', 'of the views only the current one');
+    });
+    await check('on paper as narrow as a phone a table is a table with every column and its head on every page', async () => {
+      await page.setViewportSize({ width: 680, height: 900 });
+      const state = await page.evaluate(() => {
+        const of = (s, p) => getComputedStyle(document.querySelector(s))[p];
+        return { table: of('.mat-table', 'display'), head: of('.mat-table thead', 'display'), row: of('.mat-table tbody tr', 'display'), torn: of('.mat-table tbody tr', 'breakInside'),
+          columns: [...document.querySelectorAll('.mat-table tbody tr:first-child td')].filter(c => c.getClientRects().length > 0).map(c => c.dataset.label) };
+      });
+      expect(state, { table: 'table', head: 'table-header-group', row: 'table-row', torn: 'avoid', columns: ['Name', 'Category', 'Status', 'Size', 'Date'] }, 'the table');
+      // a long list: the print has several pages
+      await page.evaluate(() => { const b = document.querySelector('.mat-table tbody'), rows = [...b.rows]; for (let i = 0; i < 9; i++) { rows.forEach(r => b.appendChild(r.cloneNode(true))); } });
+      const pdf = (await page.pdf({ format: 'A4' })).toString('latin1');
+      expectTrue((pdf.match(/\/Type\s*\/Page\b(?!s)/g) || []).length >= 3, 'the list is printed on ' + (pdf.match(/\/Type\s*\/Page\b(?!s)/g) || []).length + ' pages');
+      await page.setViewportSize({ width: 1440, height: 900 });
+    });
+    await check('data-print="#id" prints only that part, for as long as the browser prints; without an id it prints the page', async () => {
+      await page.emulateMedia({ media: 'screen' });
+      await page.evaluate(() => { window.printed = []; window.print = () => window.printed.push([document.documentElement.classList.contains('is-print-scope'), [...document.querySelectorAll('.mat-print-target')].map(e => e.id)]); });
+      await page.locator('.mat-split__pane [data-print]').click();
+      expect(await page.evaluate(() => window.printed), [[true, ['sample-preview']]], 'while it prints');
+      await page.emulateMedia({ media: 'print' });
+      expect(await seen(['h1', '.mat-table', '.mat-split__title', '.mat-split__body', '.mat-split__side', '.mat-btn']), ['.mat-split__title', '.mat-split__body', '.mat-split__side'], 'printed');
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+      expect(await page.evaluate(() => [document.documentElement.classList.contains('is-print-scope'), document.querySelectorAll('.mat-print-target').length]), [false, 0], 'after printing');
+      expect(await seen(['h1', '.mat-split__title']), ['h1'], 'the page is printed as before');
+      expect(await page.evaluate(() => { window.printed = []; return [MatUi.print(), MatUi.print('#nothing'), window.printed]; }), [true, false, [[false, []]]], 'MatUi.print');
+      await page.emulateMedia({ media: null });
+    });
+    await ctx.close();
+  }
+  await check('mat-print-only is on paper only, mat-no-print on the screen only, and a chart is printed as it is shown', async () => {
+    const { ctx, page } = await open(desktopOptions, '/Utilities');
+    const lines = () => page.evaluate(() => ['.mat-no-print', '.mat-print-only'].map(s => document.querySelector('.doc-example__live ' + s).getClientRects().length > 0));
+    expect(await lines(), [true, false], 'on the screen');
+    await page.emulateMedia({ media: 'print' });
+    expect(await lines(), [false, true], 'on paper');
+    await page.goto(BASE + '/Preview?app=matmail&view=dashboard', { waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => ['.mat-chart__plot', '.mat-chart__toggle'].map(s => document.querySelector(s).getClientRects().length > 0)), [true, false], 'the drawing and the button of the chart');
+    // a wide chart is drawn for the paper while the browser prints, so its letters are not made small
+    await page.emulateMedia({ media: null });
+    const width = () => page.evaluate(() => Number(document.querySelector('.mat-chart__plot').getAttribute('viewBox').split(' ')[2]));
+    const wide = await width();
+    expectTrue(wide > 700, 'the chart is ' + wide + ' px wide on the screen');
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    expect(await width(), 640, 'while it prints');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    expect(await width(), wide, 'after printing');
+    await ctx.close();
+  });
+
   // ---------------------------------------------------------------------------------------------------- dialogs on a phone
   console.log('\nDialogs on a phone');
   {
@@ -7658,7 +7873,7 @@ function seenAt(page, selector) {
       const { ctx, page } = await open(options, '/Components/All');
       await check(`component properties, ${name}: every property set to its documented default gives the computed styles of none set`, async () => {
         const props = await page.evaluate(async () => (await (await fetch('/api/properties')).json()));
-        expectTrue(props.length >= 40 && props.length <= 75, 'the number of properties: ' + props.length);
+        expectTrue(props.length >= 40 && props.length <= 80, 'the number of properties: ' + props.length);
         const unset = await dumpSample(page);
         expectTrue(Object.keys(unset).length > 150, 'the sample has elements: ' + Object.keys(unset).length);
         // used with another default in one place (the small button, the card on a phone, the menu items that are buttons): left out of this comparison
@@ -9058,8 +9273,8 @@ function seenAt(page, selector) {
         expect(await page.locator('main h1').count(), 1, 'h1');
         expect(await page.locator('a.mat-tab.is-active[href="/Studio/Brand/Components"]').count(), 1, 'the tab');
         expect(await page.locator('a.mat-nav__item.is-active[href="/Studio/Brand"]').count(), 1, 'the menu item');
-        expect(await page.locator('[data-prop-row]').count(), 74, 'rows');
-        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 19, 'previews');
+        expect(await page.locator('[data-prop-row]').count(), 76, 'rows');
+        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 20, 'previews');
         expect(await page.locator('form [data-brand-preview]').count(), 0, 'a preview is not in the form');
         expect(await page.locator('[data-prop-group="btn"] .mat-btn').count() > 0, true, 'the real buttons of the documentation');
         expect(await page.locator('[data-prop-group="dialog"] dialog.mat-dialog:visible').count(), 1, 'the dialog is drawn');
@@ -9178,7 +9393,7 @@ function seenAt(page, selector) {
         await page.waitForURL('**/Studio/Apps');
         await page.goto(BASE + '/Studio/Apps/Edit?id=' + appId, { waitUntil: 'networkidle' });
         expect(await page.locator('#overrides-title').count(), 1, 'the section');
-        expect(await page.locator(`[data-brand-preview][data-prop-group][data-app="${appId}"]`).count(), 19, 'previews of the app');
+        expect(await page.locator(`[data-brand-preview][data-prop-group][data-app="${appId}"]`).count(), 20, 'previews of the app');
         expect(await page.locator('[name="light:--mat-bg"]').count(), 0, 'no colours');
         await page.evaluate(() => document.querySelectorAll('.doc-overrides details').forEach(d => { d.open = true; }));
         await page.fill('#property-mat-card-radius', '0');

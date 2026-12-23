@@ -354,5 +354,35 @@ internal static class LayoutComponents
                 "No page is wider than the phone: a wide table, a code block or a long address scrolls inside its own box (`mat-overflow-x-auto`), never the page (MOBILE-01).",
                 "Use `mat-fixed` rarely: a fixed element covers what is behind it on a small screen, and the keyboard of a phone pushes it around.",
             ]),
+
+        new("print", "Printing", "Utilities", "print",
+            "Paper shows the content of a page and not its frame, always in the light colours on white. Two classes decide about the rest, and a button prints the page or one part of it.",
+            ["SHELL-21", "TABLE-02", "COLOR-08"],
+            [
+                new("Only on the screen, only on paper", """
+                    <div class="mat-stack">
+                      <p>This line is on the screen and on paper.</p>
+                      <p class="mat-no-print">Only on the screen: <code>mat-no-print</code></p>
+                      <p class="mat-print-only">Only on paper: <code>mat-print-only</code></p>
+                    </div>
+                    """, "The menu, the header bar, the toolbar, the pagination, every button and the footer need no class: they are never printed."),
+                new("Print one part", $"""
+                    <div class="mat-card" id="pr-receipt">
+                      <div class="mat-card__head"><span class="mat-card__title">Receipt 2026-0431</span></div>
+                      <div class="mat-card__body"><dl class="mat-kv"><dt>Date</dt><dd class="mat-mono">2026-12-14</dd><dt>Paid</dt><dd class="mat-mono">38.50</dd></dl></div>
+                    </div>
+                    <div class="mat-btn-row">
+                      <button type="button" class="mat-btn mat-btn--secondary" data-print="#pr-receipt">{ComponentCatalog.Icon("print")}<span>Print the receipt</span></button>
+                      <button type="button" class="mat-btn mat-btn--ghost" data-print><span>Print the page</span></button>
+                    </div>
+                    """, "MatUi.print(\"#pr-receipt\") does the same from code; without an argument it prints the page."),
+            ],
+            [
+                "A table is printed as a table with all its columns, also on narrow paper: its head is repeated on every page, its sum stands once, and no row is torn in two. The columns for ticks and actions are left out.",
+                "Cards have a line instead of a shadow, a state has a line around it, because a browser leaves out backgrounds. Never let a background alone say something (COLOR-04).",
+                "Dark mode, a look and a colour scheme do not reach the paper. A brand keeps its accent.",
+                "Of a list with a preview only the list is printed; a button with data-print=\"#id\" in the preview prints the preview.",
+                "A document that has a layout of its own (an invoice, a label) is a PDF from the server, not a printed page.",
+            ]),
     ];
 }

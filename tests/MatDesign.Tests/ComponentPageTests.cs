@@ -206,7 +206,7 @@ public sealed partial class ComponentPageTests(WebApplicationFactory<Program> fa
                     Assert.True(Matches(html, mark.Open), $"{page.Group}/{mark.Component}: nothing to press at {mark.Open}");
                 }
 
-                Assert.Matches(@"^(list|gallery|form|settings|dashboard)(&q=[\w-]+|&views=1)?$", view);
+                Assert.Matches(@"^(list|gallery|form|settings|dashboard)(&q=[\w-]+|&views=1|&split=1&sel=[\w-]+)?$", view);
             }
         }
     }

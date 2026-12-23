@@ -63,6 +63,7 @@ public static class ContextPages
                 new("views", ".mat-views", "list&views=1"),
                 new("columns", "dialog.mat-dialog[open]", "list&views=1", "[data-dialog-open=\"sample-columns\"]"),
                 new("table", ".mat-table-wrap"),
+                new("split", ".mat-split", "list&split=1&sel=insurance-policy"),
                 new("pager", ".mat-pager"),
                 new("gallery", ".mat-gallery", "gallery"),
             ]),

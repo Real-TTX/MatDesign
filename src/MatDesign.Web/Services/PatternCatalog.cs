@@ -37,10 +37,11 @@ public static class PatternCatalog
                 new("Toolbar", "Filter and Sort are buttons that open a dialog, the search is a button or a field in the bar. The count is on the right.", "LIST-03"),
                 new("Tools in effect", "A highlighted button and a chip with an X for every search and filter that is on.", "LIST-04"),
                 new("Table", "A name column, pills for states, numbers right-aligned in mono; one icon button per row to edit.", "TABLE-03"),
+                new("Preview", "Optional, from 1200 px: a click on a row shows the item beside the list, read only. The row stays a link to its page, and on a narrow window it opens it.", "LIST-20"),
                 new("Pagination", "Directly under the table, nothing in between.", "LIST-06"),
                 new("Actions", "Below the pagination, left-aligned: the primary action first (New item).", "LIST-07"),
             ],
-            ["LIST-01", "LIST-02", "LIST-03", "LIST-04", "LIST-05", "LIST-06", "LIST-07", "LIST-09", "LIST-11", "LIST-12", "LIST-19", "TABLE-02", "MOBILE-03"]),
+            ["LIST-01", "LIST-02", "LIST-03", "LIST-04", "LIST-05", "LIST-06", "LIST-07", "LIST-09", "LIST-11", "LIST-12", "LIST-19", "LIST-20", "TABLE-02", "MOBILE-03"]),
 
         new("gallery", "Gallery", "Lists", "grid",
             "The same items as tiles, with the same toolbar above.",

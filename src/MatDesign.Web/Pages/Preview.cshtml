@@ -36,7 +36,11 @@
 
 @if (view == "list")
 {
-    <div class="mat-list">
+    if (Model.Split)
+    {
+        @:<div class="mat-split" data-split>
+    }
+    <div class="mat-list@(Model.Split ? " mat-split__list" : null)">
         @if (Model.SavedViews is not null)
         {
             <partial name="_Views" model="Model.SavedViews" />
@@ -59,11 +63,11 @@
             <div class="mat-table-wrap">
                 <table class="mat-table">
                     <caption class="mat-sr-only">Items</caption>
-                    <thead><tr>@foreach (var c in Model.Columns) { <th scope="col" class="@(c == "size" ? "mat-num" : null)">@PreviewModel.ColumnNames[c]</th> }<th scope="col"><span class="mat-sr-only">Actions</span></th></tr></thead>
+                    <thead><tr>@foreach (var c in Model.Columns) { <th scope="col" class="@Model.HeadClass(c)">@PreviewModel.ColumnNames[c]</th> }<th scope="col"><span class="mat-sr-only">Actions</span></th></tr></thead>
                     <tbody>
                         @foreach (var s in Model.Items)
                         {
-                            <tr>
+                            <tr@(Model.RowAttributes(s))>
                                 @foreach (var c in Model.Columns)
                                 {
                                     switch (c)
@@ -72,16 +76,16 @@
                                             <td class="mat-table__primary" data-label="Name"><div class="mat-table__name"><a href="@Model.Query("form")">@s.Name</a></div></td>
                                             break;
                                         case "category":
-                                            <td data-label="Category">@s.Detail</td>
+                                            <td data-label="Category" class="@Model.HideSm">@s.Detail</td>
                                             break;
                                         case "status":
                                             <td data-label="Status"><span class="mat-pill mat-pill--@s.Tone">@s.Status</span></td>
                                             break;
                                         case "size":
-                                            <td data-label="Size" class="mat-num mat-mono mat-table__keep-label">@PreviewModel.Size(s.Size)</td>
+                                            <td data-label="Size" class="mat-num mat-mono mat-table__keep-label@(Model.HideSm)@(Model.Split ? " mat-nowrap" : null)">@PreviewModel.Size(s.Size)</td>
                                             break;
                                         case "date":
-                                            <td data-label="Date" class="mat-mono">@s.Date.ToString("yyyy-MM-dd")</td>
+                                            <td data-label="Date" class="mat-mono@(Model.Split ? " mat-nowrap" : null)">@s.Date.ToString("yyyy-MM-dd")</td>
                                             break;
                                     }
                                 }
@@ -102,6 +106,23 @@
             <a class="mat-btn mat-btn--secondary" href="@Model.Query("list")">@Ui.Icon("upload")<span>Import</span></a>
         </div>
     </div>
+    if (Model.Split)
+    {
+        <aside class="mat-split__pane" id="sample-preview" aria-label="Preview">
+            @if (Model.Selected is { } shown)
+            {
+                @Html.Raw(SplitDemo.Fragment(shown, Model.Query("form"), "sample-preview"))
+            }
+            else
+            {
+                <div class="mat-empty">
+                    <span class="mat-empty__icon">@Ui.Icon("file-text")</span>
+                    <div class="mat-empty__title">Choose a row to see it here.</div>
+                </div>
+            }
+        </aside>
+        @:</div>
+    }
 }
 else if (view == "gallery")
 {

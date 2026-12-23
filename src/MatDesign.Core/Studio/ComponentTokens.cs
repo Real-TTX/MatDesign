@@ -101,6 +101,7 @@ public static class ComponentTokens
             "--mat-pill-height" => (18, 40, "The height of a status pill."),
             "--mat-check-size" => (14, 28, "The size of a checkbox or radio button."),
             "--mat-switch-width" => (28, 72, "The length of the track of a switch."),
+            "--mat-split-pane" => (320, 900, "Under 320 px a preview cannot be read; the list keeps 420 px."),
             "--mat-switch-height" => (16, 40, "The height of the track of a switch."),
             "--mat-switch-thumb" => (10, 36, "The knob of a switch."),
             _ when name.EndsWith("-pad", StringComparison.Ordinal) || name.EndsWith("-pad-x", StringComparison.Ordinal) || name.EndsWith("-pad-y", StringComparison.Ordinal) || name.EndsWith("-gap", StringComparison.Ordinal)

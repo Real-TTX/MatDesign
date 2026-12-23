@@ -270,7 +270,7 @@ name what a look changes.
 ### Component properties: handles for the shape of a control
 
 The tokens set the look of everything at once (the radius of a button *and* of an input and a menu item is `--mat-radius`). A brand, and later the Studio's editor, also needs to change one control: square
-buttons with round inputs, a card with more room. The toolkit offers that through a small, deliberate set of **`--mat-<component>-<aspect>` properties** (`SPACE-06`; 74, one to six per component: radius,
+buttons with round inputs, a card with more room. The toolkit offers that through a small, deliberate set of **`--mat-<component>-<aspect>` properties** (`SPACE-06`; 76, one to six per component: radius,
 padding, a height, a border width, a gap, a type size or weight; button, field, card, dialog, context menu, tag, pill, badge, tabs, table, alert, toast, switch, check, menu item, header bar, search field). The decisions:
 
 - **The fallback is the default, the property has no value.** Every use is `border-radius: var(--mat-btn-radius, var(--mat-radius))`: no default in `:root`, so an app that sets nothing computes exactly what it did
