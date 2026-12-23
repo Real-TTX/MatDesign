@@ -646,6 +646,31 @@ function seenAt(page, selector) {
     await ctx.close();
   });
 
+  await check('in the compact density the preview is as tight as a card and its buttons are 34 px; what the app sets still wins, and a touch screen keeps its room', async () => {
+    const URL_ = '/Preview?app=matmail&view=list&split=1&views=1&sel=insurance-policy';
+    const measure = page => page.evaluate(() => {
+      const el = s => document.querySelector(s), h = s => Math.round(el(s).getBoundingClientRect().height), pad = s => getComputedStyle(el(s)).padding;
+      return { head: h('.mat-split__head'), open: h('.mat-split__open'), close: h('.mat-split__pane [data-split-close]'), action: h('.mat-split__actions .mat-btn'), row: h('.mat-split__list tr[data-split-url]'), view: h('.mat-views__item'),
+        pads: ['.mat-split__head', '.mat-split__actions', '.mat-split__body', '.mat-split__side', '.mat-views__item'].map(pad), gap: getComputedStyle(el('.mat-split')).columnGap, title: getComputedStyle(el('.mat-split__title')).fontSize };
+    });
+    const compactly = page => page.evaluate(() => document.documentElement.setAttribute('data-density', 'compact'));
+    const mouse = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, URL_);
+    const normal = await measure(mouse.page);
+    await compactly(mouse.page);
+    const compact = await measure(mouse.page);
+    expect([compact.open, compact.close, compact.gap, compact.title, compact.pads], [34, 34, '12px', '16px', ['10px 12px 10px 16px', '8px 16px', '16px', '16px', '0px 12px']], 'the compact preview');
+    expect(['head', 'open', 'close', 'row', 'view'].filter(k => !(compact[k] < normal[k])), [], 'what is not tighter: ' + JSON.stringify({ normal, compact }));
+    expectTrue(compact.action >= 32, 'a button of the row of buttons is ' + compact.action + ' px high');
+    expect(await mouse.page.evaluate(() => { document.documentElement.style.setProperty('--mat-split-gap', '40px'); return getComputedStyle(document.querySelector('.mat-split')).columnGap; }), '40px', '--mat-split-gap of the app');
+    await mouse.ctx.close();
+    const touch = await open({ viewport: { width: 1366, height: 1024 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, URL_);
+    const before = await measure(touch.page);
+    await compactly(touch.page);
+    const after = await measure(touch.page);
+    expect([after.pads, after.gap, after.open >= 44, after.close >= 44], [before.pads, before.gap, true, true], 'on a touch screen');
+    await touch.ctx.close();
+  });
+
   // ---------------------------------------------------------------------------------------------------- printing (SHELL-23)
   console.log('\nPrint');
   {
@@ -695,6 +720,29 @@ function seenAt(page, selector) {
     });
     await ctx.close();
   }
+  await check('open tabs, a folded menu, the tree and the search of the menu and quiet actions are not printed, and the page has the whole width', async () => {
+    const { ctx, page } = await open({ viewport: { width: 1440, height: 900 } }, '/Preview?app=matmail&view=list&tabs=1&nav=rail');
+    const seen = selectors => page.evaluate(list => list.filter(s => [...document.querySelectorAll(s)].some(e => e.getClientRects().length > 0)), selectors);
+    const FRAME = ['.mat-nav', '.mat-topbar', '.mat-worktabs', '.mat-worktab', '.mat-topbar__fold', '.mat-topbar__tools'];
+    expect(await seen(FRAME), FRAME, 'on the screen');
+    await page.emulateMedia({ media: 'print' });
+    expect(await seen(FRAME), [], 'on paper');
+    for (const nav of ['rail', null]) {
+      await page.evaluate(v => { if (v) { document.documentElement.setAttribute('data-nav', v); } else { document.documentElement.removeAttribute('data-nav'); } }, nav);
+      const wide = await page.evaluate(() => ['.mat-main', '.mat-page', '.mat-table-wrap'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; }));
+      expect(wide, [[0, 1440], [0, 1440], [0, 1440]], 'left and width of the page with the menu ' + (nav || 'open'));
+    }
+    await ctx.close();
+    // the parts of the menu and the quiet actions stand on their own on the pages of the catalogue
+    for (const [url, list, stays] of [['/Components/navmenu', ['.doc-example__live .mat-nav__find', '.doc-example__live .mat-tree--nav'], 'h1'], ['/Components/All', ['.mat-table__actions--quiet', '.mat-worktabs'], '.mat-table__name > .mat-item__tile']]) {
+      const { ctx: c, page: p } = await open(desktopOptions, url);
+      const shown = () => p.evaluate(all => all.filter(s => [...document.querySelectorAll(s)].some(e => e.getClientRects().length > 0)), [...list, stays]);
+      expect(await shown(), [...list, stays], url + ' on the screen');
+      await p.emulateMedia({ media: 'print' });
+      expect(await shown(), [stays], url + ' on paper');
+      await c.close();
+    }
+  });
   await check('mat-print-only is on paper only, mat-no-print on the screen only, and a chart is printed as it is shown', async () => {
     const { ctx, page } = await open(desktopOptions, '/Utilities');
     const lines = () => page.evaluate(() => ['.mat-no-print', '.mat-print-only'].map(s => document.querySelector('.doc-example__live ' + s).getClientRects().length > 0));

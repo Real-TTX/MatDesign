@@ -57,7 +57,7 @@ A back office with a long menu, many fields and long tables needs less air than 
 ```
 
 - **What changes.** The menu is 236 px wide, the top bar 52 px, the body type 14 px and the page padding 28 / 24 / 16 px by width; with a **mouse** the controls are 34 px (large 40 px), a menu row 32 px,
-  the page title 22 px, a card has 16 px of padding (its head 10 px) and tables, toolbars, lists of rows, forms, tabs, alerts, empty lists, dialogs, pickers and the calendar are tighter to match.
+  the page title 22 px, a card has 16 px of padding (its head 10 px) and tables, toolbars, saved views, the preview beside a list, lists of rows, forms, tabs, alerts, empty lists, dialogs, pickers and the calendar are tighter to match.
   A **touch screen** keeps the 44 px targets (`MOBILE-04`), the 16 px type of a field (`MOBILE-06`) and the spacing of the components, so a phone looks nearly the same either way.
 - **Your own values still win.** The compact sizes are the fallbacks of the component properties: `--mat-card-pad`, `--mat-table-pad-y`, `--mat-alert-pad-x`, `--mat-dialog-pad`, `--mat-tabs-pad-x` … set by the app
   apply in both densities, and so do the variants (`mat-avatar--lg`, `mat-itemlist--compact`, `mat-table--compact`).
@@ -488,7 +488,7 @@ Do the same in an app's own CSS (the example above). `(pointer: fine)` is the de
 
 The toolkit prints the content of a page and not its frame; **an app has nothing to do for it, and deletes its own print styles for the menu and the header bar**.
 
-- **Left out:** the menu, the header bar, the footer, the toolbar with its chips, the pagination, every button and row of buttons, the columns for ticks and actions, toasts and dialogs. `mat-no-print` leaves out something else, `mat-print-only` is seen on paper only
+- **Left out:** the menu (open, or folded to its icons), the header bar with its open tabs, the footer, the toolbar with its chips, the pagination, every button and row of buttons, the columns for ticks and actions, toasts and dialogs. `mat-no-print` leaves out something else, `mat-print-only` is seen on paper only
   (the address of the company above a report).
 - **Always light:** black on white, without shadows, whatever the page shows (dark, a colour scheme, a look). The accent of the app stays. Browsers do not print backgrounds, so a pill and a badge have a line; a colour of your own that carries a message needs a word beside it (`COLOR-04`).
 - **Tables** print as tables with every column, also those that the screen leaves out, with their head on every page; a row, a card without a table and a chart are not torn in two. A chart is printed as it is shown, as a drawing or as its table; one that is wider than the paper is drawn anew for its width, a narrow one (printed from a phone) keeps its size.

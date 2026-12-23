@@ -333,6 +333,10 @@ a.mat-tile:hover { border-color: var(--mat-text-faint); background: var(--mat-su
 .mat-views__tools { display: flex; flex: none; align-items: center; gap: var(--mat-space-1); }
 .mat-views__save, .mat-views__add, .mat-views__manage { flex: none; margin: 0; }
 .mat-views__tools .mat-btn { padding: 0 var(--mat-space-3); font-size: var(--mat-fs-sm); }
+/* Density compact with a mouse: as close as the tabs */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-views__item { padding: 0 var(--mat-tabs-pad-x, var(--mat-space-3)); }
+}
 /* on a phone the tools are icons (their name stays for a screen reader), so the views have the room */
 @media (max-width: 600px) {
   .mat-views { gap: var(--mat-space-1); }
@@ -519,6 +523,14 @@ th[aria-sort="descending"] .mat-icon { transform: rotate(180deg); }
 @media screen and (min-width: 1500px) {
   .mat-split__pane:has(> .mat-split__side) { grid-template-columns: minmax(0, 1fr) minmax(200px, 34%); grid-template-areas: "head head" "actions actions" "body side"; }
   .mat-split__side { overflow-y: auto; overscroll-behavior: contain; border-top: 0; border-left: 1px solid var(--mat-border); }
+}
+/* Density compact with a mouse: the preview has the head of a dialog and the padding of a card */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-split { gap: var(--mat-split-gap, var(--mat-space-3)); }
+  :where(:root[data-density="compact"]) .mat-split__head { padding: 10px var(--mat-space-3) 10px var(--mat-space-4); }
+  :where(:root[data-density="compact"]) .mat-split__title { font-size: 1rem; }
+  :where(:root[data-density="compact"]) .mat-split__actions { padding: var(--mat-space-2) var(--mat-space-4); }
+  :where(:root[data-density="compact"]) :is(.mat-split__body, .mat-split__side) { padding: var(--mat-space-4); }
 }
 
 /* ---- Lists of rows (LIST-15): the list, its rows and what goes into a row ----

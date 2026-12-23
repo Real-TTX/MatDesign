@@ -46,7 +46,7 @@ public sealed class PrintTests
     public void The_frame_and_everything_that_is_pressed_is_left_out()
     {
         var hidden = string.Concat(Regex.Matches(Block("layout"), @"([^{}]*)\{ display: none; \}", RegexOptions.Singleline).Select(m => m.Groups[1].Value));
-        foreach (var name in new[] { "mat-nav", "mat-topbar", "mat-footer", "mat-toolbar", "mat-chips", "mat-pager", "mat-actions", "mat-btn-row", "mat-btn", "mat-bulk", "mat-table__cell-actions", "mat-table__select", "mat-toasts", "mat-menu", "mat-no-print", "mat-chart__toggle", "mat-views__tools" })
+        foreach (var name in new[] { "mat-nav", "mat-nav__find", "mat-tree--nav", "mat-topbar", "mat-worktabs", "mat-footer", "mat-toolbar", "mat-chips", "mat-pager", "mat-actions", "mat-btn-row", "mat-btn", "mat-bulk", "mat-table__cell-actions", "mat-table__actions", "mat-table__select", "mat-toasts", "mat-menu", "mat-no-print", "mat-chart__toggle", "mat-views__tools" })
         {
             Assert.Matches($@"\.{name}[,\s)]", hidden);
         }

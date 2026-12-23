@@ -149,7 +149,17 @@ public sealed partial class SplitTests(WebApplicationFactory<Program> factory) :
         Assert.True(from > 0 && to > from, "the CSS of the preview is not before the rows");
         var style = Css[from..to];
         Assert.Contains("\n.mat-split__pane { display: none; }\n@media screen and (min-width: 1200px) {", style);
-        Assert.All(Regex.Matches(style, @"@media [^{]+").Select(m => m.Value), m => Assert.StartsWith("@media screen and (min-width: 1", m));
+        // the compact density (docs/ADOPTING.md 2b) is the only other block: it says how tight the preview is, not where it is drawn
+        var media = Regex.Matches(style, @"@media [^{]+").Select(m => m.Value.Trim()).ToList();
+        Assert.Single(media, "@media (pointer: fine)");
+        Assert.All(media.Where(m => m != "@media (pointer: fine)"), m => Assert.StartsWith("@media screen and (min-width: 1", m));
+        var compact = style[style.IndexOf("@media (pointer: fine)", StringComparison.Ordinal)..];
+        Assert.DoesNotContain("display:", compact);
+        foreach (var part in new[] { ".mat-split {", ".mat-split__head {", ".mat-split__title {", ".mat-split__actions {", ":is(.mat-split__body, .mat-split__side) {" })
+        {
+            Assert.Contains($":where(:root[data-density=\"compact\"]) {part}", compact);
+        }
+
         Assert.Contains("minmax(min(420px, 50%), 1fr) minmax(0, var(--mat-split-pane, 46%))", style);
         Assert.Contains(".mat-split.is-closed > .mat-split__pane { display: none; }", style);
         Assert.Contains("@media screen and (min-width: 1500px)", style);

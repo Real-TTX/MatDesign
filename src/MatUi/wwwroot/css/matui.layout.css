@@ -474,8 +474,8 @@
 
   /* the frame and everything that is pressed */
   :root:not(#mat-print) :is(
-    .mat-nav, .mat-backdrop, .mat-topbar, .mat-footer, .mat-skip, .mat-toolbar, .mat-chips, .mat-pager, .mat-actions, .mat-btn-row, .mat-btn, .mat-bulk,
-    .mat-table__cell-actions, .mat-table__select, .mat-group__actions, .mat-group__add, .mat-group__chev, .mat-item__aside, .mat-item__handle, .mat-item__chevron,
+    .mat-nav, .mat-nav__find, .mat-tree--nav, .mat-backdrop, .mat-topbar, .mat-worktabs, .mat-footer, .mat-skip, .mat-toolbar, .mat-chips, .mat-pager, .mat-actions, .mat-btn-row, .mat-btn, .mat-bulk,
+    .mat-table__cell-actions, .mat-table__actions, .mat-table__select, .mat-group__actions, .mat-group__add, .mat-group__chev, .mat-item__aside, .mat-item__handle, .mat-item__chevron,
     .mat-toasts, .mat-menu, .mat-picker__panel, .mat-alert__close, .mat-split__actions, .mat-no-print
   ) { display: none; }
   :root:not(#mat-print) dialog.mat-dialog:not(.mat-print-target, :has(.mat-print-target)) { display: none; }
