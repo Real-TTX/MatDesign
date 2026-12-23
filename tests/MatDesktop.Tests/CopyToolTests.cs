@@ -4,7 +4,7 @@ using System.Text;
 
 namespace MatDesktop.Tests;
 
-/// <summary>tools/matdesktop-copy.js (CODE-03): the copy of a program carries the version on every file and a manifest, an older copy is cleaned up, and a WinForms tray takes the tokens only.</summary>
+/// <summary>tools/matdesktop-copy.js (CODE-03): the copy of a program carries the version on every file and a manifest, an older copy is cleaned up, and a WinForms tray takes the tokens only, the core of a program the sign-in only.</summary>
 public sealed class CopyToolTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "matdesktop-copy-" + Guid.NewGuid().ToString("N")[..8]);
@@ -106,13 +106,74 @@ public sealed class CopyToolTests : IDisposable
         Assert.Contains("--winforms", File.ReadAllLines(Path.Combine(copy, "matdesktop.version"))[0], StringComparison.Ordinal);
         Assert.DoesNotContain("needs <PackageReference", result.Output, StringComparison.Ordinal);
         Assert.NotEqual(0, Run(_folder, "--winforms", "--tokens-only")!.Value.Code);
+        AssertBuildsWithoutPackages(_folder);
+    }
 
-        // the folder of the test is a project without any package: what --winforms copies compiles there, as in a WinForms program
-        File.WriteAllText(Path.Combine(_folder, "Example.csproj"),
+    /// <summary>A program of two projects: the core takes the sign-in, the program everything else. Together they are the whole package, and no type is in both (the compiler would warn: CS0436).</summary>
+    [Fact]
+    public void A_core_takes_the_sign_in_and_the_program_takes_everything_else()
+    {
+        var (core, program, whole) = (Project("Example.Core"), Project("Example"), Project("Whole"));
+        if (Run(core, "--client") is not { } result)
+        {
+            return;
+        }
+
+        Assert.Equal(0, result.Code);
+        Assert.DoesNotContain("needs <PackageReference", result.Output, StringComparison.Ordinal);
+        Assert.Equal(["Client/MatDeviceClient.cs", "Client/MatTokenStore.cs", "MatDesktopInfo.cs"], Files(core));
+        Assert.EndsWith(" --client)", File.ReadAllLines(Path.Combine(core, "MatDesktop", "matdesktop.version"))[0], StringComparison.Ordinal);
+
+        var rest = Run(program, "--no-client")!.Value;
+        Assert.Equal(0, rest.Code);
+        Assert.Contains("needs <PackageReference Include=\"Avalonia.Themes.Fluent\"", rest.Output, StringComparison.Ordinal);
+        Assert.EndsWith(" --no-client)", File.ReadAllLines(Path.Combine(program, "MatDesktop", "matdesktop.version"))[0], StringComparison.Ordinal);
+        Assert.Empty(Files(core).Intersect(Files(program)));
+
+        Assert.Equal(0, Run(whole)!.Value.Code);
+        Assert.Equal(Files(whole), Files(core).Concat(Files(program)).Order(StringComparer.Ordinal));
+
+        // a program that had the whole copy and gets a core: what the core has now is taken away here
+        Assert.Equal(0, Run(whole, "--no-client")!.Value.Code);
+        Assert.Equal(Files(program), Files(whole));
+
+        // and the core compiles without a package
+        AssertBuildsWithoutPackages(core);
+
+        string Project(string name)
+        {
+            var folder = Path.Combine(_folder, name);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, name + ".csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+            return folder;
+        }
+
+        static List<string> Files(string folder) => [.. Directory.GetFiles(Path.Combine(folder, "MatDesktop"), "*", SearchOption.AllDirectories)
+            .Select(f => Path.GetRelativePath(Path.Combine(folder, "MatDesktop"), f).Replace('\\', '/')).Where(f => f != "matdesktop.version").Order(StringComparer.Ordinal)];
+    }
+
+    [Theory]
+    [InlineData("--client", "--no-client")]
+    [InlineData("--client", "--winforms")]
+    [InlineData("--no-client", "--tokens-only")]
+    [InlineData("--clients", "--dry")]
+    public void Two_parts_at_once_or_a_switch_that_is_none_copy_nothing(string first, string second)
+    {
+        if (Run(_folder, first, second) is { } result)
+        {
+            Assert.Equal(64, result.Code);
+            Assert.False(Directory.Exists(Path.Combine(_folder, "MatDesktop")));
+        }
+    }
+
+    /// <summary>The folder becomes a project without any package: what was copied compiles there, as in a WinForms program or a core.</summary>
+    private static void AssertBuildsWithoutPackages(string folder)
+    {
+        File.WriteAllText(Directory.GetFiles(folder, "*.csproj").Single(),
             "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>"
             + "<TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>");
-        File.WriteAllText(Path.Combine(_folder, "Directory.Build.props"), "<Project />");
-        var build = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = _folder };
+        File.WriteAllText(Path.Combine(folder, "Directory.Build.props"), "<Project />");
+        var build = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = folder };
         foreach (var arg in new[] { "build", "-nologo", "-v", "q" })
         {
             build.ArgumentList.Add(arg);

@@ -10,7 +10,7 @@ public sealed partial class SourceTests
     public static readonly string[] AvaloniaFree =
     [
         "Tokens/MatTokens.g.cs", "Tokens/MatColor.cs", "Tokens/MatPalette.cs",
-        "Tokens/MatIconPaths.g.cs", "MatText.cs", "MatLanguage.cs", "MatRestart.cs", "MatVersion.cs", "MatState.cs", "MatDesktopInfo.cs", "MatSingleInstance.cs", "Tray/MatTrayMenu.cs", "Ribbon/MatRibbonModel.cs", "MatNavModel.cs", "Windows/MatWindowPlacement.cs", "Setup/MatLegacyInstall.cs",
+        "Tokens/MatIconPaths.g.cs", "MatText.cs", "MatLanguage.cs", "MatRestart.cs", "MatVersion.cs", "MatState.cs", "MatDesktopInfo.cs", "MatSingleInstance.cs", "Tray/MatTrayMenu.cs", "Ribbon/MatRibbonModel.cs", "MatNavModel.cs", "Windows/MatWindowPlacement.cs", "Setup/MatLegacyInstall.cs", "Client/MatDeviceClient.cs", "Client/MatTokenStore.cs",
     ];
 
     /// <summary>The literal colours that are allowed, and where: the red of the close button of Windows (MatTitleBar says why).</summary>
@@ -124,6 +124,28 @@ public sealed partial class SourceTests
         }
     }
 
+    /// <summary>The sign-in is the same for every program and every server (DESK-14): no id of a program, no path of one server but the default, no form of a key.</summary>
+    [Fact]
+    public void The_sign_in_knows_no_program_and_no_server()
+    {
+        var files = Sources("*.cs").Where(s => s.Relative.StartsWith("Client/", StringComparison.Ordinal)).ToList();
+        Assert.Equal(["Client/MatDeviceClient.cs", "Client/MatTokenStore.cs"], files.Select(f => f.Relative).Order(StringComparer.Ordinal));
+        foreach (var (file, text) in files)
+        {
+            Assert.False(FamilyName().IsMatch(text), $"{file}: {FamilyName().Match(text).Value}");
+
+            // only the names of the documentation: no server of somebody
+            Assert.All(Regex.Matches(text, @"https?://([^\s/""<{]+)").Select(m => m.Groups[1].Value), host => Assert.EndsWith("example.com", host, StringComparison.Ordinal));
+        }
+
+        Assert.Matches(FamilyName(), "the client of MatBill");
+        Assert.DoesNotMatch(FamilyName(), "MatDeviceClient, MatTokenStore, MatBrowser and MatDesktop of MatDesign");
+    }
+
+    /// <summary>A program of the family (Mat..., Thix...) and what the keys of one of them start with; the names of the toolkit itself are none.</summary>
+    [GeneratedRegex(@"\bThix\w+|\bMat(?:Biz|Bill|Paper|Do|Drive|Cloud|Photo|Note|Gate|Mail|Hub|Mon|CMS|Desk|Identity|Smtp|Ai)\b|\b(?:mbz|mbk|mat)_", RegexOptions.IgnoreCase)]
+    private static partial Regex FamilyName();
+
     [Fact]
     public void The_version_of_the_project_and_of_the_code_are_the_same()
     {
@@ -148,7 +170,7 @@ public sealed partial class SourceTests
 
     // ---- the texts (DESK-08)
 
-    [GeneratedRegex(@"""((?:state|tray|caption|nav|info|setup|copy|ribbon|backstage|status|language|list|pager)\.[A-Za-z.]+|version(?:\.local)?|copy|copied)""")]
+    [GeneratedRegex(@"""((?:state|tray|caption|nav|info|setup|copy|ribbon|backstage|status|language|list|pager|detail)\.[A-Za-z.]+|version(?:\.local)?|copy|copied)""")]
     private static partial Regex TextKey();
 
     [Fact]
