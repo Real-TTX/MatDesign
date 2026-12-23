@@ -106,6 +106,28 @@ internal static class Ui
         Dispatcher.UIThread.RunJobs();
     }
 
+    /// <summary>
+    /// The person goes to another window: what Windows does then is played here (WM_ACTIVATE, WM_KILLFOCUS), because a headless window is told nothing when another one is activated. The way back is
+    /// <see cref="WindowBase.Activate"/>, which a headless window plays itself.
+    /// </summary>
+    public static void Leave(Window window)
+    {
+        var platform = typeof(TopLevel).GetProperty("PlatformImpl")!.GetValue(window)!;
+        foreach (var name in new[] { "Deactivated", "LostFocus" })
+        {
+            ((Action)platform.GetType().GetProperty(name)!.GetValue(platform)!)();
+        }
+
+        Settle(window);
+    }
+
+    /// <summary>The person comes back to the window.</summary>
+    public static void Return(Window window)
+    {
+        window.Activate();
+        Settle(window);
+    }
+
     public static Avalonia.Media.Imaging.WriteableBitmap Frame(Window window)
     {
         Settle(window);

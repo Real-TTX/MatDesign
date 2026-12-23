@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 
 namespace MatDesktop.Tests;
 
@@ -151,6 +152,10 @@ public sealed partial class ThemeTests
         var cards = new ListBox { ItemsSource = new[] { "A row as a card", "The chosen one" }, SelectedIndex = 1 }.Themed("MatList");
         cards.Use(ItemsControl.ItemContainerThemeProperty, "MatCardRow");
         var tabs = new TabControl { ItemsSource = new[] { new TabItem { Header = "General", Content = new TextBlock { Text = "One" } }, new TabItem { Header = "Updates" } }, SelectedIndex = 0 };
+        var message = new MatInfoBar();
+        message.Show("Saved.", MatInfoSeverity.Success);
+        var tile = new MatStatTile("file-text", "Open");
+        tile.Show("1,204.50 €", "3 invoices");
         var body = new StackPanel
         {
             Spacing = 8,
@@ -174,6 +179,15 @@ public sealed partial class ThemeTests
                 choices,
                 cards,
                 tabs,
+                new Border { Child = new TextBlock { Text = "12" } }.Themed("MatBadge.Count"),
+                new MatStatePill("Paid", "check-circle", MatTone.Success),
+                new MatStatePill("Overdue", "alert", MatTone.Danger, isLarge: true),
+                message,
+                tile,
+                new MatSpinner(),
+                new MatEmptyState("check-square", "Nothing to do", "New tasks appear here."),
+                new Border { Height = 320, Child = PageSample.ListPage().Page },
+                PageSample.FormPage().Page,
             },
         };
         var bar = new MatTitleBar { AppName = "Example", Center = new TextBox { Watermark = "Search" }.Themed("MatSearchBox") };
@@ -207,6 +221,37 @@ public sealed partial class ThemeTests
         var bg = MatPalette.For(TestApp.Accent, dark).Bg;
         var pixel = Pixel(frame, (int)frame.Size.Width - 3, (int)frame.Size.Height - 3);
         Assert.True(Near(pixel, MatTheme.ToColor(bg)), $"{(dark ? "dark" : "light")}: {pixel} instead of {bg}");
+    }
+
+    /// <summary>COLOR-05 asks for 4.5:1. The colours are read from the drawn items, over what lies behind them.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_words_of_a_count_can_be_read_on_every_entry_of_the_menu(bool dark)
+    {
+        Ui.Theme(dark);
+        var tones = new[] { MatTone.Muted, MatTone.Warning, MatTone.Danger };
+        var nav = new MatNav { AppName = "Example", Model = new MatNavModel([new MatNavSection(null, [.. tones.Select(t => new MatNavEntry(t.ToString(), "home", t.ToString(), Badge: 3, BadgeTone: t))])]) };
+        var window = Ui.Show(new MatWindow { Width = 1000, Height = 500, Content = new DockPanel { Children = { nav } } });
+        foreach (var current in tones)
+        {
+            nav.CurrentKey = current.ToString();
+            Ui.Settle(window);
+            foreach (var item in nav.Entries)
+            {
+                var parts = item.GetVisualDescendants().OfType<Border>().ToDictionary(b => b.Name ?? string.Empty);
+                var words = parts["Count"].GetVisualDescendants().OfType<TextBlock>().Single();
+                var behind = Rgba(parts["Count"].Background).Over(Rgba(parts["Frame"].Background).Over(Rgba(nav.Background)));
+                var contrast = MatColor.Contrast(Rgba(words.Foreground), behind);
+                Assert.True(contrast >= 4.5, $"{(dark ? "dark" : "light")}, {item.Key}{(item.IsCurrent ? " on the current entry" : string.Empty)}: {contrast:0.00}");
+                Assert.True(!item.IsCurrent || Rgba(parts["Count"].Background).A >= 1, "opaque: the accent of the program does not shine through");
+            }
+        }
+
+        window.Close();
+        Ui.Theme(false);
+
+        static MatRgba Rgba(IBrush? brush) => brush is ISolidColorBrush { Color: var c } ? new MatRgba(c.R, c.G, c.B, c.A / 255d) : new MatRgba(0, 0, 0, 0);
     }
 
     [AvaloniaFact]

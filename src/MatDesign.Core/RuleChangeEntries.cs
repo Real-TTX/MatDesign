@@ -258,5 +258,9 @@ public static partial class RuleChanges
         Chg("2026-12-22", "LIST-05", "499ebc3b", "The row of saved views comes first, above the toolbar."),
         Add("2026-12-22", "LIST-20", "dbf5f1bc", "A list may show a read-only preview beside it from 1200 px; every row stays a link to its page."),
         Add("2026-12-22", "SHELL-23", "5116fc5b", "Paper shows the content of a page and not its frame, always in the light colours."),
+
+        // ---- the pages and the long menu of a desktop program (docs/DESKTOP.md): the rules of the web carried over to the blocks of its library
+        Add("2026-12-22", "DESK-12", "6521a987", "The pages of a program: the frame of the web with toolbar, actions left and pager right, errors at the field; filters and order may be choices in the toolbar."),
+        Add("2026-12-22", "DESK-13", "0aa9a0cb", "A long menu has groups and counts; on the rail a group is a line and a count a dot whose tooltip says it in words."),
     ];
 }
