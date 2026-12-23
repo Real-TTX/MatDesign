@@ -247,5 +247,11 @@ public static partial class RuleChanges
         Chg("2026-12-02", "SPACE-02", "00017a93", "In a look cards and dialogs have 12 px, buttons, inputs and menu items 8 px."),
         Chg("2026-12-02", "SPACE-03", "10432cff", "In a look a card lies on a soft shadow, in airy without its line; nothing lifts on hover there either."),
         Chg("2026-12-15", "DESK-08", "dd18b127", "A text exists in both languages as a pair where it is used or as a resource (no longer resx only); the setting Language takes effect at the next start (docs/LANGUAGES.md)."),
+        Chg("2026-12-22", "SHELL-08", "3a21acf7", "Where the header bar carries the open things as tabs (SHELL-21), they stand in the place of the breadcrumb."),
+        Chg("2026-12-22", "SHELL-17", "9e05fb7b", "The tools of the thing in front (SHELL-21) stand before the icons of the whole app and are not counted with them."),
+        Chg("2026-12-22", "LIST-09", "ec6d50e5", "Row actions may be quiet: with a mouse they show on the row that is pointed at or has the focus, on a touch screen always."),
+        Chg("2026-12-22", "LIST-17", "1643fdb7", "The folders a user made may stand in the menu as a tree in the rows of the menu, with a search field above it."),
+        Add("2026-12-22", "SHELL-21", "603241bb", "New: documents, connections and terminals that stay open are tabs in the header bar, with their state, an X, a plus and the tools of the one in front."),
+        Add("2026-12-22", "SHELL-22", "34fd63b6", "New: a button at the start of the header bar folds the menu to a rail of its icons."),
     ];
 }

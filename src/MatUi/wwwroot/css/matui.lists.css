@@ -121,7 +121,15 @@
 .mat-table__name { display: flex; align-items: center; gap: var(--mat-space-3); min-width: 0; font-weight: 600; }
 .mat-table__name small { display: block; color: var(--mat-text-muted); font-weight: 400; }
 .mat-table__name .mat-muted { font-weight: 400; } /* a part of the name that the group already says: .example.org after app */
+/* A tile at the start of the name (mat-item__tile, the same as in a list of rows) says what kind of thing the row is; with a colour of its own (data-colour, COLOR-10) it is tinted with it. */
+.mat-table__name > .mat-item__tile { flex: none; width: 30px; height: 30px; border-radius: var(--mat-radius-sm); font-size: 1rem; }
+.mat-item__tile[data-colour].is-coloured { background: color-mix(in srgb, var(--mat-swatch) 14%, var(--mat-surface)); color: var(--mat-swatch); }
 .mat-table__actions { display: flex; justify-content: flex-end; gap: var(--mat-space-1); }
+/* Quiet actions: with a mouse they show on the row the pointer is on and while the focus is in it; a touch screen always shows them (LIST-09). The room is kept, so nothing moves. */
+@media (hover: hover) and (pointer: fine) {
+  .mat-table__actions--quiet { opacity: 0; transition: opacity var(--mat-dur-fast) var(--mat-ease); }
+  .mat-table tr:is(:hover, :focus-within) .mat-table__actions--quiet, .mat-table__actions--quiet:has([aria-expanded="true"]) { opacity: 1; }
+}
 .mat-table td.mat-table__cell-actions { width: 1%; white-space: nowrap; }
 /* A table that is wider than its frame above 720 px leaves out the columns the phone leaves out (mat-hide-sm), the last one first, until it fits (TABLE-02,
    the script marks their cells is-col-hidden); it scrolls sideways only with data-table-scroll on the frame (TABLE-04: a table that cannot become cards). */
@@ -517,6 +525,7 @@ a.mat-item__main:active, button.mat-item__main:active, label.mat-item__main:acti
 /* Density compact with a mouse: the tile fits the lead */
 @media (pointer: fine) {
   :where(:root[data-density="compact"]) .mat-item__tile { width: 32px; height: 32px; font-size: 1rem; }
+  :where(:root[data-density="compact"]) .mat-table__name > .mat-item__tile { width: 26px; height: 26px; font-size: .9375rem; }
 }
 .mat-item__tile--accent { background: var(--mat-accent-soft-strong); color: var(--mat-accent-text); }
 .mat-item__tile--ok { background: var(--mat-success-bg); color: var(--mat-success-text); }
@@ -639,6 +648,17 @@ select.mat-item__input { width: calc(100% + 4px); margin-left: -4px; cursor: poi
 }
 .mat-tree--compact { --mat-tree-row-h: 30px; font-size: var(--mat-fs-sm); }
 .mat-tree--no-lines { --mat-tree-line: transparent; }
+/* In the menu (mat-nav, below its items): rows as high as the items, no guide lines, the chevron at the end like that of a parent in the menu */
+.mat-tree--nav { --mat-tree-line: transparent; --mat-tree-indent: 14px; --mat-tree-pad: var(--mat-nav-item-pad-x, var(--mat-space-3)); --mat-tree-row-h: var(--mat-control-h-sm); font-size: var(--mat-fs-sm); }
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-tree--nav { --mat-tree-pad: var(--mat-nav-item-pad-x, 10px); --mat-tree-row-h: 32px; }
+}
+.mat-tree--nav .mat-tree__row { padding-block: 0; border-radius: var(--mat-nav-item-radius, var(--mat-radius)); }
+.mat-tree--nav .mat-tree__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mat-tree--nav .mat-tree__toggle { order: 3; width: 20px; margin: 0; }
+.mat-tree--nav .mat-tree__item:not([aria-expanded]) > .mat-tree__row > .mat-tree__toggle { display: none; }
+.mat-tree--nav .mat-tree__row > .mat-nav__badge { margin-left: 0; }
+.mat-tree--nav .mat-tree__count { background: var(--mat-surface-3); color: var(--mat-text-muted); }
 /* without the script the groups are nested lists; with it the level of the item is the indentation of its row, so that the tint of a selected row reaches both edges */
 .mat-tree:not(.is-ready) .mat-tree__group { padding-left: var(--mat-tree-indent); }
 .mat-tree__item { outline: none; }
@@ -710,7 +730,10 @@ a.mat-tree__label:hover { text-decoration: none; }
 @media (max-width: 720px), (pointer: coarse) {
   .mat-tree { --mat-tree-indent: 28px; --mat-tree-row-h: 44px; }
   .mat-tree--compact { --mat-tree-row-h: 36px; }
+  .mat-tree--nav { --mat-tree-indent: 18px; }
+  .mat-tree--nav .mat-tree__toggle { width: 44px; margin-right: calc(var(--mat-space-2) * -1); }
   .mat-tree__toggle::before { content: ""; position: absolute; inset: 0 -8px; }
+  .mat-tree--nav .mat-tree__toggle::before { content: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mat-tree__row, .mat-tree__toggle > .mat-icon, .mat-tree__check { transition: none; }

@@ -8611,8 +8611,8 @@ function seenAt(page, selector) {
         expect(await page.locator('main h1').count(), 1, 'h1');
         expect(await page.locator('a.mat-tab.is-active[href="/Studio/Brand/Components"]').count(), 1, 'the tab');
         expect(await page.locator('a.mat-nav__item.is-active[href="/Studio/Brand"]').count(), 1, 'the menu item');
-        expect(await page.locator('[data-prop-row]').count(), 71, 'rows');
-        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 17, 'previews');
+        expect(await page.locator('[data-prop-row]').count(), 75, 'rows');
+        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 18, 'previews');
         expect(await page.locator('form [data-brand-preview]').count(), 0, 'a preview is not in the form');
         expect(await page.locator('[data-prop-group="btn"] .mat-btn').count() > 0, true, 'the real buttons of the documentation');
         expect(await page.locator('[data-prop-group="dialog"] dialog.mat-dialog:visible').count(), 1, 'the dialog is drawn');
@@ -8731,7 +8731,7 @@ function seenAt(page, selector) {
         await page.waitForURL('**/Studio/Apps');
         await page.goto(BASE + '/Studio/Apps/Edit?id=' + appId, { waitUntil: 'networkidle' });
         expect(await page.locator('#overrides-title').count(), 1, 'the section');
-        expect(await page.locator(`[data-brand-preview][data-prop-group][data-app="${appId}"]`).count(), 17, 'previews of the app');
+        expect(await page.locator(`[data-brand-preview][data-prop-group][data-app="${appId}"]`).count(), 18, 'previews of the app');
         expect(await page.locator('[name="light:--mat-bg"]').count(), 0, 'no colours');
         await page.evaluate(() => document.querySelectorAll('.doc-overrides details').forEach(d => { d.open = true; }));
         await page.fill('#property-mat-card-radius', '0');
@@ -11335,6 +11335,146 @@ function seenAt(page, selector) {
       await frame.evaluate(() => window.MatUi.appMenu.item('grid', { checked: false }));
       await page.waitForFunction(n => window.menus.length > n, before, { timeout: 5000 });
       expect(await page.evaluate(() => window.menus[window.menus.length - 1][1].items[0].checked), false, 'Grid after the change');
+    });
+    await ctx.close();
+  }
+
+  // ------------------------------------------------------------------------------------------- a work area (SHELL-21, SHELL-22)
+  console.log('\nA work area: tabs in the header bar, the menu as a rail (SHELL-21, SHELL-22)');
+  {
+    const { ctx, page } = await open(desktopOptions, '/Components/worktabs');
+    const strip = '[data-worktabs][aria-label="Open connections"]';
+    const state = () => page.evaluate(sel => ({
+      front: [...document.querySelectorAll(sel + ' .mat-worktab.is-active .mat-worktab__title')].map(e => e.textContent),
+      selected: [...document.querySelectorAll(sel + ' [role=tab][aria-selected=true]')].map(e => e.id),
+      stop: [...document.querySelectorAll(sel + ' .mat-worktab__main')].filter(e => e.tabIndex === 0).map(e => e.id),
+      panels: ['start', 'web', 'office', 'backup'].filter(n => { const p = document.getElementById('wt-' + n + '-panel'); return p && !p.hidden; }),
+      focus: document.activeElement.id,
+    }), strip);
+    await check('one tab is in front, with its panel and the one tab stop', async () => {
+      expect(await state(), { front: ['web-server'], selected: ['wt-web'], stop: ['wt-web'], panels: ['web'], focus: '' }, 'at the start');
+    });
+    await check('a click brings a tab to the front', async () => {
+      await page.click('#wt-office');
+      expect(await state(), { front: ['Office PC'], selected: ['wt-office'], stop: ['wt-office'], panels: ['office'], focus: 'wt-office' }, 'after the click');
+    });
+    await check('the arrow keys walk along the strip and open nothing; Enter opens', async () => {
+      await page.keyboard.press('ArrowRight');
+      let s = await state();
+      expect([s.focus, s.front[0]], ['wt-backup', 'Office PC'], 'after Right');
+      await page.keyboard.press('ArrowRight');
+      expect((await state()).focus, 'wt-start', 'Right on the last goes to the first');
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      s = await state();
+      expect([s.focus, s.front[0], s.panels], ['wt-backup', 'backup-store', ['backup']], 'after End and Enter');
+    });
+    await check('Delete closes the tab: its neighbour comes to the front and has the focus; the start page has no X and stays', async () => {
+      await page.keyboard.press('Delete');
+      expect(await state(), { front: ['Office PC'], selected: ['wt-office'], stop: ['wt-office'], panels: ['office'], focus: 'wt-office' }, 'after Delete');
+      expect(await page.locator('#wt-backup-panel').count(), 0, 'the panel of the closed tab');
+      await page.focus('#wt-start');
+      await page.keyboard.press('Delete');
+      expect(await page.locator('#wt-start').count(), 1, 'the start page');
+    });
+    await check('a page can keep a tab open (mat:worktab-close is cancelable); a middle click and the X close it', async () => {
+      await page.evaluate(() => { window.asked = []; window.keep = e => { window.asked.push(e.detail.tab.querySelector('.mat-worktab__title').textContent); e.preventDefault(); }; document.addEventListener('mat:worktab-close', window.keep); });
+      await page.click(strip + ' .mat-worktab:has(#wt-office) .mat-worktab__close');
+      expect([await page.evaluate(() => window.asked), await page.locator('#wt-office').count()], [['Office PC'], 1], 'asked and kept');
+      await page.evaluate(() => document.removeEventListener('mat:worktab-close', window.keep));
+      await page.click('#wt-office', { button: 'middle' });
+      expect(await page.locator('#wt-office').count(), 0, 'after the middle click');
+      await page.click(strip + ' .mat-worktab:has(#wt-web) .mat-worktab__close');
+      const s = await state();
+      expect([s.front, s.panels], [['Start'], ['start']], 'the last one that is left');
+    });
+    await check('a tab the page adds works after MatUi.refresh()', async () => {
+      await page.evaluate(sel => {
+        const t = document.querySelector(sel + ' .mat-worktab').cloneNode(true), m = t.querySelector('.mat-worktab__main');
+        t.className = 'mat-worktab'; m.id = 'wt-added'; m.removeAttribute('aria-controls'); m.querySelector('.mat-worktab__title').textContent = 'Added';
+        document.querySelector(sel).appendChild(t); window.MatUi.refresh(); window.MatUi.worktabs.select(t);
+      }, strip);
+      expect((await state()).front, ['Added'], 'in front');
+    });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open({ viewport: { width: 1000, height: 800 } }, '/Preview?app=matmail&view=list&tabs=1');
+    await check('many tabs shrink, then the strip scrolls: the plus stays beside it, the wheel moves it, the tab in front is in view', async () => {
+      const m = await page.evaluate(() => {
+        const s = document.querySelector('[data-worktabs]'), one = s.querySelector('.mat-worktab:not(.mat-worktab--fixed)');
+        for (let i = 0; i < 12; i++) { s.appendChild(one.cloneNode(true)); }
+        window.MatUi.refresh();
+        window.MatUi.worktabs.select(s.lastElementChild);
+        const r = s.getBoundingClientRect(), last = s.lastElementChild.getBoundingClientRect(), plus = s.nextElementSibling.getBoundingClientRect(), bar = s.parentElement.getBoundingClientRect();
+        return { scrolls: s.scrollWidth > s.clientWidth, seen: last.right <= r.right + 1, beside: Math.abs(plus.left - r.right) < 12, inBar: plus.right <= bar.right, least: Math.round(last.width), page: document.documentElement.scrollWidth <= innerWidth };
+      });
+      expect(m, { scrolls: true, seen: true, beside: true, inBar: true, least: 132, page: true }, 'the strip');
+      const before = await page.evaluate(() => document.querySelector('[data-worktabs]').scrollLeft);
+      await page.hover('[data-worktabs] .mat-worktab:last-child');
+      await page.mouse.wheel(0, -300);
+      await page.waitForFunction(b => document.querySelector('[data-worktabs]').scrollLeft < b, before, { timeout: 3000 });
+      // tools that come into the bar make the strip narrower: the tab in front does not slide out of it
+      await page.evaluate(() => { const w = document.createElement('div'); w.className = 'mat-topbar__tools'; for (let i = 0; i < 6; i++) { w.innerHTML += '<button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="Tool"></button>'; } document.querySelector('.mat-topbar').appendChild(w); });
+      await page.waitForFunction(() => { const s = document.querySelector('[data-worktabs]').getBoundingClientRect(), t = document.querySelector('.mat-worktab.is-active').getBoundingClientRect(); return t.left >= s.left - 1 && t.right <= s.right + 1; }, null, { timeout: 3000 });
+    });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(desktopOptions, '/Preview?app=matmail&view=list');
+    const nav = () => page.evaluate(() => Math.round(document.querySelector('.mat-nav').getBoundingClientRect().width));
+    await check('the button folds the menu to its icons, says so and keeps the names', async () => {
+      expect(await nav(), 264, 'the open menu');
+      await page.click('[data-nav-fold]');
+      expect([await nav(), await page.getAttribute('[data-nav-fold]', 'aria-expanded')], [60, 'false'], 'the rail');
+      expect(await page.getAttribute('.mat-nav__item[href*="dashboard"]', 'title'), 'Dashboard', 'the tooltip');
+      expect(await page.locator('.mat-nav').getByRole('link', { name: 'Dashboard' }).count(), 1, 'the name for screen readers');
+      expectTrue(await page.evaluate(() => { const n = document.querySelector('.mat-nav'); return n.scrollWidth <= n.clientWidth && [...n.querySelectorAll('.mat-nav__item, .mat-user, .mat-theme')].filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= 60; }); }), 'everything fits into the rail');
+    });
+    await check('it is folded from the first frame of the next page, and only in this app', async () => {
+      await page.addInitScript(() => { new MutationObserver((_, o) => { if (document.body) { window.atFirst = document.documentElement.getAttribute('data-nav'); o.disconnect(); } }).observe(document, { childList: true, subtree: true }); });
+      await page.goto(BASE + '/Preview?app=matmail&view=gallery');
+      expect([await page.evaluate(() => window.atFirst), await nav()], ['rail', 60], 'the next page');
+      await page.goto(BASE + '/Preview?app=matpaper&view=list');
+      expect(await nav(), 264, 'another app');
+      await page.goto(BASE + '/Preview?app=matmail&view=list');
+    });
+    await check('a parent in the rail unfolds the menu and opens its children', async () => {
+      await page.click('.mat-nav__parent');
+      expect([await nav(), await page.getAttribute('.mat-nav__parent', 'aria-expanded'), await page.getAttribute('.mat-nav__item[href*="dashboard"]', 'title')], [264, 'true', null], 'the open menu');
+    });
+    await check('MatUi.nav.fold and the event mat:nav-fold', async () => {
+      expect(await page.evaluate(() => { const heard = []; document.documentElement.addEventListener('mat:nav-fold', e => heard.push(e.detail.folded)); window.MatUi.nav.fold(true); window.MatUi.nav.fold(true); window.MatUi.nav.fold(false); return [heard, window.MatUi.nav.folded()]; }), [[true, false], false], 'heard');
+    });
+    await check('what the user chose wins over the start of the page', async () => {
+      await page.goto(BASE + '/Preview?app=matmail&view=list&nav=rail');
+      expect(await nav(), 264, 'left open by the user');
+    });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(phoneOptions, '/Preview?app=matmail&view=list&tabs=1&nav=rail');
+    await check('on a phone the menu is the drawer with its words, the burger stands for the fold button, and the X of a tab is 44 px', async () => {
+      await page.click('.mat-burger');
+      await page.waitForFunction(() => document.querySelector('.mat-nav').getBoundingClientRect().left >= 0);
+      expect(await page.evaluate(() => [document.querySelector('.mat-nav').offsetWidth > 250, document.querySelector('.mat-nav__item[href*="dashboard"] > span').offsetWidth > 40, getComputedStyle(document.querySelector('.mat-topbar__fold')).display]), [true, true, 'none'], 'the drawer');
+      const x = await page.evaluate(() => { const r = document.querySelector('.mat-worktab__close').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+      expect(x, [44, 44], 'the X');
+    });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(desktopOptions, '/Components/table');
+    await check('quiet row actions show on the row of the mouse and of the focus, and nothing moves (LIST-09)', async () => {
+      const opacity = n => page.evaluate(i => getComputedStyle(document.querySelectorAll('.mat-table__actions--quiet')[i]).opacity, n);
+      const seen = (n, v) => page.waitForFunction(([i, o]) => getComputedStyle(document.querySelectorAll('.mat-table__actions--quiet')[i]).opacity === o, [n, v], { timeout: 3000 });
+      expect([await opacity(0), await opacity(1)], ['0', '0'], 'at rest');
+      const before = await page.evaluate(() => document.querySelector('.mat-table__actions--quiet').getBoundingClientRect().width);
+      await page.locator('tr:has(.mat-table__actions--quiet)').first().hover();
+      await seen(0, '1');
+      expect([await opacity(1), await page.evaluate(() => document.querySelector('.mat-table__actions--quiet').getBoundingClientRect().width)], ['0', before], 'the other row, the room');
+      await page.locator('tr:has(.mat-table__actions--quiet) a').nth(1).focus();
+      await seen(1, '1');
     });
     await ctx.close();
   }

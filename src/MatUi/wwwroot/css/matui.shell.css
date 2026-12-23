@@ -197,6 +197,7 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 .mat-nav__branch.is-current > .mat-nav__parent { color: var(--mat-accent-text); }
 /* the sum of the children's badges stands in for them while the branch is closed */
 .mat-nav__branch.is-open > .mat-nav__parent .mat-nav__badge--sum { display: none; }
+.mat-nav__branch.is-open > .mat-nav__parent .mat-nav__badge--sum + .mat-nav__chev { margin-left: auto; }
 .mat-nav__sub {
   display: grid;
   grid-template-rows: 0fr;
@@ -254,6 +255,10 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 .mat-menu__item[aria-checked="true"] .mat-menu__check { visibility: visible; }
 .mat-menu__item .mat-nav__badge + .mat-menu__check { margin-left: var(--mat-space-2); }
 .mat-menu__item > span:not([class]) { flex: 1 1 auto; }
+
+/* ---- A search field and a tree in the menu (LIST-17): the user's own things below the items of the app (folders, servers, notebooks). The tree is a mat-tree with mat-tree--nav. ---- */
+.mat-nav__find { flex: none; padding: var(--mat-space-3) 0 var(--mat-space-1); }
+.mat-nav__find .mat-input-icon { display: flex; }
 
 /* The switcher at the foot of the menu (SHELL-15), directly above the user; the foot keeps its order whatever order the markup has. */
 .mat-nav__switch--foot { padding: 0; }
@@ -444,6 +449,76 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
   .mat-topbar__search .mat-search:not(.is-full) .mat-search__open { display: inline-flex; }
 }
 
+/* ---- Open things as tabs (SHELL-21): documents, connections, terminals that stay open while the user goes from one to the other. The strip stands in the header bar,
+   in the place of the breadcrumb. A tab is a box with two buttons beside each other: the tab itself and its X.
+     <header class="mat-topbar mat-topbar--tabs"> burger or fold button, .mat-worktabs, the button that opens one more, .mat-topbar__tools, .mat-topbar__actions
+   The tabs shrink to a least width, then the strip scrolls; the button beside it stays where it is. ---- */
+/* @prop worktabs | --mat-worktabs-tab-max-width | length | 220px | Greatest width of a tab; a longer name ends in dots. */
+/* @prop worktabs | --mat-worktabs-tab-min-width | length | 132px | Width to which the tabs shrink before the strip scrolls. */
+/* @prop worktabs | --mat-worktabs-radius | length | var(--mat-radius) | Corner radius of a tab. */
+.mat-topbar--tabs { gap: var(--mat-space-1); }
+.mat-worktabs {
+  display: flex; align-items: center; gap: var(--mat-space-1);
+  flex: 0 1 auto; min-width: 0; height: var(--mat-topbar-h);
+  padding: 0 var(--mat-space-1);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.mat-worktabs::-webkit-scrollbar { display: none; }
+.mat-worktab {
+  position: relative; display: flex; align-items: center;
+  flex: 0 1 auto; min-width: var(--mat-worktabs-tab-min-width, 132px); max-width: var(--mat-worktabs-tab-max-width, 220px);
+  height: var(--mat-control-h);
+  border-radius: var(--mat-worktabs-radius, var(--mat-radius));
+  color: var(--mat-text-muted);
+  transition: background var(--mat-dur-fast) var(--mat-ease), color var(--mat-dur-fast) var(--mat-ease);
+}
+.mat-worktab:hover { background: var(--mat-surface-3); color: var(--mat-text); }
+/* the tab in front lies on the bar like a card on the page */
+.mat-worktab.is-active { background: var(--mat-surface); color: var(--mat-text); box-shadow: 0 0 0 1px var(--mat-border), var(--mat-shadow-1); }
+.mat-worktab.is-active .mat-worktab__main > .mat-icon { color: var(--mat-accent-text); }
+.mat-worktab__main {
+  display: flex; align-items: center; gap: var(--mat-space-2);
+  flex: 1 1 auto; min-width: 0; height: 100%;
+  padding: 0 var(--mat-space-3);
+  border: 0; border-radius: inherit; background: transparent;
+  color: inherit; font: inherit; font-size: var(--mat-fs-sm); font-weight: 560; text-align: left; text-decoration: none; cursor: pointer;
+}
+.mat-worktab__main:hover { color: inherit; text-decoration: none; }
+.mat-worktab__main:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--mat-accent) 70%, transparent); }
+.mat-worktab__main:has(+ .mat-worktab__close) { padding-right: var(--mat-space-1); }
+.mat-worktab__title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The state of what is open: a dot after the name, with its words for screen readers inside (COLOR-04) */
+.mat-worktab__state { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--mat-text-faint); }
+.mat-worktab__state--ok { background: var(--mat-success); }
+.mat-worktab__state--warn { background: var(--mat-warning); }
+.mat-worktab__state--error { background: var(--mat-danger); }
+.mat-worktab__state--busy { background: var(--mat-warning); animation: mat-pulse 1.2s ease-in-out infinite; }
+.mat-worktab__close {
+  display: inline-grid; flex: none; place-items: center;
+  width: 22px; height: 22px; margin-right: 6px; padding: 0;
+  border: 0; border-radius: var(--mat-radius-sm); background: transparent; color: var(--mat-text-muted); cursor: pointer;
+}
+.mat-worktab__close:hover { background: var(--mat-surface-3); color: var(--mat-text); }
+.mat-worktab:not(.is-active) .mat-worktab__close:hover { background: var(--mat-surface); }
+.mat-worktab__close > .mat-icon { font-size: 14px; }
+/* A place that is always there (the start page): first, as wide as its name, without an X */
+.mat-worktab--fixed { flex: none; min-width: 0; }
+/* What the thing in front can do, at the end of the bar: icon buttons in groups with a line between them. Before the icons of the whole app (SHELL-17), whatever the markup says. */
+.mat-topbar__tools { order: 1; display: flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
+.mat-topbar__tools ~ .mat-topbar__actions, .mat-topbar:has(> .mat-topbar__tools) > .mat-topbar__actions { margin-left: 0; }
+.mat-topbar__tools > .mat-btn { position: relative; }
+.mat-topbar__sep { flex: none; width: 1px; height: 18px; margin: 0 6px; background: var(--mat-border-strong); }
+/* The button that folds the menu to its icons (SHELL-22) stands where the burger stands on a phone; there the burger takes its place. */
+.mat-topbar > .mat-topbar__fold { flex: none; margin-left: calc(var(--mat-space-2) * -1); color: var(--mat-text-muted); }
+@media (pointer: coarse) {
+  .mat-worktab { min-width: max(var(--mat-worktabs-tab-min-width, 132px), 156px); height: 44px; }
+  .mat-worktab--fixed { min-width: 44px; }
+  .mat-worktab__close { width: 44px; height: 44px; margin-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .mat-worktab__state--busy { animation: none; } }
+
 .mat-page {
   width: 100%;
   max-width: var(--mat-content-max);
@@ -507,6 +582,7 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
   /* The drawer and its backdrop cover the top bar (which has the burger): the logo stays visible above the items, and the X closes it. */
   .mat-backdrop { z-index: calc(var(--mat-z-topbar) + 1); }
   .mat-nav__brand > .mat-nav__close { display: inline-flex; }
+  .mat-topbar > .mat-topbar__fold { display: none; }
   .mat-nav {
     position: fixed;
     z-index: calc(var(--mat-z-topbar) + 2);
@@ -582,4 +658,35 @@ html.mat-lock { overflow: hidden; }
     min-height: var(--mat-nav-item-height, 32px);
     padding: 0 var(--mat-nav-item-pad-x, 10px);
   }
+}
+
+/* ---- The menu as a rail (SHELL-22): folded to its icons to give the content the room. data-nav="rail" on <html>, set by the button data-nav-fold and remembered per app
+   (matui.boot.js sets it before the page is drawn). Every item keeps its name for screen readers and gets it as a tooltip; what cannot be an icon is left out: the headings
+   become a line, a count becomes a dot, the search and the tree of the menu are gone until the menu is unfolded, and a parent unfolds it. Below 901 px the menu is the drawer
+   and never a rail. ---- */
+/* @prop nav | --mat-nav-rail-width | length | 60px | Width of the menu when it is folded to its icons. */
+@media (min-width: 901px) {
+  :root[data-nav="rail"] .mat-app { grid-template-columns: var(--mat-nav-rail-width, 60px) minmax(0, 1fr); }
+  :root[data-nav="rail"] .mat-nav__brand { justify-content: center; padding-inline: 0; }
+  :root[data-nav="rail"] .mat-nav__scroll { scrollbar-width: none; }
+  :root[data-nav="rail"] :is(.mat-nav__brand a > span:last-child, .mat-nav__item > span:not([class]), .mat-switcher__text, .mat-user__text) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  :root[data-nav="rail"] :is(.mat-nav__find, .mat-nav .mat-tree, .mat-nav__chev, .mat-nav__sub, .mat-nav__group > *, .mat-switcher__chev, .mat-user__chev, .mat-nav__version, .mat-nav__badge--plain) { display: none; }
+  :root[data-nav="rail"] :is(.mat-nav__item, .mat-switcher, .mat-user) { justify-content: center; gap: 0; padding-inline: 0; }
+  :root[data-nav="rail"] .mat-user { flex: none; width: 100%; }
+  :root[data-nav="rail"] .mat-switcher { min-height: var(--mat-control-h); padding-block: 0; }
+  :root[data-nav="rail"] .mat-switcher__icon { background: transparent; }
+  :root[data-nav="rail"] .mat-nav__account { flex-direction: column; }
+  /* a heading is the line between two groups, the first one is nothing */
+  :root[data-nav="rail"] .mat-nav__group { height: 1px; margin: var(--mat-space-2) var(--mat-space-2); padding: 0; overflow: hidden; background: var(--mat-border); font-size: 0; }
+  :root[data-nav="rail"] .mat-nav__list > .mat-nav__group:first-child { visibility: hidden; margin-block: 0; }
+  /* a count is a dot at the corner of the icon; a neutral number asks for nothing and is left out */
+  :root[data-nav="rail"] .mat-nav__item > .mat-nav__badge { position: absolute; top: 5px; left: calc(50% + 5px); min-width: 0; width: 9px; height: 9px; margin: 0; padding: 0; overflow: hidden; font-size: 0; box-shadow: 0 0 0 2px var(--mat-nav-bg); }
+  :root[data-nav="rail"] .mat-nav__badge--warn { background: var(--mat-warning); }
+  :root[data-nav="rail"] .mat-nav__badge--ok { background: var(--mat-success); }
+  :root[data-nav="rail"] .mat-nav__badge--info { background: var(--mat-info); }
+  /* the parent of the current page stands in for it */
+  :root[data-nav="rail"] .mat-nav__branch.is-current > .mat-nav__parent { background: var(--mat-accent-soft-strong); }
+  :root[data-nav="rail"] .mat-nav__branch.is-current > .mat-nav__parent > .mat-icon { color: var(--mat-accent-text); }
 }

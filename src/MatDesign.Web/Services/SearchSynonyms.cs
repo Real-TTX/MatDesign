@@ -25,6 +25,7 @@ public static class SearchSynonyms
         G("radio", "radio radiobutton optionsfeld optionsschaltfläche"),
         G("tooltip", "tooltip hinweis kurzinfo quickinfo tip"),
         G("tabs", "tabs tab reiter registerkarte"),
+        G("rail", "rail collapse fold einklappen ausklappen iconleiste symbolleiste minimieren"),
         G("datepicker", "datepicker date datum datumsfeld kalender calendar datumswahl"),
         G("timepicker", "time zeit uhrzeit zeitwahl timepicker"),
         G("upload", "upload datei hochladen dateiupload dropzone anhang attachment file"),
