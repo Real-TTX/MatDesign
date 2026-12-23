@@ -262,5 +262,9 @@ public static partial class RuleChanges
         // ---- the pages and the long menu of a desktop program (docs/DESKTOP.md): the rules of the web carried over to the blocks of its library
         Add("2026-12-22", "DESK-12", "6521a987", "The pages of a program: the frame of the web with toolbar, actions left and pager right, errors at the field; filters and order may be choices in the toolbar."),
         Add("2026-12-22", "DESK-13", "0aa9a0cb", "A long menu has groups and counts; on the rail a group is a line and a count a dot whose tooltip says it in words."),
+
+        // ---- a desktop program and its server, a list and its details (docs/DESKTOP.md)
+        Add("2026-12-23", "DESK-14", "a9735a7a", "A program signs in to its server in the browser and gets a key for this computer, which lies in the store of the user, never in plain text in a file."),
+        Add("2026-12-23", "DESK-15", "88486043", "A list may show the details of the chosen entry beside it, read only, from 1100 px on; Open leads to the page."),
     ];
 }

@@ -25,7 +25,8 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 
 - **Copy, do not reference** (`CODE-03`). `node tools/matdesktop-copy.js <folder of the program's project>` writes the files into `<folder>/MatDesktop/`, each with the line
   `// MatDesktop <version> – a copy from MatDesign, do not edit here` (an XML comment in `.axaml`), a manifest `matdesktop.version` with the SHA-256 of each file, and removes the files of an
-  older copy. The version is `MatDesktopVersion` (0.7.0; its README lists what each version brought).
+  older copy. The version is `MatDesktopVersion` (0.8.0; its README lists what each version brought). **A program of two projects**, a core without a user interface and the program that references it, runs it
+  twice: `<App>.Core --client` (the sign-in and the store of the key) and `<App> --no-client` (everything else), so that no type is in both.
 - **Generated from MatUi, never by hand.** `node tools/desktop.js` writes `Tokens/MatTokens.g.cs` from `matui.tokens.css` (the colours of light and dark, the sizes, the type, the motion and
   the rules by which the accent tokens are derived) and `Themes/MatIcons.axaml` from the sprite (every symbol as a geometry `MatIcon.<name>`), and the same icons as plain segments for WinForms (`Tokens/MatIconPaths.g.cs`: MoveTo, LineTo, CubicTo, Close; a test holds them to the geometries). CI runs it and fails on a difference.
   **A desktop window is used with a mouse, so the sizes are those of MatUi's compact density with a fine pointer**: controls 34 px, body type 14 px, the radii and the spacing of the tokens.
@@ -48,6 +49,31 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   business layer at its field, on the tab that opens for it; `takeFocus: false` when it comes late, from a server) and `MatPage.FormActions`. Edit and Delete act on `MatEntryList.ChosenKey`, always the row
   chosen on screen. `MatStatTile` is a figure of a start page, `MatEmptyState` a list that has nothing yet, `MatIconLabel` the content of a button, `MatSpinner` something that works. The README has the
   code.
+- **A list with its details** (`DESK-15`): `MatMasterDetail` puts the page of the list and a `MatDetailPane` beside each other, when there is room for both and the person wants to see them:
+
+  ```csharp
+  var pane = new MatDetailPane();
+  pane.OpenRequested += (_, _) => Open(list.Table.SelectedItem);
+  list.Table.SelectionChanged += (_, _) => ShowDetails(list.Table.SelectedItem);          // Kind, Title, ClearSections, AddSection
+  var content = new MatMasterDetail { Master = page, Detail = pane, IsDetailOpen = settings.ShowsDetails };
+  content.DetailOpenChanged += (_, _) => settings.ShowsDetails = content.IsDetailOpen;
+  ```
+- **Signing in to a server** (`DESK-14`): `MatDeviceClient` goes the whole way (the server gives a code and a page, the browser opens, the program polls until the person has decided) and `MatTokenStore` keeps the key
+  of this computer (DPAPI, the keychain; on Linux `IsProtected` is false and the program says so). Both need nothing but System, name no program and have no words of their own: every end is an `Outcome`,
+  and the program has the sentence. The server has the two addresses `device/start` and `device/poll` under its API path (`BasePath`); an error is read from `code` (problem details) or from `error`.
+
+  ```csharp
+  using var client = new MatDeviceClient(new MatDeviceClientOptions(serverUrl, "example-desktop", MatDeviceClient.DefaultDeviceName("Example")));
+  var result = await client.SignInAsync(progress: new Progress<MatDeviceStart>(start => page.ShowCode(start.UserCode, start.VerificationUrl)), cancellationToken: cancel.Token);
+  if (result.Outcome != MatDeviceOutcome.SignedIn)
+  {
+      page.Message.Show(SentenceFor(result.Outcome), MatInfoSeverity.Error);                // the log gets result.Detail: no key is in it
+      return;
+  }
+
+  var store = new MatTokenStore("com.example.desktop.server");
+  settings.Key = store.Save(connectionId, result.Token!);                                   // later: store.Read(connectionId, settings.Key), store.Delete(connectionId)
+  ```
 - **Document programs** (`DESK-11`, section 2a): `MatRibbon` draws a `MatRibbonDefinition` (tabs, groups and items as plain C#, free of any user interface, so that a web app can draw
   the same definition), `MatBackstage` is the view behind the file tab, `MatStatusBar` the bar under the document with the zoom, `MatQuickAccess` the small buttons of the title bar.
 - **The tray**: `MatTrayMenu` builds the menu of `TRAY-01` in its order whatever order a program adds its items in (and has no Uninstall), `MatTray` shows it with Avalonia's tray icon and
@@ -81,6 +107,11 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   line below it the actions (New, Edit, a gap of 32, Delete) at the left and the pager at the right. In a window the filters and the order may be choices in the toolbar: they act at once, and there is no link
   to share (`LIST-03` keeps them in dialogs on the web). A row is chosen with the tint and the line of the accent (`COLOR-08`) and opened by a double click or Enter. An error of a form stands at its field,
   opens the tab the field is on and puts the focus into the field (`FORM-24`); an error without a field, or whose field is hidden, stands in the message line.
+- **A list may have details beside it** (`DESK-15`, May), the preview of the web (`LIST-20`) in a window: 420 px at the right, on the second surface behind a line, from 1100 px that list and details have together (the menu
+  is not counted: with the open menu of 248 px a window of 1348). They only show; `Open` leads to the page, and so do a double click and Enter in the list, at every width. F6 goes to and fro, Escape closes them.
+  A button of the page opens them again (the icon `sidebar`), and the program remembers the choice.
+- **Sign in in the browser** (`DESK-14`, Should). The page Connections asks for the address of the server, then the browser does the rest: no password and no key in the program. While it waits the page shows the code, a button
+  that opens the page again and Cancel. The key goes into the store of the user and nowhere else; an agent without a person in front of it is paired with a code instead (`AGENT-02`, `AGENT-03`).
 - **One instance** (`DESK-05`). A named mutex and a named pipe per user (ThixClip: `ThixClip.ShowWindow.<user>`); the second process writes to the pipe (show the window) and ends. On
   macOS and Linux a lock file in the data folder and a Unix socket do the same.
 - **Close hides, Quit ends** (`DESK-06`). `ShutdownMode.OnExplicitShutdown`. Close, Escape in the main window and Alt+F4 hide the window. Only **Quit / Beenden** in the tray menu (and the app
@@ -312,7 +343,7 @@ dark mode:
   `dotnet test tests/MatDesktop.Tests --filter GalleryTests` writes `matdesktop-{info,setup-welcome,setup-connect,setup-options,setup-progress,setup-finish,setup-uninstall,main-open,main-folded,notification}-{light,dark}.png`
   and the tray icons `matdesktop-tray[-macos]-{running,waiting,stopped,notsetup}.png`; the window of a document program is a sample word processor in German ("Writer",
   `Quartalsbericht.docx`): `matdesktop-{ribbon,ribbon-narrow,ribbon-keytips,ribbon-insert,ribbon-collapsed,backstage}-{light,dark}.png`.
-  The pages and the long menu are a made-up program "Example": `matdesktop-{pages-list,pages-form,pages-today,pages-narrow,pages-form-narrow,nav-groups,nav-rail}-{light,dark}.png`.
+  The pages and the long menu are a made-up program "Example": `matdesktop-{pages-list,pages-form,pages-today,pages-narrow,pages-form-narrow,master-detail,master-detail-narrow,nav-groups,nav-rail}-{light,dark}.png`.
 
 On this site the pictures are data: `src/MatDesign.Web/Services/DesktopFigures.cs` (page, file, alt text, caption, size, rules, the dark twin) and the files in
 `src/MatDesign.Web/wwwroot/img/desktop` (named `app-*` for the desktop program, `agent-*` for the agent, `matdesktop-*` for MatDesktop). A new picture is a line there and its files; `DesktopPagesTests` holds the list, the

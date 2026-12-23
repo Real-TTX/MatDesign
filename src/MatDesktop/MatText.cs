@@ -136,6 +136,11 @@ public static class MatText
         ["pager.previous"] = "Previous page",
         ["pager.next"] = "Next page",
 
+        // the details beside a list (DESK-15)
+        ["detail.open"] = "Open",
+        ["detail.close"] = "Close details",
+        ["detail.keys"] = "F6 goes between the list and the details",
+
         // the setting of the language (DESK-08, MatLanguageRow)
         ["language.title"] = "Language",
         ["language.description"] = "The language of the program.",
@@ -259,6 +264,10 @@ public static class MatText
         ["pager.position"] = "Seite {0} von {1}",
         ["pager.previous"] = "Vorherige Seite",
         ["pager.next"] = "Nächste Seite",
+
+        ["detail.open"] = "Öffnen",
+        ["detail.close"] = "Details schließen",
+        ["detail.keys"] = "F6 wechselt zwischen Liste und Details",
 
         ["language.title"] = "Sprache",
         ["language.description"] = "Die Sprache des Programms.",

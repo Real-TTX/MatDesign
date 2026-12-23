@@ -17,10 +17,10 @@ public sealed partial class DesktopPagesTests(WebApplicationFactory<Program> fac
     private static readonly string[] Areas = ["DESK", "TRAY", "SETUP", "AGENT"];
 
     /// <summary>The desktop rules that came after the first day (2026-11-15).</summary>
-    private static readonly Dictionary<string, string> AddedOn = new() { ["DESK-11"] = "2026-11-18", ["DESK-12"] = "2026-12-22", ["DESK-13"] = "2026-12-22", ["SETUP-08"] = "2026-11-19" };
+    private static readonly Dictionary<string, string> AddedOn = new() { ["DESK-11"] = "2026-11-18", ["DESK-12"] = "2026-12-22", ["DESK-13"] = "2026-12-22", ["DESK-14"] = "2026-12-23", ["DESK-15"] = "2026-12-23", ["SETUP-08"] = "2026-11-19" };
 
-    /// <summary>The rules that apply what the owner decided for the web and the menu (LIST, FORM, SHELL, DESK-04) to the pages of a program: the design's, not decisions of their own.</summary>
-    private static readonly string[] OfTheDesign = ["DESK-12", "DESK-13"];
+    /// <summary>The rules that apply what the owner decided for the web, the menu and the agents (LIST, FORM, SHELL, DESK-04, AGENT-02, AGENT-03) to the pages of a program and its server: the design's, not decisions of their own.</summary>
+    private static readonly string[] OfTheDesign = ["DESK-12", "DESK-13", "DESK-14"];
 
     private static readonly (string Url, string Page, string Area)[] PageList =
     [
@@ -86,7 +86,7 @@ public sealed partial class DesktopPagesTests(WebApplicationFactory<Program> fac
         var blank = TenantWords.For(Tenant.For("Acme Industries", DesignTemplates.BlankId), "Acme CRM");
         foreach (var rule in Areas.SelectMany(RuleBook.In))
         {
-            // the owner decided them (2026-11-15); a May is never the owner's, so the one optional rule is the design's, and so are the ones that carry the rules of the web over
+            // the owner decided them (2026-11-15); a May is never the owner's, so the optional rules are the design's, and so are the ones that carry the rules of the web over
             Assert.Equal(rule.Level == RuleLevel.May || OfTheDesign.Contains(rule.Id) ? RuleBook.Design : RuleBook.Owner, rule.Source);
             // this site cannot run a desktop program: a reviewer checks them
             Assert.StartsWith("Review", rule.Check, StringComparison.Ordinal);
@@ -98,7 +98,7 @@ public sealed partial class DesktopPagesTests(WebApplicationFactory<Program> fac
                 Assert.DoesNotContain(MatWords.Find(text ?? string.Empty), f => f.Kind != MatWords.Toolkit);
             }
 
-            // added on the day the owner decided them (DESK-11 for the document programs 2026-11-18, the install options of SETUP-08 2026-11-19) or written down (the pages and the long menu, DESK-12 and DESK-13, 2026-12-22); a later line only changes them
+            // added on the day the owner decided them (DESK-11 for the document programs 2026-11-18, the install options of SETUP-08 2026-11-19) or written down (the pages and the long menu, DESK-12 and DESK-13, 2026-12-22; the sign-in and the details beside a list, DESK-14 and DESK-15, 2026-12-23); a later line only changes them
             var lines = RuleChanges.For(rule.Id);
             Assert.Equal(RuleChangeKind.Added, lines[0].Kind);
             Assert.Equal(AddedOn.GetValueOrDefault(rule.Id, "2026-11-15"), lines[0].Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));

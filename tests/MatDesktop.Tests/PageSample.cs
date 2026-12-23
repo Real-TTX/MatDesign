@@ -98,6 +98,55 @@ internal static class PageSample
         return (page, list);
     }
 
+    /// <summary>The list page with the details of the chosen invoice beside it.</summary>
+    public static (MatMasterDetail Split, MatEntryList<SampleInvoice> List, MatDetailPane Pane) MasterDetailPage()
+    {
+        var (page, list) = ListPage();
+        var pane = new MatDetailPane { Kind = "Invoice" };
+        list.Table.SelectionChanged += (_, _) => Fill(list.Table.SelectedItem);
+        Fill(list.Table.SelectedItem);
+        var split = new MatMasterDetail { Master = page, Detail = pane };
+        var details = new Button { Content = new MatIconLabel("sidebar", "Details") { IsIconMirrored = true } };
+        details.Click += (_, _) => split.IsDetailOpen = !split.IsDetailOpen;
+        details[!Visual.IsVisibleProperty] = split[!MatMasterDetail.IsDetailAvailableProperty];
+        page.AddHeaderButton(details);
+        return (split, list, pane);
+
+        void Fill(SampleInvoice? invoice)
+        {
+            pane.ClearSections();
+            if (invoice is null)
+            {
+                pane.Title = "None chosen";
+                return;
+            }
+
+            pane.Title = invoice.Number;
+            pane.AddSection(null, new MatStatePill(invoice.State, invoice.Icon, invoice.Tone))
+                .AddSection(null, new MatFacts { LabelWidth = 120, Facts = [new("Customer", invoice.Customer), new("Subject", invoice.Subject), new("Date", invoice.Date), new("Payment", "14 days"), new("Amount", invoice.Amount)] })
+                .AddSection("Lines", Lines(("2 × Turntable, set up", "98.00 €"), ("1 × Cable, 3 m", "14.50 €"), ("1 × Way to the customer", "37.00 €")))
+                .AddSection("What happened", new MatFacts { LabelWidth = 120, Facts = [new("14 Dec 2026", "Written by Anna"), new("12 Dec 2026", "Quote AN-2026-0061 accepted")] });
+        }
+
+        static StackPanel Lines(params (string Text, string Amount)[] lines)
+        {
+            var panel = new StackPanel();
+            foreach (var (text, amount) in lines)
+            {
+                var number = MatTable.NumberCell(amount);
+                Grid.SetColumn(number, 1);
+                panel.Children.Add(new Border
+                {
+                    BorderThickness = new Thickness(0, panel.Children.Count == 0 ? 0 : 1, 0, 0),
+                    Padding = new Thickness(0, 9),
+                    Child = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { new TextBlock { Text = text }, number } },
+                }.Use(Border.BorderBrushProperty, "Mat.Border"));
+            }
+
+            return panel;
+        }
+    }
+
     /// <summary>The form page and its fields: two tabs, an error at a field.</summary>
     public static (MatPage Page, MatFormFields Fields, TabControl Tabs) FormPage()
     {

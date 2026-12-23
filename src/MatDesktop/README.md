@@ -17,6 +17,8 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | The menu as data: groups with a title, entries with a count, what stands below the line (what a web app could draw too) | `MatNavModel.cs` (only System), `Controls/MatNav.cs` | `DESK-13`, `DESK-07` |
 | The page of a program: title, sentence, message, toolbar, content, actions at the left and the pager at the right | `Controls/MatPage.cs`, `MatInfoBar.cs`, `MatActionBar.cs` | `DESK-12`, `FORM-01` |
 | The list: search and filters, the table in a card, the pager, the three joined for a list in memory | `Controls/MatListToolbar.cs`, `MatTable.cs`, `MatPager.cs`, `MatEntryList.cs` | `DESK-12`, `LIST-02`, `LIST-06`, `COLOR-08` |
+| A list with the details of the chosen entry beside it: the two columns, the pane with its head and its sections | `Controls/MatMasterDetail.cs`, `MatDetailPane.cs` | `DESK-15`, `LIST-20` |
+| The sign-in at a server in the browser, and the store of the key it gives (DPAPI on Windows, the keychain on macOS) | `Client/MatDeviceClient.cs`, `MatTokenStore.cs` (only System) | `DESK-14` |
 | The fields of a form with the error at its field, on the tab that opens for it | `Controls/MatFormFields.cs` | `DESK-12`, `FORM-03` |
 | A state as a pill, a figure as a tile, an empty state, an icon with its word, a spinner; the tones they share | `Controls/MatStatePill.cs`, `MatEmptyState.cs`, `MatIconLabel.cs`, `MatSpinner.cs` | `TABLE-03`, `COLOR-04` |
 | The menu of the program in the menu bar of macOS (About, the settings, hide, quit) | `MatAppMenu.cs` | `DESK-03`, `DESK-08` |
@@ -43,9 +45,18 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.5.1 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.8.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
+
+   **A program of two projects**, a core without a user interface that the program references, copies it in two parts, so that no type is in both assemblies (the compiler would warn, `CS0436`):
+
+   ```
+   node tools/matdesktop-copy.js <repo>/src/Example.Core --client        # Client/*.cs and MatDesktopInfo.cs: only System, no package
+   node tools/matdesktop-copy.js <repo>/src/Example --no-client          # everything else
+   ```
+
+   Together they are the whole package; run both with the same MatDesign, each folder has its own `matdesktop.version`. A program that had the whole copy loses the two parts of the core with `--no-client`.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
 
    ```csharp
@@ -171,6 +182,90 @@ not `IsVisible`. A `MatInfoBar` elsewhere has a `Margin`; the `Spacing` of its p
 In XAML a field has its name in `mat:MatFormFields.Field="ServerUrl"`, and `MatFormFields.ShowError(page, field, message)` finds it. `Section`, `Row`, `SwitchRow` and `Pair` are the parts of a longer form.
 The other blocks: `new MatIconLabel("plus", "New")` is the content of a button, `MatStatTile` a figure (`tile.Show("1,204.50 €", "3 invoices")`), `MatSpinner` something that works beside its words,
 `MatInfoBar` a message anywhere else.
+
+### A list with its details (DESK-15)
+
+`MatMasterDetail` puts the page of a list and the details of the chosen entry beside each other. The program fills the details, the control does the rest: room, line, focus.
+
+```csharp
+var pane = new MatDetailPane();
+pane.OpenRequested += (_, _) => Open(list.Table.SelectedItem);                           // the page of the entry, where it is changed
+void ShowDetails(Invoice? invoice)
+{
+    pane.ClearSections();
+    pane.Kind = "Invoice";
+    pane.Title = invoice?.Number ?? "None chosen";
+    if (invoice is null) return;
+    pane.AddSection(null, new MatStatePill("Paid", "check-circle", MatTone.Success))
+        .AddSection(null, new MatFacts { LabelWidth = 120, Facts = [new("Customer", invoice.Customer), new("Amount", Formats.Money(invoice.Gross))] })
+        .AddSection("Lines", LinesOf(invoice));                                          // any control that only shows
+}
+
+list.Table.SelectionChanged += (_, _) => ShowDetails(list.Table.SelectedItem);           // and after a Refresh, which raises nothing for the same entry
+var content = new MatMasterDetail { Master = page, Detail = pane, IsDetailOpen = settings.ShowsDetails };
+content.DetailOpenChanged += (_, _) => settings.ShowsDetails = content.IsDetailOpen;
+showDetails.Click += (_, _) => content.IsDetailOpen = !content.IsDetailOpen;              // a button of the page, icon "sidebar": Escape and Close only close
+showDetails[!Visual.IsVisibleProperty] = content[!MatMasterDetail.IsDetailAvailableProperty];   // and gone where there is no room for details
+```
+
+The details are `DetailWidth` wide (420, at least 320) and drawn when the control has `MinWidthForDetail` (1100). That is the width of the control, not of the window: with the open menu (248) a window of 1348, with
+the menu on its rail (68) one of 1168. In less room `IsDetailAvailable` is false and the list is alone; `IsDetailOpen` keeps the choice, so the details are back in a wide window, and `DetailOpenChanged` does not come for it.
+A double click or Enter in the list opens the page at every width. F6 goes between the list and the details, Escape closes them (the next Escape is the window's), and the focus that was in them goes back to the
+chosen row. There is no splitter to drag, and nothing is edited in the details.
+
+### Signing in to a server (DESK-14)
+
+The person signs in on the page of the server; the program gets a key for this computer. `MatDeviceClient` goes the whole way, `MatTokenStore` keeps the key. Neither has a user interface, a word for the person
+or the name of a program:
+
+```csharp
+using var client = new MatDeviceClient(new MatDeviceClientOptions(serverUrl, "example-desktop", MatDeviceClient.DefaultDeviceName("Example")));   // the id under which the server knows the program
+var progress = new Progress<MatDeviceStart>(start => ShowWaiting(start.UserCode, openAgain: () => MatBrowser.Open(start.VerificationUrl)));
+var result = await client.SignInAsync(progress: progress, cancellationToken: cancel.Token);                                                      // opens the browser, polls until the person has decided
+if (result.Outcome == MatDeviceOutcome.SignedIn)
+{
+    var store = new MatTokenStore("com.example.desktop.server");
+    settings.Key = await Task.Run(() => store.Save(connectionId, result.Token!));         // what comes back belongs into the settings: protected on Windows, empty on macOS
+    settings.Account = result.AccountName;
+}
+// later: store.Read(connectionId, settings.Key) → the key, or null: sign in again. store.Delete(connectionId) when the connection is removed.
+```
+
+- **Every end is a result**, not an exception: `SignedIn`, `Denied`, `Expired`, `Cancelled`, `Unreachable`, `NotSupported` (the server is older than this sign-in: 401, 404 or 405 at the start), `Failed`. The program has a
+  sentence for each; `Detail` is technical, English and for its log.
+- **The server** has `POST {BasePath}/device/start` (`client`, `deviceName`, `platform`) and `POST {BasePath}/device/poll` (`deviceCode`). `BasePath` is `/api/apps/v1` unless the program says otherwise. Waiting is 428, the
+  codes `access_denied` and `expired_token` are read from `code` (problem details) or from `error`; 429 or `slow_down` makes the pace 5 seconds slower. A poll that gets no answer is tried again, the third in a row ends it.
+- **Only this server**: a redirect is not followed (an `http` address whose server moves everybody to `https` ends with `Failed` and `answered 308`): put `https` in front of an address that was typed without it.
+- **Nothing else is opened**: only an `https` page, or an `http` one when the server's own address is `http`. A file, a script or the scheme of another program ends with `Failed`.
+- **The key is in no text**: not in a `Detail`, an exception or a `ToString`, and never an argument of a process. `StartAsync` and `PollAsync` are the two calls on their own; they throw a `MatDeviceException`.
+- **The store**: the name of the service belongs to the program (`com.example.desktop.server`); a renamed program names the old ones in `LegacyServices`. On Windows a value read under an old name stays as it is until the next
+  `Save`; on macOS the entry moves at once. `Read` is null for a value that was changed or belongs to another user. **On Linux `IsProtected` is false** and the value is only encoded: say so where the person connects.
+  `MatTokenStore.InMemory()` and `MatDeviceClientOptions.Handler` are for the tests of a program.
+- **macOS**: the keychain is reached through `/usr/bin/security -i`, which reads the command with the secret from its standard input. Its option `-w` without a value asks at the terminal instead and cuts after 128 characters,
+  and an entry made with `SecItemAdd` belongs to the signature of one build, so that macOS would ask again after every update of a program that is signed ad hoc. As with DPAPI, other programs of the same user can read it.
+
+**OPEN: the keychain by hand on a Mac.** No test touches a real keychain. Until this ran once, in Terminal of a signed-in session (over SSH the keychain is locked), the part for macOS counts as not tried:
+
+```sh
+d=$(mktemp -d) && dotnet new console -o "$d/Probe" && node tools/matdesktop-copy.js "$d/Probe" --client && cat > "$d/Probe/Program.cs" <<'END'
+using MatDesktop;
+const string Secret = "key_\"quoted\" \\ and 'single' ones", Second = "größer – ü";
+var old = new MatTokenStore("com.example.probe.old");
+var store = new MatTokenStore("com.example.probe") { LegacyServices = ["com.example.probe.old"] };
+void Is(string what, bool ok) => Console.WriteLine($"{(ok ? "ok    " : "FAILED")} {what}");
+Is("save gives nothing for the settings", store.Save("anna", Secret) == "");
+Is("read", store.Read("anna", null) == Secret);
+Is("save again replaces", store.Save("anna", Second) == "" && store.Read("anna", null) == Second);
+Is("delete", store.Delete("anna") && store.Read("anna", null) is null);
+old.Save("anna", Secret);
+Is("the renamed service is read", store.Read("anna", null) == Secret);
+Is("and has moved", old.Read("anna", null) is null && new MatTokenStore("com.example.probe").Read("anna", null) == Secret);
+Is("cleaned up", store.Delete("anna") && store.Read("anna", null) is null);
+END
+dotnet run --project "$d/Probe"; rm -rf "$d"
+```
+
+Seven times `ok` and no window of macOS in between is what it should say. While it runs, `ps -axww -o command | grep [s]ecurity` in a second window must not show the secret. Write the result and the version of macOS here.
 
 ### A document program: the ribbon, the backstage, the status bar (DESK-11)
 
@@ -358,12 +453,25 @@ static void DrawIcon(Graphics g, string name, RectangleF box, Color colour)
 program "Matmon Agent", the computer `ANNA-PC`, version 1.4.2), in light and dark: the site shows them on the pages of Desktop and services (`matdesktop-*.png`). The window of a
 document program is the sample word processor "Writer" in German: `matdesktop-ribbon`, `-ribbon-narrow` (the groups shrunk), `-ribbon-keytips`, `-ribbon-insert` (with the contextual tab),
 `-ribbon-collapsed` and `matdesktop-backstage`, each `-light` and `-dark`. The pages are a made-up program "Example": `matdesktop-pages-list`, `-pages-form` (an error at its field),
-`-pages-today` (tiles, a message, an empty state), `-pages-narrow` (the list in a window of 880), `-pages-form-narrow` (the form at 390), `-nav-groups` (the menu alone) and `-nav-rail`.
+`-pages-today` (tiles, a message, an empty state), `-pages-narrow` (the list in a window of 880), `-pages-form-narrow` (the form at 390), `matdesktop-master-detail` (the list with its details in a window of 1360) and
+`-master-detail-narrow` (the same at 1180: the list alone), `-nav-groups` (the menu alone) and `-nav-rail`.
 
 ## Versions
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.8.0
+
+**Signing in to a server, and a list with its details** (2026-12-23, `DESK-14`, `DESK-15`).
+
+- `MatDeviceClient` (`MatDeviceClientOptions`, `MatDeviceStart`, `MatDevicePoll`, `MatDeviceSignInResult`, `MatDeviceOutcome`, `MatDeviceException`), `MatBrowser.Open` and `MatTokenStore` in `Client/`, only System: a program that wrote
+  the sign-in and the store of the key itself can change over. A value protected by `ProtectedData.Protect` for the current user is read when the text of its entropy is the name of the service or one of `LegacyServices`.
+- `tools/matdesktop-copy.js --client` and `--no-client` for a program of two projects. `--winforms` copies the two new files as well; a switch the tool does not know copies nothing now.
+- `MatMasterDetail` and `MatDetailPane`; `MatText` has their words (`detail.*`).
+- **Open:** the keychain of macOS was not tried on a Mac yet (the script is in "Signing in to a server").
+
+A program that copies the new version without using any of it sees no difference.
 
 ## 0.7.0
 

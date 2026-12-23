@@ -112,7 +112,7 @@ public sealed class GalleryTests
     }
 
     /// <summary>
-    /// The pages and the long menu (the made-up program "Example" of <see cref="PageSample"/>): a list, a form with an error at its field, a start page, the list in a narrow window (the narrow
+    /// The pages and the long menu (the made-up program "Example" of <see cref="PageSample"/>): a list, the list with its details, a form with an error at its field, a start page, the list in a narrow window (the narrow
     /// menu), the form at 390 px, the menu with groups and its rail, in light and dark.
     /// </summary>
     [AvaloniaFact]
@@ -143,6 +143,8 @@ public sealed class GalleryTests
 
             Draw("pages-list", PageSample.Window(logo, PageSample.ListPage().Page, "invoices").Window);
             Draw("pages-narrow", PageSample.Window(logo, PageSample.ListPage().Page, "invoices", width: 880).Window);
+            Draw("master-detail", PageSample.Window(logo, PageSample.MasterDetailPage().Split, "invoices", width: 1360).Window);
+            Draw("master-detail-narrow", PageSample.Window(logo, PageSample.MasterDetailPage().Split, "invoices").Window);
             Draw("pages-today", PageSample.Window(logo, PageSample.TodayPage(), "today").Window);
             var (wide, narrow) = (PageSample.FormPage(), PageSample.FormPage());
             Draw("pages-form", PageSample.Window(logo, wide.Page, "customers").Window, wide.Fields);
