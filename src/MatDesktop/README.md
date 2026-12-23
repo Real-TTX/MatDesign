@@ -231,8 +231,8 @@ if (result.Outcome == MatDeviceOutcome.SignedIn)
 // later: store.Read(connectionId, settings.Key) → the key, or null: sign in again. store.Delete(connectionId) when the connection is removed.
 ```
 
-- **Every end is a result**, not an exception: `SignedIn`, `Denied`, `Expired`, `Cancelled`, `Unreachable`, `NotSupported` (the server is older than this sign-in: 401, 404 or 405 at the start), `Failed`. The program has a
-  sentence for each; `Detail` is technical, English and for its log.
+- **Every end is a result**, not an exception: `SignedIn`, `Denied`, `Expired`, `Cancelled`, `Unreachable`, `NotSupported` (the server is older than this sign-in: 401, 404 or 405 at the start), `Failed`. Disposing
+  the client while it signs in is `Cancelled` too. The program has a sentence for each; `Detail` is technical, English and for its log.
 - **The server** has `POST {BasePath}/device/start` (`client`, `deviceName`, `platform`) and `POST {BasePath}/device/poll` (`deviceCode`). `BasePath` is `/api/apps/v1` unless the program says otherwise. Waiting is 428, the
   codes `access_denied` and `expired_token` are read from `code` (problem details) or from `error`; 429 or `slow_down` makes the pace 5 seconds slower. A poll that gets no answer is tried again, the third in a row ends it.
 - **Only this server**: a redirect is not followed (an `http` address whose server moves everybody to `https` ends with `Failed` and `answered 308`): put `https` in front of an address that was typed without it.

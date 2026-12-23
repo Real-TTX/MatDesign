@@ -141,6 +141,7 @@ public sealed class MatDeviceClient : IDisposable
 
     private readonly MatDeviceClientOptions _options;
     private readonly HttpClient _http;
+    private readonly CancellationTokenSource _closed = new();
 
     /// <summary>A client for one server.</summary>
     public MatDeviceClient(MatDeviceClientOptions options)
@@ -179,9 +180,9 @@ public sealed class MatDeviceClient : IDisposable
 
     /// <summary>
     /// The whole way: starts, tells <paramref name="progress"/> the code, opens the page, polls until the person has decided, the code has expired or <paramref name="cancellationToken"/> ends it.
-    /// Every expected end is a result and no exception. <paramref name="openBrowser"/> gets an address that was checked; without it <see cref="MatBrowser.Open"/> takes it. Both are called where
-    /// this method was called (on the thread of the user interface when it was called there). A program shows the code while it waits, with a button that opens
-    /// <see cref="MatDeviceStart.VerificationUrl"/> once more.
+    /// Every expected end is a result and no exception; <see cref="Dispose"/> ends it like a cancel. <paramref name="openBrowser"/> gets an address that was checked; without it
+    /// <see cref="MatBrowser.Open"/> takes it. Both are called where this method was called (on the thread of the user interface when it was called there). A program shows the code while it
+    /// waits, with a button that opens <see cref="MatDeviceStart.VerificationUrl"/> once more.
     /// </summary>
     /// <remarks>
     /// A poll that gets no answer, or an error of the server (5xx), is tried again: only the third in a row ends the sign-in. The next poll then waits 5 seconds longer, as after
@@ -189,9 +190,11 @@ public sealed class MatDeviceClient : IDisposable
     /// </remarks>
     public async Task<MatDeviceSignInResult> SignInAsync(Action<string>? openBrowser = null, IProgress<MatDeviceStart>? progress = null, CancellationToken cancellationToken = default)
     {
+        ObjectDisposedException.ThrowIf(_closed.IsCancellationRequested, this);
+        using var ends = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closed.Token);
         try
         {
-            var start = await StartAsync(cancellationToken); // back to where the caller is: the two calls below may touch its window
+            var start = await StartAsync(ends.Token); // back to where the caller is: the two calls below may touch its window
             progress?.Report(start);
             if (openBrowser is null)
             {
@@ -202,9 +205,9 @@ public sealed class MatDeviceClient : IDisposable
                 openBrowser(start.VerificationUrl);
             }
 
-            return await WaitAsync(start, cancellationToken).ConfigureAwait(false);
+            return await WaitAsync(start, ends.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when ((exception is OperationCanceledException && ends.IsCancellationRequested) || (exception is ObjectDisposedException && _closed.IsCancellationRequested))
         {
             return new MatDeviceSignInResult(MatDeviceOutcome.Cancelled, Detail: "the program cancelled the sign-in");
         }
@@ -287,8 +290,18 @@ public sealed class MatDeviceClient : IDisposable
         };
     }
 
-    /// <inheritdoc />
-    public void Dispose() => _http.Dispose();
+    /// <summary>Closes the connection. A sign-in that still runs ends as <see cref="MatDeviceOutcome.Cancelled"/>.</summary>
+    public void Dispose()
+    {
+        if (_closed.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _closed.Cancel(); // first: a sign-in that runs sees the end, not a client that is gone
+        _closed.Dispose();
+        _http.Dispose();
+    }
 
     private async Task<MatDeviceSignInResult> WaitAsync(MatDeviceStart start, CancellationToken cancellationToken)
     {
@@ -299,9 +312,13 @@ public sealed class MatDeviceClient : IDisposable
         var failures = 0;
         while (waited < life && clock.Elapsed < life)
         {
-            await (_options.Delay ?? Task.Delay)(interval, cancellationToken).ConfigureAwait(false);
+            // the last wait is only as long as the code lives, whatever interval the server wants
+            var left = life - (waited > clock.Elapsed ? waited : clock.Elapsed);
+            var pause = interval < left ? interval : left;
+            pause = pause.TotalSeconds < ShortestInterval ? TimeSpan.FromSeconds(ShortestInterval) : pause;
+            await (_options.Delay ?? Task.Delay)(pause, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            waited += interval;
+            waited += pause;
 
             MatDevicePoll poll;
             try
@@ -403,8 +420,19 @@ public sealed class MatDeviceClient : IDisposable
         /// <summary>The error code: <c>code</c> of problem details, else <c>error</c>.</summary>
         public string? Code => Text("code") ?? Text("error");
 
-        public string? Text(string name) =>
-            Body.ValueKind == JsonValueKind.Object && Body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text ? text : null;
+        /// <summary>A text of the answer. One of only spaces and one that cannot be read (half a character of two units, bytes of another encoding) count as missing.</summary>
+        public string? Text(string name)
+        {
+            try
+            {
+                return Body.ValueKind == JsonValueKind.Object && Body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { } text
+                    && !string.IsNullOrWhiteSpace(text) ? text : null;
+            }
+            catch (InvalidOperationException)
+            {
+                return null; // the parser takes such a text, only reading it fails
+            }
+        }
 
         public int? Number(string name) =>
             Body.ValueKind == JsonValueKind.Object && Body.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;

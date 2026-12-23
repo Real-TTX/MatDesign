@@ -100,7 +100,7 @@ public sealed class DeviceClientTests
         using var client = server.Client();
         var result = await client.SignInAsync(_ => { });
         Assert.Equal(MatDeviceOutcome.Expired, result.Outcome);
-        Assert.Equal([3, 3, 3, 3], server.Waits); // 12 seconds: the time is over
+        Assert.Equal([3, 3, 3, 2], server.Waits); // the last wait is only as long as the code lives, and never under two seconds
         Assert.Contains("10 s", result.Detail, StringComparison.Ordinal);
     }
 
@@ -120,7 +120,7 @@ public sealed class DeviceClientTests
     [InlineData(1, 2)]
     [InlineData(-5, 2)]
     [InlineData(5, 5)]
-    [InlineData(int.MaxValue, 3600)]
+    [InlineData(int.MaxValue, 600)] // the code lives for 600 seconds: nobody looks at a dead one for an hour
     public async Task A_poll_never_comes_faster_than_every_two_seconds(int interval, int expected)
     {
         var server = new FakeServer((200, Start(Page, interval)), (200, Allowed));
@@ -211,6 +211,66 @@ public sealed class DeviceClientTests
             var result = await client.SignInAsync(_ => { });
             Assert.Equal((MatDeviceOutcome.Failed, "device/poll answered 500 (error)"), (result.Outcome, result.Detail));
         }
+    }
+
+    /// <summary>A text that is no text (half a character of two units, bytes of another encoding, only spaces) counts as missing: the key that came with it is not lost, and a bad gateway is tried again.</summary>
+    [Fact]
+    public async Task A_text_that_cannot_be_read_counts_as_missing()
+    {
+        var name = new FakeServer((200, Started), (200, $$"""{"token":"{{Key}}","accountName":"Anna \ud83d"}"""));
+        using (var client = name.Client())
+        {
+            var result = await client.SignInAsync(_ => { });
+            Assert.Equal((MatDeviceOutcome.SignedIn, Key, (string?)null), (result.Outcome, result.Token, result.AccountName));
+        }
+
+        var gateway = new FakeServer((200, Started), (502, """{"error":"Nicht verfügbar"}"""), (200, Allowed)) { Encoding = Encoding.Latin1 };
+        using (var client = gateway.Client())
+        {
+            Assert.Equal(MatDeviceOutcome.SignedIn, (await client.SignInAsync(_ => { })).Outcome);
+        }
+
+        foreach (var (start, poll) in new[] { (Started.Replace(DeviceCode, "  ", StringComparison.Ordinal), Allowed), (Started, """{"token":"  "}""") })
+        {
+            using var client = new FakeServer((200, start), (200, poll)).Client();
+            var result = await client.SignInAsync(_ => { });
+            Assert.Equal((MatDeviceOutcome.Failed, (string?)null), (result.Outcome, result.Token));
+        }
+    }
+
+    /// <summary>A page that is closed disposes its client and has nobody left who cancels: that is the end Cancelled too, while it waits and while it asks.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Disposing_the_client_ends_a_sign_in_as_cancelled(bool whileItWaits)
+    {
+        MatDeviceClient? client = null;
+        var server = new FakeServer((200, Started), (428, ""))
+        {
+            Then = (200, Allowed),
+            IsAsync = true,
+            OnCall = call =>
+            {
+                if (!whileItWaits && call == 3)
+                {
+                    client!.Dispose(); // the second poll is on its way, its answer is not there yet
+                }
+            },
+        };
+        server.OnWait = count =>
+        {
+            if (whileItWaits && count == 2)
+            {
+                client!.Dispose();
+            }
+        };
+        client = server.Client();
+        var result = await client.SignInAsync(_ => { });
+        Assert.Equal((MatDeviceOutcome.Cancelled, (string?)null), (result.Outcome, result.Token));
+        Assert.Equal(2, server.Calls.Count); // the start and one poll were answered
+
+        client.Dispose(); // twice does no harm
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => client.SignInAsync(_ => { }));
     }
 
     [Fact]
@@ -409,7 +469,12 @@ public sealed class DeviceClientTests
 
         public Action<int>? OnWait { get; set; }
 
+        /// <summary>Before a call is answered, with its number.</summary>
+        public Action<int>? OnCall { get; init; }
+
         public bool IsAsync { get; init; }
+
+        public Encoding Encoding { get; init; } = Encoding.UTF8;
 
         public MatDeviceClient Client(string serverUrl = Server, string basePath = "/api/apps/v1") => new(new MatDeviceClientOptions(serverUrl, "example-desktop", "Example · \"ANNA-PC\"")
         {
@@ -418,7 +483,7 @@ public sealed class DeviceClientTests
             Handler = this,
             Delay = (time, _) =>
             {
-                Waits.Add((int)time.TotalSeconds);
+                Waits.Add((int)Math.Round(time.TotalSeconds));
                 OnWait?.Invoke(Waits.Count);
                 return Task.CompletedTask;
             },
@@ -427,6 +492,7 @@ public sealed class DeviceClientTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            OnCall?.Invoke(Calls.Count + 1);
             if (IsAsync)
             {
                 await Task.Delay(5, cancellationToken).ConfigureAwait(false);
@@ -440,7 +506,7 @@ public sealed class DeviceClientTests
             }
 
             var (status, text) = Calls.Count <= answers.Length ? answers[Calls.Count - 1] : Then;
-            return new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent(text, Encoding.UTF8, "application/json") };
+            return new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent(text, Encoding, "application/json") };
         }
     }
 }
