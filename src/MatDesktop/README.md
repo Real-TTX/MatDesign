@@ -365,9 +365,7 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
 
-## Next: 0.7.0
-
-Not released yet: the version is raised when these blocks go out, then this heading loses its "Next".
+## 0.7.0
 
 **The pages of a program and a menu from data** (2026-12-22, `DESK-12`, `DESK-13`): what the programs of the family each carried as a copy of their own.
 

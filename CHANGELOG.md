@@ -12,6 +12,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+
+## [0.20.0] - 2026-12-23
 ### Added
 
 - **Charts** (`TABLE-06`, docs/ADOPTING.md section 4): `<figure class="mat-chart" data-chart="bar|line|ring">` with a title and one `table.mat-chart__data` is drawn as bars (side by side or `data-stacked`, values below zero downwards), lines (`data-area`) or a ring with its sum in the middle. The table is the only source and stays in the page: a screen reader reads it, a button shows it in place of the drawing, and without the script it is what there is. A running period (`data-partial` on its row) is drawn in the tint; `data-unit` and `data-chart-max` are for the axis. The pointer, a tap or the arrow keys choose a category, its values stand in a line under the drawing. New: `MatUi.chart.init / refresh / table`, the event `mat:chart-select`, the texts `data-ch-<name>` on `<html>`, the component properties `--mat-chart-height` and `--mat-chart-bar-gap`. Nothing changes for an app that has no `mat-chart`.
