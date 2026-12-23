@@ -482,7 +482,7 @@ The toolkit prints the content of a page and not its frame; **an app has nothing
 - **Left out:** the menu, the header bar, the footer, the toolbar with its chips, the pagination, every button and row of buttons, the columns for ticks and actions, toasts and dialogs. `mat-no-print` leaves out something else, `mat-print-only` is seen on paper only
   (the address of the company above a report).
 - **Always light:** black on white, without shadows, whatever the page shows (dark, a colour scheme, a look). The accent of the app stays. Browsers do not print backgrounds, so a pill and a badge have a line; a colour of your own that carries a message needs a word beside it (`COLOR-04`).
-- **Tables** print as tables with every column, also those that the screen leaves out, with their head on every page; a row, a card without a table and a chart are not torn in two. A chart is printed as it is shown, as a drawing or as its table, and drawn anew for the width of the paper.
+- **Tables** print as tables with every column, also those that the screen leaves out, with their head on every page; a row, a card without a table and a chart are not torn in two. A chart is printed as it is shown, as a drawing or as its table; one that is wider than the paper is drawn anew for its width, a narrow one (printed from a phone) keeps its size.
 - **A button that prints:** `data-print` prints the page, `data-print="#receipt"` only that element; from a script `MatUi.print('#receipt')`. Of a list with a preview the list is printed, and the button in the preview prints the preview. An open dialog is printed only when it is the
   element or holds it.
 - **A document with a layout of its own** (an invoice, a label) is a PDF that the server makes.
