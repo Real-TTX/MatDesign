@@ -8597,16 +8597,19 @@
     }
     return shown;
   }
-  // a text that is wider than its room is cut with an ellipsis; the whole text is in the table and in the line below the drawing
-  function chCut(el, room) {
-    var text = el.textContent, width = el.getComputedTextLength();
-    while (width > room && text.length > 1) {
-      text = text.slice(0, -1).trim();
-      el.textContent = text + '\u2026';
-      width = el.getComputedTextLength();
+  // a text that is wider than its room is cut with an ellipsis (dots: how wide that is); the whole text is in the table and in the line below the drawing. This only reads: what to show, and its width
+  function chCut(el, room, dots) {
+    var text = el.textContent, width = el.getComputedTextLength(), cut = text;
+    while (width > room && cut.length > 1) {
+      cut = cut.slice(0, -1).trim();
+      width = el.getSubStringLength(0, cut.length) + dots;
     }
-    return width;
+    return { text: cut === text ? text : cut + '\u2026', width: width };
   }
+
+  // ---- drawing, in three steps: the texts are written, then measured, then everything is drawn. chDrawPlane and chDrawRing do the first and return the second, which returns the third.
+  // A text that is measured right after it was written makes the browser work out the styles of the page once more, so chDraw takes every step for all charts before the next one.
+  function chDots(g) { return g.appendChild(chSvg('text', { 'class': 'mat-chart__axis' }, '\u2026')); }
 
   // ---- drawing: bars and lines
   function chDrawPlane(c, g, w, h, gap) {
@@ -8614,27 +8617,37 @@
     var range = chRange(data, stacked), scale = chScale(range.min, range.max, parseFloat(c.root.getAttribute('data-chart-max')) || 0);
     var ticks = chTicks(c.root, scale), top = 8, bottom = h - 24;
     ticks.forEach(function (t) { t.el = g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'end', dy: '.32em' }, t.text)); });
-    var left = Math.ceil(ticks.reduce(function (m, t) { return Math.max(m, t.el.getComputedTextLength()); }, 0)) + 8 + CH_EDGE, right = w - CH_EDGE, band = (right - left) / n;
-    var y = function (v) { return chRound(bottom - (v - scale.lo) / (scale.hi - scale.lo) * (bottom - top)); };
-    c.area = { left: left, right: right, band: band };
-    c.band = g.appendChild(chSvg('rect', { 'class': 'mat-chart__band', x: left, y: top, width: 0, height: bottom - top }));
-    ticks.forEach(function (t) {
-      t.el.setAttribute('x', left - 8);
-      t.el.setAttribute('y', y(t.at));
-      if (!t.zero) { g.appendChild(chSvg('line', { 'class': 'mat-chart__grid', x1: left, x2: right, y1: y(t.at), y2: y(t.at) })); }
-    });
-    if (line) { chLines(c, g, y, y(0)); } else { chBars(c, g, y, gap, stacked); }
-    g.appendChild(chSvg('line', { 'class': 'mat-chart__axis', x1: left, x2: right, y1: y(0), y2: y(0) }));
-    // the categories: written once to be measured, then those that have no room go
-    var boxes = rows.map(function (r, i) {
-      var el = g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'middle', y: h - 6 }, r.label));
-      var half = chCut(el, (right - left) / Math.min(n, 2) - 8) / 2;
-      var x = Math.min(right - half, Math.max(CH_EDGE + half, left + (i + .5) * band));
-      el.setAttribute('x', chRound(x));
-      return { el: el, from: x - half, to: x + half };
-    });
-    var shown = chThin(boxes);
-    boxes.forEach(function (b, i) { if (shown.indexOf(i) < 0) { g.removeChild(b.el); } else { c.marks.push({ el: b.el, row: i }); } });
+    var words = rows.map(function (r) { return g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'middle', y: h - 6 }, r.label)); }), dots = chDots(g);
+    return function () {
+      var left = Math.ceil(ticks.reduce(function (m, t) { return Math.max(m, t.el.getComputedTextLength()); }, 0)) + 8 + CH_EDGE, right = w - CH_EDGE, band = (right - left) / n;
+      var wide = dots.getComputedTextLength(), cuts = words.map(function (el) { return chCut(el, (right - left) / Math.min(n, 2) - 8, wide); });
+      return function () {
+        var y = function (v) { return chRound(bottom - (v - scale.lo) / (scale.hi - scale.lo) * (bottom - top)); };
+        g.removeChild(dots);
+        c.area = { left: left, right: right, band: band };
+        c.band = g.appendChild(chSvg('rect', { 'class': 'mat-chart__band', x: left, y: top, width: 0, height: bottom - top }));
+        ticks.forEach(function (t) {
+          t.el.setAttribute('x', left - 8);
+          t.el.setAttribute('y', y(t.at));
+          if (!t.zero) { g.appendChild(chSvg('line', { 'class': 'mat-chart__grid', x1: left, x2: right, y1: y(t.at), y2: y(t.at) })); }
+        });
+        if (line) { chLines(c, g, y, y(0)); } else { chBars(c, g, y, gap, stacked); }
+        g.appendChild(chSvg('line', { 'class': 'mat-chart__axis', x1: left, x2: right, y1: y(0), y2: y(0) }));
+        // the categories lie over the drawing; those that have no room go
+        var boxes = cuts.map(function (cut, i) {
+          var half = cut.width / 2, x = Math.min(right - half, Math.max(CH_EDGE + half, left + (i + .5) * band));
+          return { x: x, from: x - half, to: x + half };
+        });
+        var shown = chThin(boxes);
+        words.forEach(function (el, i) {
+          if (shown.indexOf(i) < 0) { g.removeChild(el); return; }
+          if (cuts[i].text !== rows[i].label) { el.textContent = cuts[i].text; }
+          el.setAttribute('x', chRound(boxes[i].x));
+          g.appendChild(el);
+          c.marks.push({ el: el, row: i });
+        });
+      };
+    };
   }
   function chBars(c, g, y, gap, stacked) {
     var data = c.data, a = c.area, side = stacked ? 1 : data.names.length;
@@ -8718,28 +8731,44 @@
       c.marks.push({ el: el, row: i, attr: 'd', off: d, on: chArc(cx, cy, outer + 4, inner, s.from, s.to) });
     });
     var foot = c.data.foot;
-    if (!foot) { return; }
+    if (!foot) { return function () { return function () { }; }; }
     var total = g.appendChild(chSvg('text', { 'class': 'mat-chart__total', 'text-anchor': 'middle', dy: '.35em' }, foot.text));
-    // the sum fits into the hole: a long one is drawn smaller
-    var size = Math.min(1, inner * 1.6 / Math.max(1, total.getComputedTextLength()));
-    total.setAttribute('transform', 'translate(' + cx + ' ' + chRound(foot.label ? cy + 8 : cy) + ') scale(' + chRound(size) + ')');
-    if (foot.label) { chCut(g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'middle', x: cx, y: cy - 14 }, foot.label)), inner * 1.4); }
+    var word = foot.label ? g.appendChild(chSvg('text', { 'class': 'mat-chart__axis', 'text-anchor': 'middle', x: cx, y: cy - 14 }, foot.label)) : null, dots = chDots(g);
+    return function () {
+      // the sum fits into the hole: a long one is drawn smaller
+      var size = Math.min(1, inner * 1.6 / Math.max(1, total.getComputedTextLength())), cut = word && chCut(word, inner * 1.4, dots.getComputedTextLength());
+      return function () {
+        g.removeChild(dots);
+        total.setAttribute('transform', 'translate(' + cx + ' ' + chRound(word ? cy + 8 : cy) + ') scale(' + chRound(size) + ')');
+        if (word && cut.text !== foot.label) { word.textContent = cut.text; }
+      };
+    };
   }
 
-  // the drawing is made anew for its size (a new table, a new width) and takes the place of the old one before the browser paints
-  function chDraw(c, width) {
-    if (!c.svg.getClientRects().length) { return; }
-    var css = getComputedStyle(c.svg), w = width || parseFloat(css.width), h = parseFloat(css.height);
-    if (!(w > 40 && h > 40)) { return; }
-    var g = chSvg('g', { 'aria-hidden': 'true' }), old = c.svg.firstChild;
-    c.svg.setAttribute('viewBox', '0 0 ' + chRound(w) + ' ' + chRound(h));
-    c.svg.appendChild(g);
-    c.size = { w: w, h: h };
-    c.marks = [];
-    c.band = null;
-    if (c.data.kind === 'ring') { chDrawRing(c, g, w, h); } else { chDrawPlane(c, g, w, h, parseFloat(css.columnGap) || 0); }
-    if (old) { c.svg.removeChild(old); }
-    chMark(c);
+  // drawings are made anew for their size (a new table, a new width) and take the place of the old ones before the browser paints: the sizes of all are read, then the three steps are taken
+  function chDraw(list, width) {
+    var steps = [];
+    list.forEach(function (c) {
+      if (!c.svg.getClientRects().length) { return; }
+      var css = getComputedStyle(c.svg), w = width || parseFloat(css.width), h = parseFloat(css.height);
+      if (w > 40 && h > 40) { steps.push({ c: c, w: w, h: h, gap: parseFloat(css.columnGap) || 0 }); }
+    });
+    steps.forEach(function (s) {
+      var c = s.c, g = chSvg('g', { 'aria-hidden': 'true' });
+      s.old = c.svg.firstChild;
+      c.svg.setAttribute('viewBox', '0 0 ' + chRound(s.w) + ' ' + chRound(s.h));
+      c.svg.appendChild(g);
+      c.size = { w: s.w, h: s.h };
+      c.marks = [];
+      c.band = null;
+      s.measure = c.data.kind === 'ring' ? chDrawRing(c, g, s.w, s.h) : chDrawPlane(c, g, s.w, s.h, s.gap);
+    });
+    steps.forEach(function (s) { s.draw = s.measure(); });
+    steps.forEach(function (s) {
+      s.draw();
+      if (s.old) { s.c.svg.removeChild(s.old); }
+      chMark(s.c);
+    });
   }
   function chLegend(c) {
     var data = c.data, ring = data.kind === 'ring';
@@ -8853,7 +8882,7 @@
     var resized = function () {
       if (!c.svg.getClientRects().length) { return; }
       var css = getComputedStyle(c.svg);
-      if (!c.size || Math.abs(parseFloat(css.width) - c.size.w) > .5 || Math.abs(parseFloat(css.height) - c.size.h) > .5) { chDraw(c); }
+      if (!c.size || Math.abs(parseFloat(css.width) - c.size.w) > .5 || Math.abs(parseFloat(css.height) - c.size.h) > .5) { chDraw([c]); }
     };
     if (typeof ResizeObserver === 'function') { new ResizeObserver(resized).observe(c.svg); } else { window.addEventListener('resize', resized); }
     return c;
@@ -8866,15 +8895,15 @@
     fig.classList.add('is-table');
     if (table) { table.classList.remove('mat-sr-only'); }
   }
-  function chRefresh(ref) {
-    var fig = chOf(ref), data = fig && chRead(fig);
-    if (!fig) { return false; }
-    if (!data) { chLeave(fig); return false; }
+  // everything of a chart but its drawing: the parts, the legend, the table; null when the table says that it is none
+  function chPrepare(fig) {
+    var data = chRead(fig);
+    if (!data) { chLeave(fig); return null; }
     var c = fig._matChart;
     if (c && !fig.contains(c.svg)) { c = null; }
     var table = !!c && fig.classList.contains('is-table');
     if (!c) { c = chParts(fig, data); }
-    var chosen = c.index;
+    c.chosen = c.index;
     c.data = data;
     c.shares = data.kind === 'ring' ? chShares(data) : null;
     c.ring = null;
@@ -8891,9 +8920,17 @@
     c.readout.setAttribute('data-room', data.rows.map(function (r, i) { return chLine(c, i).textContent; }).reduce(function (a, b) { return b.length > a.length ? b : a; }, ''));
     fig.classList.add('is-ready');
     chShow(c, table);
-    chDraw(c);
-    if (chosen >= 0 && chosen < data.rows.length) { chSelect(c, chosen); } else { c.kept = -1; }
-    return true;
+    return c;
+  }
+  function chMake(figs) {
+    var list = figs.map(chPrepare).filter(Boolean);
+    chDraw(list);
+    list.forEach(function (c) { if (c.chosen >= 0 && c.chosen < c.data.rows.length) { chSelect(c, c.chosen); } else { c.kept = -1; } });
+    return list.length > 0;
+  }
+  function chRefresh(ref) {
+    var fig = chOf(ref);
+    return !!fig && chMake([fig]);
   }
   function chRoles(table) {
     var give = function (sel, role) { $$(sel, table).forEach(function (el) { if (!el.hasAttribute('role')) { el.setAttribute('role', role); } }); };
@@ -8905,9 +8942,9 @@
     give('th[scope="row"]', 'rowheader');
   }
   function initCharts(scope) {
-    var wire = function (fig) { if (!fig._matChart || !fig.contains(fig._matChart.svg)) { chRefresh(fig); } };
-    if (scope && scope.matches && scope.matches('.mat-chart[data-chart]')) { wire(scope); }
-    $$('.mat-chart[data-chart]', scope).forEach(wire);
+    var figs = $$('.mat-chart[data-chart]', scope);
+    if (scope && scope.matches && scope.matches('.mat-chart[data-chart]')) { figs = [scope].concat(figs); }
+    chMake(figs.filter(function (fig) { return !fig._matChart || !fig.contains(fig._matChart.svg); }));
   }
   var chart = {
     init: initCharts,
@@ -9261,12 +9298,11 @@
   }
   // a wide chart would be made small for the paper, its letters too: while the browser prints it is drawn for the 180 mm between the margins of an A4 page
   var PRINT_WIDTH = 640;
+  function chDrawn() { return $$('.mat-chart').map(function (fig) { return fig._matChart; }).filter(Boolean); }
   window.addEventListener('beforeprint', function () {
-    $$('.mat-chart').forEach(function (fig) { var c = fig._matChart; if (c && c.size && c.size.w > PRINT_WIDTH) { chDraw(c, PRINT_WIDTH); } });
+    chDraw(chDrawn().filter(function (c) { return c.size && c.size.w > PRINT_WIDTH; }), PRINT_WIDTH);
   });
-  window.addEventListener('afterprint', function () {
-    $$('.mat-chart').forEach(function (fig) { if (fig._matChart) { chDraw(fig._matChart); } });
-  });
+  window.addEventListener('afterprint', function () { chDraw(chDrawn()); });
 
   // ------------------------------------------------------------------------------------------------------- init
   // a meter is filled by data: <div class="mat-meter__fill" data-value="63"> (no inline style in the markup)

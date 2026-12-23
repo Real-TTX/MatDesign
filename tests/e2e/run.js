@@ -6616,6 +6616,30 @@ function seenAt(page, selector) {
       });
       expect(r, { name: 'Als Tabelle zeigen', legend: ['Umsatz', 'laufend'], dots: 4, pieces: 1, open: 1, ring: 'mat-chart is-table 0' }, 'the added charts');
     });
+    // a text that is measured right after it was written makes the browser work out the page once more: the components page on a phone took six times as long for that. Counted, not timed
+    await check('the texts of all charts are written first and measured together: ten charts cost the browser a few layouts, not one for every text', async () => {
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Performance.enable');
+      const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === 'LayoutCount').value;
+      const before = await layouts();
+      const r = await page.evaluate(() => {
+        const host = document.createElement('div'), names = ['January', 'February', 'March', 'April', 'May', 'June'].map(m => m + ' and a name that has no room');
+        const chart = kind => '<figure class="mat-chart" data-chart="' + kind + '"><figcaption class="mat-chart__title">Sales</figcaption><table class="mat-table mat-chart__data"><thead><tr><th scope="col">Month</th><th scope="col">Sales</th></tr></thead><tbody>'
+          + names.map((n, i) => '<tr><th scope="row">' + n + '</th><td data-label="Sales" data-value="' + (i + 1) + '">' + (i + 1) + '</td></tr>').join('') + '</tbody><tfoot><tr><th scope="row">All of the months together</th><td data-label="Sales" data-value="21">21</td></tr></tfoot></table></figure>';
+        host.innerHTML = Array.from({ length: 10 }, (_, i) => chart(['bar', 'line', 'ring'][i % 3])).join('');
+        host.style.width = '300px';
+        document.querySelector('.mat-main').append(host);
+        window.MatUi.chart.init(host);
+        const texts = [...host.querySelectorAll('.mat-chart__plot text')];
+        return { drawn: host.querySelectorAll('.mat-chart.is-ready .mat-chart__plot > g').length, texts: texts.length, cut: texts.filter(t => t.textContent.endsWith('\u2026') && t.textContent.length > 2).length, alone: texts.filter(t => t.textContent === '\u2026').length };
+      });
+      const used = await layouts() - before;
+      await page.evaluate(() => document.querySelector('.mat-main').lastElementChild.remove());
+      await cdp.detach();
+      expect([r.drawn, r.alone], [10, 0], 'the drawings, and an ellipsis that was left over');
+      expectTrue(r.texts > 40 && r.cut >= 10, 'texts: ' + r.texts + ', cut: ' + r.cut);
+      expectTrue(used <= 8, 'ten charts took ' + used + ' layouts');
+    });
     await check('the drawing follows its frame: at 390 px it is drawn anew, some months are left out but never the first and the last, and no two touch', async () => {
       const wide = await readChart(page, 0);
       expect(wide.labels.length, 12, 'the months on a wide page');
