@@ -36,7 +36,7 @@ public sealed partial class DeviceSignInTests
 
         var waiting = await PollAsync(device, start);
         Assert.Equal(HttpStatusCode.Accepted, waiting.StatusCode);
-        Assert.Equal("pending", (await waiting.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+        Assert.Equal("authorization_pending", (await waiting.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
         Assert.Equal("no-store", waiting.Headers.CacheControl!.ToString());
 
         // The page asks, with the name the app gives the program and everything the person has to compare.
@@ -53,7 +53,7 @@ public sealed partial class DeviceSignInTests
         var done = await PollAsync(device, start);
         Assert.Equal(HttpStatusCode.OK, done.StatusCode);
         var answer = await done.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(("done", "Anna", "anna@example.com"), (answer.GetProperty("status").GetString(), answer.GetProperty("accountName").GetString(), answer.GetProperty("email").GetString()));
+        Assert.Equal(("Anna", "anna@example.com"), (answer.GetProperty("accountName").GetString(), answer.GetProperty("email").GetString()));
         var key = answer.GetProperty("token").GetString()!;
         Assert.StartsWith(MatDeviceSignIn.KeyPrefix, key, StringComparison.Ordinal);
 
@@ -72,6 +72,39 @@ public sealed partial class DeviceSignInTests
         Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
         Assert.Equal("This device is no longer connected. Please sign in again.", (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
         Assert.Empty(Store(app).Entries);
+    }
+
+    /// <summary>The client of the desktop programs (src/MatDesktop/Client, linked into these tests) goes the whole way at this server.</summary>
+    [Theory]
+    [InlineData("allow", MatDesktop.MatDeviceOutcome.SignedIn)]
+    [InlineData("refuse", MatDesktop.MatDeviceOutcome.Denied)]
+    [InlineData(null, MatDesktop.MatDeviceOutcome.Expired)]
+    public async Task The_desktop_client_understands_every_answer(string? decision, MatDesktop.MatDeviceOutcome outcome)
+    {
+        var clock = new Clock();
+        await using var app = await StartAsync(clock: clock);
+        var anna = await SignedInAsync(app, "anna");
+        var polls = 0;
+        string? code = null;
+        using var client = new MatDesktop.MatDeviceClient(new("http://localhost", "matdrive-desktop", "MatDrive · ANNAS-PC")
+        {
+            Handler = app.GetTestServer().CreateHandler(),
+            Delay = async (_, _) =>
+            {
+                // one poll that finds nobody, then the decision (or ten minutes without one)
+                if (++polls != 2) return;
+                if (decision is null) clock.Now += TimeSpan.FromMinutes(10);
+                else await anna.PostAsync(new() { ["do"] = decision, ["code"] = code! });
+            },
+        });
+
+        var result = await client.SignInAsync(url => code = url.Split("code=")[1]);
+        Assert.Equal((outcome, 2), (result.Outcome, polls));
+        if (outcome == MatDesktop.MatDeviceOutcome.SignedIn)
+        {
+            Assert.Equal("Anna", result.AccountName);
+            Assert.Equal("anna|user|MatDrive · ANNAS-PC", await (await SendAsync(app.GetTestClient(), HttpMethod.Get, "/api/files", result.Token!)).Content.ReadAsStringAsync());
+        }
     }
 
     [Fact]
@@ -103,7 +136,7 @@ public sealed partial class DeviceSignInTests
         Assert.EndsWith($"?code={start.UserCode}", (await anna.PostAsync(new() { ["do"] = "allow", ["code"] = start.UserCode })).Headers.Location!.OriginalString, StringComparison.Ordinal);
         var answer = await PollAsync(device, start);
         Assert.Equal(HttpStatusCode.Forbidden, answer.StatusCode);
-        Assert.Equal("refused", (await answer.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+        Assert.Equal("access_denied", (await answer.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
         Assert.Equal(HttpStatusCode.Gone, (await PollAsync(device, start)).StatusCode);
         Assert.Empty(Store(app).Entries);
     }

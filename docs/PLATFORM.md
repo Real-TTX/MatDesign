@@ -721,12 +721,13 @@ MatPlatform and no copy of MatCloud's contract. The capability `cloud.account` n
 
 A phone or a desktop program signs in **in the browser**, never with a password typed into it: it shows a code and opens a page of the app, the person signs in there as always
 (a password, a second factor, MatIdentity), compares the code and allows the device; the program then has a key of its own. The same in every app
-([Matthix.Apps, LOGIN.md](https://github.com/Real-TTX/Matthix.Apps/blob/main/docs/LOGIN.md), "Geräte als gemeinsames Teil"); MatKit's `DeviceSignIn` (iOS) speaks it.
+([Matthix.Apps, LOGIN.md](https://github.com/Real-TTX/Matthix.Apps/blob/main/docs/LOGIN.md), "Geräte als gemeinsames Teil"); MatKit's `DeviceSignIn` (iOS) and MatDesktop's `MatDeviceClient`
+(`DESK-14`, [DESKTOP.md](DESKTOP.md)) speak it.
 
 | Request | Answer |
 |---|---|
 | `POST /api/apps/v1/device/start` `{client, deviceName}` | `{deviceCode, userCode, verificationUrl, interval, expiresIn}`: the secret to poll with, the code to show (`WXYZ-1234`), the page to open; ten minutes |
-| `POST /api/apps/v1/device/poll` `{deviceCode}` | `202 {status: "pending"}`, then once `200 {status: "done", token, accountName, email}`; `403 {status: "refused", message}`, `410 {status: "expired", message}` |
+| `POST /api/apps/v1/device/poll` `{deviceCode}` | `202 {code: "authorization_pending"}`, then once `200 {token, accountName, email}`; `403 {code: "access_denied", message}`, `410 {code: "expired_token", message}` (the words of RFC 8628); `429`: ask less often |
 | `POST /api/apps/v1/device/logout` | the program signs out: `204`, its key is worth nothing afterwards |
 
 - `start` and `poll` are anonymous and limited per address (`429`). What waits is kept **in memory**: a start by anybody writes nothing into the database, and after a restart of

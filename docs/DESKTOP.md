@@ -61,6 +61,7 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 - **Signing in to a server** (`DESK-14`): `MatDeviceClient` goes the whole way (the server gives a code and a page, the browser opens, the program polls until the person has decided) and `MatTokenStore` keeps the key
   of this computer (DPAPI, the keychain; on Linux `IsProtected` is false and the program says so). Both need nothing but System, name no program and have no words of their own: every end is an `Outcome`,
   and the program has the sentence. The server has the two addresses `device/start` and `device/poll` under its API path (`BasePath`); an error is read from `code` (problem details) or from `error`.
+  A .NET server has them from MatPlatform (`MatDeviceSignIn`, [PLATFORM.md](PLATFORM.md) "Devices").
 
   ```csharp
   using var client = new MatDeviceClient(new MatDeviceClientOptions(serverUrl, "example-desktop", MatDeviceClient.DefaultDeviceName("Example")));
