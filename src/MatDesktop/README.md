@@ -18,6 +18,7 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | Where a window starts: where it was, or centred when that lies outside the screens connected now; maximised or full screen again | `Windows/MatWindowPlacement.cs`, `Controls/MatWindow.cs` | `DESK-06` |
 | Setting rows, form fields, facts, a value to copy, the state as a dot and a word | `Controls/MatSettingRow.cs`, `MatFacts.cs`, `MatCopyField.cs`, `MatStateDot.cs`, `MatState.cs` | `DESK-04`, `TRAY-02`, `COLOR-04`, `AGENT-02` |
 | The version, the texts in English and German, the language of the program (the choice, the pairs `T(de, en)` and `{mat:T de, en}`, the setting row, the restart) | `MatVersion.cs`, `MatText.cs`, `MatLanguage.cs`, `MatRestart.cs`, `Controls/MatLanguageRow.cs` | `SETUP-07`, `DESK-08` |
+| A script that has to outlive the program (an update on a Mac) | `MatDetached.cs` (only System) | `SETUP-06`, `DESK-01` |
 | A start on a Mac whose display sleeps: wait for it, and postpone an automatic update | `MatDisplay.cs` (only System) | `DESK-01`, `SETUP-06` |
 | The tray: the menu in the order of the rule, the icons with the dot of the state, the clicks, a notification of its own, the Info window | `Tray/MatTrayMenu.cs`, `MatTray.cs`, `MatTrayIcons.cs`, `MatNotification.cs`, `Windows/MatInfoWindow.cs` | `TRAY-01` … `TRAY-05` |
 | The header and the footer of a dialog (Info, the setup, a program's own dialogs) | `Windows/MatDialogChrome.cs` | `SETUP-01`, `SETUP-07`, `AGENT-05` |
@@ -39,7 +40,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.6.3 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.6.4 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
@@ -288,6 +289,20 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.6.4
+
+**What has to outlive a program on a Mac** (2026-12-24). The script that replaces the bundle after the end of the program was a plain child, and macOS ends what a program leaves behind:
+
+- A program started at sign-in is the job of a LaunchAgent, and launchd kills the rest of its process group when it ends. The update was never installed and the program was away until the next sign-in.
+  Seen with ThixBar and ThixCleaner on a Mac, shown again with MatDrive.
+- A program in the Dock that was opened by hand is cleaned up after by the login window about a second later, with SIGTERM. A quick script was done by then, a slow one was not.
+
+- `MatDetached.Start("/bin/sh", script)` (only System): the script in a process group of its own that ignores SIGTERM. `MatLegacyInstall.StartRename` uses it. A program that starts the script of its
+  update in its Core does the same there (`MacAppBundle.StartDetached`).
+- `MatRestart.Start` (the language) opens the bundle with `open -n` on a Mac instead of starting a child, which ended the same way.
+
+To take it: copy again. The same is in 0.8.2; this line is for the programs that have not taken 0.7.0 yet.
 
 ## 0.6.3
 

@@ -28,24 +28,34 @@ public static class MatRestart
             return false;
         }
 
-        var start = new ProcessStartInfo(path) { UseShellExecute = false, WorkingDirectory = AppContext.BaseDirectory };
-        foreach (var arg in args ?? [])
-        {
-            start.ArgumentList.Add(arg);
-        }
-
-        start.ArgumentList.Add(Argument);
-        start.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        string[] all = [.. args ?? [], Argument, Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture)];
+        var bundle = OperatingSystem.IsMacOS() ? BundleToOpen(path) : null;
+        var start = bundle is null ? new ProcessStartInfo(path, all) : new ProcessStartInfo("/usr/bin/open", ["-n", bundle, "--args", .. all]);
+        start.UseShellExecute = false;
+        start.WorkingDirectory = AppContext.BaseDirectory;
         try
         {
             using var process = Process.Start(start);
-            return process is not null;
+            if (bundle is null)
+            {
+                return process is not null;
+            }
+
+            process?.WaitForExit(); // "open" ends as soon as the system has taken the start over
+            return process is { ExitCode: 0 };
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
             return false;
         }
     }
+
+    /// <summary>
+    /// The bundle that "open" starts instead of a child of this process: macOS ends the children of a program that ends (<see cref="MatDetached"/>), the new program would go with the old one.
+    /// Null for a program outside of a bundle and for a second program inside of one ("open" starts the program the bundle is named after).
+    /// </summary>
+    internal static string? BundleToOpen(string path) =>
+        MatLegacyInstall.BundleOf(path) is { } bundle && Path.GetFileNameWithoutExtension(bundle).Equals(Path.GetFileName(path), StringComparison.OrdinalIgnoreCase) ? bundle : null;
 
     /// <summary>
     /// The first line of <c>Main</c>: when <paramref name="args"/> carry <see cref="Argument"/>, waits until that process has ended (at most <paramref name="timeout"/>, 20 s by default) and returns the
