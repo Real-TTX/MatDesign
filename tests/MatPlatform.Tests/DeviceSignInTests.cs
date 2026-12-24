@@ -335,8 +335,8 @@ public sealed partial class DeviceSignInTests
         client.DefaultRequestHeaders.Add("Accept-Language", "de");
         var start = await StartDeviceAsync(client);
         Assert.Equal($"https://files.example.com{Page}?code={start.UserCode}", start.VerificationUrl);
-        Assert.Contains("Der Code gilt nicht mehr.", await (await client.PostAsJsonAsync(MatDeviceSignIn.Root + "/poll", new { deviceCode = "x" })).Content.ReadAsStringAsync(), StringComparison.Ordinal);
-        Assert.Contains("Dieses Gerät ist nicht mehr verbunden.", await (await SendAsync(client, HttpMethod.Get, "/api/files", "mdk_x")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Contains("Der Code gilt nicht mehr.", await MessageAsync(await client.PostAsJsonAsync(MatDeviceSignIn.Root + "/poll", new { deviceCode = "x" })), StringComparison.Ordinal);
+        Assert.Contains("Dieses Gerät ist nicht mehr verbunden.", await MessageAsync(await SendAsync(client, HttpMethod.Get, "/api/files", "mdk_x")), StringComparison.Ordinal);
 
         var anna = await SignedInAsync(app, "anna", "de");
         var question = await anna.GetAsync($"{Page}?code={start.UserCode}");
@@ -434,6 +434,8 @@ public sealed partial class DeviceSignInTests
         request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + key);
         return await client.SendAsync(request);
     }
+
+    private static async Task<string> MessageAsync(HttpResponseMessage answer) => (await answer.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString()!;
 
     private static async Task<Browser> SignedInAsync(WebApplication app, string user, string language = "en")
     {
