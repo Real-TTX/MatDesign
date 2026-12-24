@@ -12,6 +12,15 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+### Added
+
+- **Razor helpers:** a toolbar without a search (`LIST-03`, docs/RAZOR.md): `ToolbarModel.ShowSearch = false` is for a list that only filters, sorts or says how many there are. `_MatToolbar` then draws no field: the buttons stand at the left and the count at the right end, as in the catalogue's toolbar without a field, and a count without any button stands alone. `Search` counts for nothing (not in `AnyActive`, not in the addresses). Nothing to do for an app that does not use it: the default draws what the toolbar drew.
+
+### Fixed
+
+- **A title that is too long for the breadcrumb ends in dots** (`SHELL-08`) instead of being cut off, and so does a crumb that is no link. Where the bar has no room the longest names give way first, so a long title no longer squeezes the links before it (on a phone they ran into the slash). An app that has rules of its own for `.mat-crumbs li` because of this can take them out.
+- **Razor helpers:** `<mat-buttons>` leaves a button out when its attribute is empty. `save="@(may ? "Speichern" : null)"` drew a save button without a name and `back` a back button without an address, because Razor hands the null on as an empty text.
+- **Razor helpers:** `<mat-table class="…">` keeps its class beside `mat-table-wrap`; it was lost.
 
 ## [0.21.0] - 2026-12-24
 ### Added

@@ -54,6 +54,22 @@ public sealed class RazorKitGoldenTests
         Assert.Equal(Expected(scene, "en"), await DrawAsync(scene, "en-GB"));
     }
 
+    [Theory]
+    [InlineData("toolbar-no-search", new[] { "jobs-filter", "jobs-sort", "jobs-columns", "/Jobs?view=tiles", "3 von 1.234 Aufträge" })]
+    [InlineData("toolbar-count", new[] { "12 Einträge" })]
+    public async Task A_toolbar_without_a_search_draws_everything_else_and_the_count_last(string scene, string[] inOrder)
+    {
+        var html = System.Net.WebUtility.HtmlDecode(await DrawAsync(scene, "de-DE"));
+        var bar = html[..html.IndexOf("<form ", StringComparison.Ordinal)];
+
+        Assert.DoesNotContain("type=\"search\"", html);
+        Assert.DoesNotContain("name=\"q\"", html);
+        Assert.DoesNotContain("mat-toolbar__search", html);
+        var at = inOrder.Select(part => bar.IndexOf(part, StringComparison.Ordinal)).ToList();
+        Assert.DoesNotContain(-1, at);
+        Assert.Equal(at.Order(), at);
+    }
+
     internal static async Task<string> DrawAsync(string scene, string culture)
     {
         var before = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
@@ -147,6 +163,13 @@ internal static class KitScenes
         ["toolbar-columns"] = () => new ToolbarModel { Id = "invoices", Action = "/Invoices", Total = 2, Matching = 2, ColumnsDialogId = Columns().DialogId },
         ["toolbar-full"] = () => FullToolbar(),
         ["toolbar-plain"] = () => PlainToolbar(),
+        ["toolbar-no-search"] = () => new ToolbarModel
+        {
+            Id = "jobs", Action = "/Jobs", ShowSearch = false, Search = "anna", Total = 1234, Matching = 3, Noun = "Aufträge", NounOne = "Auftrag",
+            Filters = [new FilterField("state", "Status", [new FilterOption("failed", "Fehler")], "failed")], SortOptions = [new SortOption("date", "Datum")], ColumnsDialogId = "jobs-columns",
+            Views = [new ViewOption("/Jobs?view=list", "list", "Liste", true), new ViewOption("/Jobs?view=tiles", "grid", "Kacheln", false)],
+        },
+        ["toolbar-count"] = () => new ToolbarModel { Id = "list", Action = "/List", ShowSearch = false, Total = 12, Matching = 12 },
         ["pager"] = () => new PagerModel { Page = 6, PageSize = 10, Total = 200, Url = p => $"/Items?page={p}" },
         ["pager-first"] = () => new PagerModel { Page = 1, PageSize = 10, Total = 25, Url = p => $"/Items?page={p}" },
         ["empty-first"] = () => new EmptyStateModel("users", "Noch keine Einträge", "Leg den ersten an.", true, "/Items/New", "Neuer Eintrag"),

@@ -11,7 +11,8 @@ namespace MatUi.Razor;
 /// <summary>
 /// The one code base of the buttons under a create or edit page, in one row, from positive to negative: <c>Speichern</c>, <c>Zurück</c>, a gap,
 /// <c>Löschen</c> (MatDesign FORM-01, LIST-08): <c>&lt;mat-buttons save="Speichern" back="/Items" delete-handler="Delete" delete-confirm="..." /&gt;</c>.
-/// A button without its attribute is left out. Other buttons of the row (Kopieren ...) are the content of the element: they stand between Back and the gap.
+/// A button whose attribute is missing or empty is left out: <c>save="@(may ? "Speichern" : null)"</c> (Razor hands the null on as an empty text).
+/// Other buttons of the row (Kopieren ...) are the content of the element: they stand between Back and the gap.
 /// Delete is a submit button of the same form that skips the validation and asks first; its address keeps the query of the page (the id of the item).
 /// </summary>
 [HtmlTargetElement("mat-buttons")]
@@ -57,12 +58,12 @@ public sealed class ButtonRowTagHelper : TagHelper
         var extra = (await output.GetChildContentAsync()).GetContent();
         output.TagName = null;
         var sb = new StringBuilder("<div class=\"mat-btn-row mat-btn-row--form\">");
-        if (Save is not null)
+        if (!string.IsNullOrEmpty(Save))
         {
             sb.Append($"<button type=\"submit\" class=\"mat-btn mat-btn--primary\">{UiHtml.Icon(SaveIcon)}<span>{E(Save)}</span></button>");
         }
 
-        if (Back is not null)
+        if (!string.IsNullOrEmpty(Back))
         {
             sb.Append($"<a class=\"mat-btn mat-btn--secondary mat-btn--collapse\" href=\"{E(Back)}\" aria-label=\"{E(BackLabel)}\" data-tip=\"{E(BackLabel)}\">{UiHtml.Icon("back")}<span>{E(BackLabel)}</span></a>");
         }

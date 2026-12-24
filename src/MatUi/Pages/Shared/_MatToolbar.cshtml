@@ -1,42 +1,43 @@
 @model ToolbarModel
 @*
     The toolbar of a list (MatDesign LIST-02, LIST-03, LIST-04): the search is a field at the left (the list is searched all the time), Filter and Sort
-    are buttons at its right end that open a dialog. All fields belong to the one GET form below (the inputs point to it with form="..."), so every
-    dialog sends the complete state. Tools in effect are chips under it. Use it as the first child of <div class="mat-list">.
+    are buttons at its right end that open a dialog. Without a search (Model.ShowSearch = false) the buttons stand at the left and the count at the right
+    end; a count without any button stands alone. All fields belong to the one GET form below (the inputs point to it with form="..."), so every dialog
+    sends the complete state. Tools in effect are chips under it. Use it as the first child of <div class="mat-list">.
 *@
 @{
     var id = Model.Id;
     var form = id + "-form";
     var hasChips = Model.ActiveFilters > 0;
-}
+    var hasTools = Model.Filters.Count > 0 || Model.SortOptions.Count > 0 || Model.ColumnsDialogId is not null || Model.Views.Count > 0;
 
-<div class="mat-toolbar" role="toolbar" aria-label="@UiHtml.Text("Toolbar.Tools", Model.Label)">
-    <div class="mat-input-icon mat-toolbar__search">
-        @UiHtml.Icon("search")
-        <input class="mat-input" type="search" id="@id-q" name="q" form="@form" value="@Model.Search" placeholder="@Model.SearchPlaceholder" aria-label="@UiHtml.Text("Toolbar.SearchIn", Model.Label)" autocomplete="off" enterkeyhint="search" data-shortcut="/" />
-    </div>
-    <span class="mat-toolbar__spacer"></span>
-    <span class="mat-toolbar__info" aria-live="polite">@Model.CountText</span>
-    <div class="mat-toolbar__end">
-        @if (Model.Filters.Count > 0)
+    void Buttons()
+    {
+        if (Model.Filters.Count > 0)
         {
             <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn @(Model.ActiveFilters > 0 ? "is-active" : "")" data-dialog-open="@id-filter" aria-haspopup="dialog">
                 @UiHtml.Icon("sliders")<span>@UiHtml.Text("Toolbar.Filter")</span>@if (Model.ActiveFilters > 0) { <span class="mat-badge">@Model.ActiveFilters</span> }
             </button>
         }
-        @if (Model.SortOptions.Count > 0)
+
+        if (Model.SortOptions.Count > 0)
         {
             <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn @(Model.SortActive ? "is-active" : "")" data-dialog-open="@id-sort" aria-haspopup="dialog">
                 @UiHtml.Icon("sort")<span>@UiHtml.Text("Toolbar.Sort")</span>@if (Model.SortActive) { <small>@Model.SortLabel @(Model.Descending ? "↓" : "↑")</small> }
             </button>
         }
-        @if (Model.ColumnsDialogId is not null)
+
+        if (Model.ColumnsDialogId is not null)
         {
             <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn" data-dialog-open="@Model.ColumnsDialogId" aria-haspopup="dialog">
                 @UiHtml.Icon("columns")<span>@UiHtml.Text("Columns.Title")</span>
             </button>
         }
-        @if (Model.Views.Count > 0)
+    }
+
+    void ViewSwitch()
+    {
+        if (Model.Views.Count > 0)
         {
             @* the ways to show the list: links (the choice is part of the address, like the sort) *@
             <span class="mat-toolbar__views" role="group" aria-label="@UiHtml.Text("Toolbar.Views")">
@@ -46,7 +47,34 @@
                 }
             </span>
         }
+    }
+}
+
+<div class="mat-toolbar" role="toolbar" aria-label="@UiHtml.Text("Toolbar.Tools", Model.Label)">
+@if (Model.ShowSearch)
+{
+    <div class="mat-input-icon mat-toolbar__search">
+        @UiHtml.Icon("search")
+        <input class="mat-input" type="search" id="@id-q" name="q" form="@form" value="@Model.Search" placeholder="@Model.SearchPlaceholder" aria-label="@UiHtml.Text("Toolbar.SearchIn", Model.Label)" autocomplete="off" enterkeyhint="search" data-shortcut="/" />
     </div>
+    <span class="mat-toolbar__spacer"></span>
+    <span class="mat-toolbar__info" aria-live="polite">@Model.CountText</span>
+    <div class="mat-toolbar__end">
+        @{ Buttons(); }
+        @{ ViewSwitch(); }
+    </div>
+}
+else
+{
+    Buttons();
+    if (hasTools)
+    {
+        <span class="mat-toolbar__spacer"></span>
+    }
+
+    ViewSwitch();
+    <span class="mat-toolbar__info" aria-live="polite">@Model.CountText</span>
+}
 </div>
 
 @if (hasChips)

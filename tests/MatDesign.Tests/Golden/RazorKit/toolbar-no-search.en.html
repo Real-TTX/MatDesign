@@ -1,0 +1,83 @@
+
+<div class="mat-toolbar" role="toolbar" aria-label="Tools: List">
+            <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn is-active" data-dialog-open="jobs-filter" aria-haspopup="dialog">
+                <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-sliders"></use></svg><span>Filter</span> <span class="mat-badge">1</span>             </button>
+            <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn " data-dialog-open="jobs-sort" aria-haspopup="dialog">
+                <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-sort"></use></svg><span>Sort</span>            </button>
+            <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn" data-dialog-open="jobs-columns" aria-haspopup="dialog">
+                <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-columns"></use></svg><span>Columns</span>
+            </button>
+        <span class="mat-toolbar__spacer"></span>
+            <span class="mat-toolbar__views" role="group" aria-label="View">
+                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-toolbar__btn is-active" href="/Jobs?view=list" aria-label="Liste" data-tip="Liste" aria-current="true"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-list"></use></svg></a>
+                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-toolbar__btn " href="/Jobs?view=tiles" aria-label="Kacheln" data-tip="Kacheln"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-grid"></use></svg></a>
+            </span>
+    <span class="mat-toolbar__info" aria-live="polite">3 of 1,234 Auftr&#xE4;ge</span>
+</div>
+
+    <div class="mat-chips" role="group" aria-label="Active filters">
+            <span class="mat-chip">Status: Fehler<a class="mat-chip__x" href="/Jobs" aria-label="Remove the filter Status"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-x"></use></svg></a></span>
+    </div>
+
+<form id="jobs-form" method="get" action="/Jobs" hidden>
+</form>
+
+    <dialog class="mat-dialog mat-dialog--sm" id="jobs-filter" aria-labelledby="jobs-filter-title">
+        <div class="mat-dialog__form">
+            <div class="mat-dialog__head">
+                <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-sliders"></use></svg>
+                <h2 class="mat-dialog__title" id="jobs-filter-title">Filter</h2>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-x"></use></svg></button>
+            </div>
+            <div class="mat-dialog__body mat-form">
+                    <fieldset class="mat-field mat-fieldset">
+                        <legend class="mat-label">Status</legend>
+                        <div class="mat-options">
+                            <label class="mat-option"><input type="radio" id="jobs-f-state-all" name="state" value="" form="jobs-form" /><span>All</span></label>
+                                <label class="mat-option"><input type="radio" id="jobs-f-state-failed" name="state" value="failed" form="jobs-form" checked="checked" /><span>Fehler</span></label>
+                        </div>
+                    </fieldset>
+            </div>
+            <div class="mat-dialog__foot">
+                <div class="mat-btn-row mat-btn-row--plain">
+                    <button type="submit" form="jobs-form" class="mat-btn mat-btn--primary"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-sliders"></use></svg><span>Apply</span></button>
+                    <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button>
+                    <span class="mat-btn-row__spacer"></span>
+                    <a class="mat-btn mat-btn--ghost mat-btn--end" href="/Jobs">Reset all</a>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="mat-dialog mat-dialog--sm" id="jobs-sort" aria-labelledby="jobs-sort-title">
+        <div class="mat-dialog__form">
+            <div class="mat-dialog__head">
+                <svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-sort"></use></svg>
+                <h2 class="mat-dialog__title" id="jobs-sort-title">Sort</h2>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-x"></use></svg></button>
+            </div>
+            <div class="mat-dialog__body mat-form">
+                <fieldset class="mat-field mat-fieldset">
+                    <legend class="mat-label">Sort by</legend>
+                    <div class="mat-options">
+                            <label class="mat-option"><input type="radio" id="jobs-sort-by-date" name="sort" value="date" form="jobs-form" /><span>Datum</span></label>
+                    </div>
+                </fieldset>
+                <fieldset class="mat-field mat-fieldset">
+                    <legend class="mat-label">Order</legend>
+                    <div class="mat-options">
+                        <label class="mat-option"><input type="radio" id="jobs-dir-desc" name="dir" value="desc" form="jobs-form" /><span>Newest first</span></label>
+                        <label class="mat-option"><input type="radio" id="jobs-dir-asc" name="dir" value="asc" form="jobs-form" checked="checked" /><span>Oldest first</span></label>
+                    </div>
+                </fieldset>
+            </div>
+            <div class="mat-dialog__foot">
+                <div class="mat-btn-row mat-btn-row--plain">
+                    <button type="submit" form="jobs-form" class="mat-btn mat-btn--primary"><svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-sort"></use></svg><span>Apply</span></button>
+                    <button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button>
+                    <span class="mat-btn-row__spacer"></span>
+                    <a class="mat-btn mat-btn--ghost mat-btn--end" href="/Jobs?state=failed">Default</a>
+                </div>
+            </div>
+        </div>
+    </dialog>

@@ -396,12 +396,15 @@ button.mat-nav__item:hover { background: var(--mat-surface-3); }
 .mat-burger:hover { background: var(--mat-surface-3); }
 .mat-burger .mat-icon { font-size: 1.35rem; }
 
-/* The breadcrumb: the last item is the current page and is not a link. */
+/* The breadcrumb: the last item is the current page and is not a link. Every item is as wide as its name; where the bar has no room, the longest names give way first
+   and end in dots, so a long title leaves the way back readable. An item without a link is a block: the dots of text-overflow do not reach the text of a flex box. */
 .mat-crumbs { min-width: 0; flex: 1 1 auto; }
 .mat-crumbs ol { list-style: none; display: flex; align-items: center; flex-wrap: nowrap; gap: var(--mat-space-2); min-width: 0; }
 /* @prop topbar | --mat-topbar-crumb-font-size | length | var(--mat-fs-sm) | Size of the text of the breadcrumb. */
-.mat-crumbs li { display: flex; align-items: center; gap: var(--mat-space-2); min-width: 0; font-size: var(--mat-topbar-crumb-font-size, var(--mat-fs-sm)); color: var(--mat-text-muted); white-space: nowrap; }
+.mat-crumbs li { display: flex; align-items: center; gap: var(--mat-space-2); flex: 1 1 0; min-width: 0; max-width: max-content; font-size: var(--mat-topbar-crumb-font-size, var(--mat-fs-sm)); color: var(--mat-text-muted); white-space: nowrap; }
 .mat-crumbs li + li::before { content: "/"; color: var(--mat-text-faint); flex: none; }
+.mat-crumbs li:not(:has(a)) { display: block; overflow: hidden; text-overflow: ellipsis; }
+.mat-crumbs li:not(:has(a))::before, .mat-crumbs li:not(:has(a)) > .mat-icon { margin-right: var(--mat-space-2); }
 .mat-crumbs a { color: var(--mat-text-muted); overflow: hidden; text-overflow: ellipsis; }
 .mat-crumbs a:hover { color: var(--mat-accent-text); }
 .mat-crumbs li[aria-current="page"] { color: var(--mat-text); font-weight: 620; overflow: hidden; text-overflow: ellipsis; }

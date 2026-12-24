@@ -212,6 +212,45 @@ function seenAt(page, selector) {
     await ctx.close();
   }
 
+  // The breadcrumb with a title of any length (SHELL-08). Dots at the end of a text are only painted, no size of an element tells of them: a crumb is photographed as it is
+  // and with its text clipped instead, and the two pictures differ exactly when it ends in dots.
+  for (const [where, options] of [['in a wide window', desktopOptions], ['on a phone', phoneOptions]]) {
+    const { ctx, page } = await open(options, '/Preview?app=matmail&view=list');
+    const TITLE = '.mat-crumbs li:last-child', PARENT = '.mat-crumbs li:nth-last-child(2)';
+    const LONG = 'Customer portal of the administration for building services and plant engineering '.repeat(4).trim();
+    const write = (selector, text) => page.locator(selector).evaluate((li, t) => { li.textContent = t; }, text);
+    const endsInDots = async (selector) => {
+      const crumb = page.locator(selector);
+      const asItIs = await crumb.screenshot();
+      await crumb.evaluate(li => { li.style.textOverflow = 'clip'; });
+      const clipped = await crumb.screenshot();
+      await crumb.evaluate(li => { li.style.textOverflow = ''; });
+      return !asItIs.equals(clipped);
+    };
+    // the crumbs on show, each with its left and its right end, and the right end of the room they share
+    const places = () => page.evaluate(() => {
+      const ends = el => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
+      return { crumbs: [...document.querySelectorAll('.mat-crumbs li')].filter(li => li.offsetParent).map(ends), room: ends(document.querySelector('.mat-crumbs'))[1] };
+    });
+    await check(`${where} a title that is too long ends in dots, and the way back before it stays readable (SHELL-08)`, async () => {
+      const short = await places();
+      expect(await endsInDots(TITLE), false, 'dots at a title that fits');
+      await write(TITLE, LONG);
+      const long = await places();
+      expect(await endsInDots(TITLE), true, 'dots at a title that does not fit');
+      expect(long.crumbs.slice(0, -1), short.crumbs.slice(0, -1), 'the crumbs before it');
+      expectTrue(long.crumbs.at(-1)[1] <= long.room, 'the title runs out of the bar: ' + JSON.stringify(long));
+    });
+    await check(`${where} a crumb that is no link ends in dots too and does not run into the title (SHELL-08)`, async () => {
+      await write(PARENT, LONG);
+      await write(TITLE, 'Settings');
+      const { crumbs, room } = await places();
+      expect([await endsInDots(PARENT), await endsInDots(TITLE)], [true, false], 'dots at the crumb and at the title');
+      expectTrue(crumbs.at(-2)[1] < crumbs.at(-1)[0] && crumbs.at(-1)[1] <= room, 'the crumb, the title and the end of the bar: ' + JSON.stringify({ crumbs, room }));
+    });
+    await ctx.close();
+  }
+
   // ---------------------------------------------------------------------------------------------------- the list page
   console.log('\nList page');
   {

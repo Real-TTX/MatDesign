@@ -30,6 +30,9 @@ public sealed class ToolbarModel
 
     public string? Search { get; init; }
 
+    /// <summary>False: the list has no search, it only filters, sorts or says how many there are. The toolbar draws no field, and <see cref="Search"/> counts for nothing.</summary>
+    public bool ShowSearch { get; init; } = true;
+
     public string SearchPlaceholder { get => _searchPlaceholder ?? UiTexts.Get("Toolbar.Search"); init => _searchPlaceholder = value; }
 
     public IReadOnlyList<FilterField> Filters { get; init; } = [];
@@ -78,7 +81,7 @@ public sealed class ToolbarModel
     private string? _noun;
     private string? _nounOne;
 
-    public bool SearchActive => !string.IsNullOrWhiteSpace(Search);
+    public bool SearchActive => ShowSearch && !string.IsNullOrWhiteSpace(Search);
 
     public int ActiveFilters => Filters.Count(f => !string.IsNullOrEmpty(f.Selected));
 

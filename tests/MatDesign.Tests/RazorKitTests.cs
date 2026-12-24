@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using MatDesign.Core.Studio;
 using MatDesign.Web.Services;
 using MatUi.Razor;
+using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
@@ -38,10 +39,10 @@ public sealed partial class RazorKitTests
         return new ViewContext { HttpContext = http, ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), state ?? new ModelStateDictionary()) };
     }
 
-    private static async Task<string> RenderAsync(TagHelper helper, string tag, string content = "")
+    private static async Task<string> RenderAsync(TagHelper helper, string tag, string content = "", params TagHelperAttribute[] attributes)
     {
-        var context = new TagHelperContext(tag, [], new Dictionary<object, object>(), "id");
-        var output = new TagHelperOutput(tag, [], (_, _) => Task.FromResult<TagHelperContent>(new DefaultTagHelperContent().SetHtmlContent(content)));
+        var context = new TagHelperContext(tag, [.. attributes], new Dictionary<object, object>(), "id");
+        var output = new TagHelperOutput(tag, [.. attributes], (_, _) => Task.FromResult<TagHelperContent>(new DefaultTagHelperContent().SetHtmlContent(content)));
         await helper.ProcessAsync(context, output);
         if (!output.IsContentModified)
         {
@@ -102,11 +103,35 @@ public sealed partial class RazorKitTests
         Assert.Equal("/Items/Edit?x=1&handler=Go", ButtonRowTagHelper.HandlerUrl(View(query: "?x=1").HttpContext.Request, "Go"));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")] // what Razor makes of save="@(may ? "Speichern" : null)": a text of a helper gets an empty text, never null
+    public async Task A_button_that_is_not_given_is_left_out(string? none)
+    {
+        const string own = "<a class=\"mat-btn\">Kopieren</a>";
+        Task<string> Row(string? save, string? back) => RenderAsync(new ButtonRowTagHelper { Save = save, Back = back, DeleteHandler = none, ViewContext = View() }, "mat-buttons", own);
+
+        Assert.Equal($"<div class=\"mat-btn-row mat-btn-row--form\">{own}</div>", await Row(none, none));
+        Assert.StartsWith("<div class=\"mat-btn-row mat-btn-row--form\"><a class=\"mat-btn mat-btn--secondary mat-btn--collapse\" href=\"/Items\"", await Row(none, "/Items"));
+        Assert.EndsWith($"<span>Speichern</span></button>{own}</div>", await Row("Speichern", none));
+    }
+
     [Fact]
     public async Task A_table_has_its_wrapper_and_a_caption_for_screen_readers()
     {
         var html = await RenderAsync(new TableTagHelper { Caption = "Benutzer" }, "mat-table", "<tbody></tbody>");
         Assert.Equal("<div class=\"mat-table-wrap\"><table class=\"mat-table\"><caption class=\"mat-sr-only\">Benutzer</caption><tbody></tbody></table></div>", html);
+    }
+
+    [Theory]
+    [InlineData(HtmlAttributeValueStyle.DoubleQuotes)]
+    [InlineData(HtmlAttributeValueStyle.SingleQuotes)]
+    [InlineData(HtmlAttributeValueStyle.NoQuotes)]
+    public async Task A_table_keeps_the_class_and_the_id_the_page_gives_it(HtmlAttributeValueStyle quotes)
+    {
+        var html = await RenderAsync(new TableTagHelper { Caption = "Benutzer" }, "mat-table", "<tbody></tbody>",
+            new TagHelperAttribute("class", new HtmlString("app-people"), quotes), new TagHelperAttribute("id", new HtmlString("people")));
+        Assert.StartsWith("<div class=\"mat-table-wrap app-people\" id=\"people\"><table class=\"mat-table\">", html);
     }
 
     [Fact]
@@ -158,6 +183,19 @@ public sealed partial class RazorKitTests
         Assert.Equal("/Items?folder=7", toolbar.UrlReset());
         Assert.Equal("3 von 1.234 Einträge", toolbar.CountText);
         Assert.Equal((1, true, true, "Datum"), (toolbar.ActiveFilters, toolbar.SortActive, toolbar.AnyActive, toolbar.SortLabel));
+    }
+
+    [Fact]
+    public void A_toolbar_without_a_search_keeps_none_in_its_addresses()
+    {
+        ToolbarModel Jobs(bool search) => new()
+        {
+            Id = "jobs", Action = "/Jobs", ShowSearch = search, Search = "anna", Filters = [new FilterField("state", "Status", [new FilterOption("failed", "Fehler")], null)],
+        };
+
+        Assert.True(new ToolbarModel { Id = "jobs", Action = "/Jobs" }.ShowSearch);
+        Assert.Equal((true, true, "/Jobs?q=anna&page=2"), (Jobs(true).SearchActive, Jobs(true).AnyActive, Jobs(true).UrlWithPage(2)));
+        Assert.Equal((false, false, "/Jobs?page=2"), (Jobs(false).SearchActive, Jobs(false).AnyActive, Jobs(false).UrlWithPage(2)));
     }
 
     [Fact]
