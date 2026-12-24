@@ -512,6 +512,16 @@ left. The labels go into the shell's bar as text (`textContent`), never as marku
 - In .NET apps **MatPlatform** (2.5.0, `MatAppMenuTagHelper`) writes `data-app-shell` from `MAT_FRAME_ANCESTORS` on every `<template data-app-menu>` (with `@addTagHelper *, <the app's assembly>`);
   an app without it writes the attribute itself, or it answers only a shell of its own origin.
 
+### A page that loads (`mat-app-loading`)
+
+A shell sees that a page of its own origin in a window leaves for the next one; of a frame of another origin the browser tells it nothing until the new page is there. So the page says
+it itself: on `beforeunload` it sends `{"type": "mat-app-loading", "version": 1}` to `window.parent`, to the origin that said `mat-shell-hello` before (never with the target `*`,
+nothing without a hello, nothing for a download or a `mailto:` link). `matui.js` does it; an app has nothing to do.
+
+- **The shell** takes it only from the frame of that window and its expected origin, shows its loading bar and ends it with the `load` event of the frame. An answer that is a
+  download leaves the page where it is: after ten seconds without a `load` the bar just goes.
+- The message says only *that* a page loads, never which.
+
 ## The Connections area
 
 Every app has the same admin page: what it **uses** (each capability it consumes: what for, connected to what, set by the variables / entered here / not connected, and, when no

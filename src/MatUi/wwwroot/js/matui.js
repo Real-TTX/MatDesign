@@ -9101,7 +9101,7 @@
   // and takes a chosen command (mat-app-command) only from window.parent and that origin: the event mat:app-command, and a click on [data-app-command="<command>"].
   // data-app-command-when="changed" keeps such an item disabled until its form has changed. Outside a frame nothing happens. API: MatUi.appMenu.set / item / update.
   var AM_COMMAND = /^[A-Za-z0-9._:-]{1,64}$/;
-  var am = { origin: null, menus: null, sent: false, changed: [] };
+  var am = { origin: null, shell: null, menus: null, sent: false, changed: [] };
   function amTemplate() { return $('template[data-app-menu]'); }
   function amTrusts(origin) {
     if (origin === location.origin) { return true; }
@@ -9153,8 +9153,20 @@
   if (window.parent !== window) {
     window.addEventListener('message', function (e) {
       if (e.source !== window.parent || !e.data || typeof e.data !== 'object') { return; }
+      if (e.data.type === 'mat-shell-hello') { am.shell = e.origin; }   // who may hear that a page loads (below); the menus only a shell it trusts
       if (e.data.type === 'mat-shell-hello' && amTrusts(e.origin)) { am.origin = e.origin; amSend(); return; }
       if (e.data.type === 'mat-app-command' && am.origin && e.origin === am.origin && typeof e.data.command === 'string') { amRun(e.data.command); }
+    });
+    // docs/PLATFORM.md "A page that loads": the shell cannot see that a frame of another origin leaves its page, so the page says so (mat-app-loading) to the shell that
+    // said hello; its window then shows that something loads. Not for a link that leaves nothing to load (a download, mailto:).
+    var amStays = false;
+    doc.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      amStays = !!a && (a.hasAttribute('download') || !/^https?:$/.test(a.protocol));
+    }, true);
+    window.addEventListener('beforeunload', function () {
+      if (amStays) { amStays = false; return; }
+      if (am.shell && am.shell !== 'null') { window.parent.postMessage({ type: 'mat-app-loading', version: 1 }, am.shell); }
     });
     // a form with an element that waits for a change: the first change offers its item
     var amChange = function (e) {

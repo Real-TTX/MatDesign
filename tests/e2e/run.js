@@ -12042,7 +12042,7 @@ function seenAt(page, selector) {
     const shellHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Shell</title></head><body><iframe id="f" src="/e2e-app-menu-frame"></iframe>'
       + '<script src="/e2e-app-menu-shell.js"></script></body></html>';
     const shellJs = "window.menus = []; var f = document.getElementById('f');"
-      + "window.addEventListener('message', function (e) { if (e.source === f.contentWindow && e.data && e.data.type === 'mat-app-menu') { window.menus.push(e.data.menus); } });"
+      + "window.loading = 0; window.addEventListener('message', function (e) { if (e.source === f.contentWindow && e.data && e.data.type === 'mat-app-loading') { window.loading++; } if (e.source === f.contentWindow && e.data && e.data.type === 'mat-app-menu') { window.menus.push(e.data.menus); } });"
       + "f.addEventListener('load', function () { f.contentWindow.postMessage({ type: 'mat-shell-hello', version: 1 }, location.origin); });";
     await page.route('**/e2e-app-menu-frame', route => route.fulfill({ status: 200, contentType: 'text/html', body: frameHtml }));
     await page.route('**/e2e-app-menu-frame.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: frameJs }));
@@ -12068,6 +12068,11 @@ function seenAt(page, selector) {
       await page.evaluate(() => document.getElementById('f').contentWindow.postMessage({ type: 'mat-app-command', version: 1, command: 'save' }, location.origin));
       await frame.waitForFunction(() => window.heard.length >= 2, null, { timeout: 5000 });
       expect(await frame.evaluate(() => window.heard), ['save', 'clicked save'], 'what the page heard');
+    });
+    await check('a page in a frame tells its shell that it leaves for the next page', async () => {
+      expect(await page.evaluate(() => window.loading), 0, 'before');
+      await frame.evaluate(() => { location.reload(); });
+      await page.waitForFunction(() => window.loading === 1, null, { timeout: 5000 });
     });
     await check('MatUi.appMenu.item changes an item and sends the menus again', async () => {
       const before = await page.evaluate(() => window.menus.length);
