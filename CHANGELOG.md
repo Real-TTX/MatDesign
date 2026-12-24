@@ -12,6 +12,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+
+## [0.21.0] - 2026-12-24
 ### Added
 
 - **A page that loads, in the window of a shell** (docs/PLATFORM.md "A page that loads"): a page in the frame of a shell (MatOS) tells it when it leaves for the next page (`mat-app-loading`, only to the shell that said `mat-shell-hello`), so its window shows the loading bar also for an app of another origin. Nothing to do for an app; outside a frame nothing happens.
