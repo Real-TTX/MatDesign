@@ -730,13 +730,15 @@ A phone or a desktop program signs in **in the browser**, never with a password 
 | `POST /api/apps/v1/device/poll` `{deviceCode}` | `202 {code: "authorization_pending"}`, then once `200 {token, accountName, email}`; `403 {code: "access_denied", message}`, `410 {code: "expired_token", message}` (the words of RFC 8628); `429`: ask less often |
 | `POST /api/apps/v1/device/logout` | the program signs out: `204`, its key is worth nothing afterwards |
 
-- `start` and `poll` are anonymous and limited per address (`429`). What waits is kept **in memory**: a start by anybody writes nothing into the database, and after a restart of
-  the app a program starts again.
+- `start` and `poll` are anonymous and limited per address (`429`; an IPv6 network of 64 bits counts as one address), and a body is at most 4 KB. What waits is kept **in
+  memory**: a start by anybody writes nothing into the database, and after a restart of the app a program starts again.
 - The key (`Authorization: Bearer mdk_…`) works **only** at the endpoints that name its scheme – not at the pages, not at the API of the pages, and it cannot allow another device.
 - It acts as the person with the rights they have **at that request**; a person who is switched off or deleted ends it at once. It has no end of its own: the person disconnects it
-  on the page of the app, which shows when it was used last. An app that ends the sessions of a person (somebody set a new password) ends their devices too.
+  on the page of the app, which shows when it was used last. An app that ends the sessions of a person (a new password, switched off here or at
+  MatIdentity) ends their devices too, the sessions first.
 - Two devices of the same name are two devices (every iPhone calls itself "iPhone"); a person has at most 20.
-- The question says who asks, from which address, and to allow only what one started oneself: a code that came by mail or chat is somebody else's device.
+- The question says who asks, from which address, and to allow only what one started oneself: a code that came by mail or chat is somebody else's device. No other site can show
+  the page in a frame.
 
 In .NET apps **MatPlatform** has it (its README, "Devices"): `AddMatDeviceSignIn<TStore>`, `MapMatDeviceSignIn()`, the page `<mat-devices />` and the scheme `MatDeviceSignIn.Scheme`.
 The app keeps the devices in its own table (`IMatDeviceStore`). The first app is MatFile.

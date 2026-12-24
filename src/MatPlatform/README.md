@@ -221,7 +221,9 @@ app.MapGroup("/api/apps/v1/files").RequireAuthorization(p => p.AddAuthentication
 - The page: `<mat-devices />` with `@addTagHelper *, <the app's assembly>`. It draws the question while a device waits (`?code=`), else the list; its form posts to the package.
   The app's sign-in page has to come back to the whole address, the code included.
 - `HttpContext.MatDevice()` is the device of a request (`null` in the browser): its name belongs into the activity log.
-- An app that ends the sessions of a person deletes their devices as well and calls `MatDeviceRequests.Forget(userId)`, or a device allowed a moment before still gets its key.
+- An app that ends the sessions of a person ends their devices as well, in this order: the sessions, `MatDeviceRequests.Forget(userId)`, then the rows of the devices. In any other
+  order a device allowed a moment before, or by a session that is just ending, still gets its key.
+- The address of a request is a limit and is shown in the question, so the app must believe `X-Forwarded-For` only from its own proxy (`KnownProxies`, `KnownIPNetworks`).
 - A 401 and a 403 are `{message}` in the language of the request (`o.Language`, default the UI culture), never a redirect.
 
 ## Connected to MatCloud (2.7.0)
