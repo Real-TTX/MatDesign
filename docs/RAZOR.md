@@ -23,8 +23,8 @@ ThixClip.Web, ThixCalendar.Web, MatDo.Web) take them from here instead of copyin
 | Piece | Use | Draws |
 | --- | --- | --- |
 | `<mat-field name label kind …/>` | a form field: label, hint, the error of the server (`ModelState`) at the field, what was typed again after a refused post | kinds `text`, `password`, `number`, `url`, `search`, `email`, `tel`, `date`, `time` (the browser's own), `textarea`, `select` (the select picker), `picker` (the select picker with a search; `multiple`, `select-all`, `clearable`, `create-url`, `suggest-url`), `tags` (a field of chips; the `options` are the suggestions; `max`, `strict`), `colour` (swatches and the free choice; `swatches="#b4235f:Beere,…"`, `clearable`), `date-picker` and `time-picker` (the toolkit's pickers, FORM-15: an optional one can be cleared; `min`, `max`, `step`), `radios`, `switch`, `check`, `file`, `otp` (a code of `length` digits, FORM-19); `min`, `max`, `step`, `pattern` on an input; `picker="sep=; max-length=20 duplicates"` passes more options of a toolkit picker as data attributes (names only); a `Choice` with a `Colour` (#rrggbb) draws its dot (COLOR-10). `required`, `optional`, `hint`, `placeholder`, `maxlength`, `options`, `full`, `show-if`/`show-value`, `msg-required` (FORM-01 … FORM-05) |
-| `<mat-buttons save back delete-handler …>` | the row under a form, positive to negative: save, back, own buttons (the content), gap, delete (a submit with `formnovalidate` and `data-confirm`, its address keeps the page's query); a button whose attribute is missing or empty is left out (`save="@(may ? "Speichern" : null)"`) | `mat-btn-row mat-btn-row--form`, `mat-btn--collapse` (on a phone the back and delete buttons show their icon only; a row of five or more the first one too) |
-| `<mat-tabs label>`, `<mat-tab href active icon>` | the tab bar of an item whose tabs are pages: a `nav` named by its label, the current tab marked | `mat-tabs`, `mat-tab`, `is-active` |
+| `<mat-buttons save back delete-handler …>` | the row under a form, positive to negative: save, back, own buttons (the content), gap, delete (a submit with `formnovalidate` and `data-confirm`, its address keeps the page's query); a button whose attribute is not given is left out (`save="@(may ? "Speichern" : null)"`), and delete always asks | `mat-btn-row mat-btn-row--form`, `mat-btn--collapse` (on a phone the back and delete buttons show their icon only; a row of five or more the first one too) |
+| `<mat-tabs label>`, `<mat-tab href active icon>` | the tab bar of an item whose tabs are pages: a `nav` named by its label, the current tab marked; a `class` of the page stands beside the toolkit's | `mat-tabs`, `mat-tab`, `is-active` |
 | `<mat-table caption>` | a table with its wrapper and a caption for screen readers (TABLE-01 … 04); the other attributes of the element are the wrapper's, a `class` beside the toolkit's | `mat-table-wrap`, `mat-table`, `mat-sr-only` |
 | `<partial name="_MatToolbar" model="ToolbarModel" />` | the toolbar of a list: search field, Filter and Sort dialogs, chips of the filters in effect, the views switch; one GET form (LIST-02 … 04); without a search (`ShowSearch = false`) the buttons at the left, the count at the right end | `mat-toolbar`, `mat-toolbar__views`, `mat-chips`, `mat-dialog` |
 | `<partial name="_MatViews" model="SavedViewsModel" />` | the saved views of a list (LIST-19), the first child of `div.mat-list` before the toolbar: a link per view with its count, the form that saves the current one while it is `Changed`, the dialogs New view and Views (order, rename, delete); an action that is null leaves out its button | `mat-views`, `mat-dialog`, `mat-itemlist` |
@@ -39,6 +39,13 @@ ThixClip.Web, ThixCalendar.Web, MatDo.Web) take them from here instead of copyin
 | `UiDates` | dates in the language of the texts in `Zone` (the server's unless the app sets one): `Stamp`, `Short`, `DayHeading`, `Ago`, `DayKey`, `Local` | |
 | `UiTexts` | every word of the helpers in German and English: `Get`, `Format`, `Current`, `Add`, `Language`, `FallbackLanguage`, `BuiltIn`; `services.AddMatUiTexts(…)` | |
 | `UiPageModel` | a base for page models: `Flash` / `FlashError` (TempData `Flash` / `FlashError`, the layout shows them), `Back` (only to a local address), `AddError`, `Ct` | |
+
+## Attributes that are not given
+
+An attribute that is empty counts as not given, so an expression can leave it out: `hint="@(isNew ? "…" : null)"`. Razor hands the null on as an empty
+text, a helper cannot tell the two apart. Two take an empty text as their value: `show-value` of a field (shown while the other field is empty) and `href` of
+a tab (this page). An option in `picker="…"` that is to be empty is written with its equals sign (`picker="swatches="`: a colour field without swatches).
+A new attribute that takes a text takes it through `Given.Text` (`src/MatUi/Razor/Given.cs`); `RazorKitTests` try every one.
 
 ## Languages
 

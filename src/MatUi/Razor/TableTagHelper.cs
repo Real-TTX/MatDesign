@@ -1,6 +1,5 @@
 // MatUi's Razor helpers (MatUi.Razor): the markup of the toolkit for the .NET apps, drawn on the server. Generic: no app, no host in it.
 using System.Net;
-using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace MatUi.Razor;
@@ -18,8 +17,7 @@ public sealed class TableTagHelper : TagHelper
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "div";
-        var own = output.Attributes["class"]?.Value;
-        output.Attributes.SetAttribute("class", own is null ? "mat-table-wrap" : new HtmlFormattableString("mat-table-wrap {0}", own));
+        Given.Class(output, "mat-table-wrap");
         output.PreContent.SetHtmlContent($"<table class=\"mat-table\"><caption class=\"mat-sr-only\">{WebUtility.HtmlEncode(Caption)}</caption>");
         output.PostContent.SetHtmlContent("</table>");
     }

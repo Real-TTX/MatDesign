@@ -19,8 +19,8 @@ A change that an app can see is written down under **Unreleased** in the pull re
 ### Fixed
 
 - **A title that is too long for the breadcrumb ends in dots** (`SHELL-08`) instead of being cut off, and so does a crumb that is no link. Where the bar has no room the longest names give way first, so a long title no longer squeezes the links before it (on a phone they ran into the slash). An app that has rules of its own for `.mat-crumbs li` because of this can take them out.
-- **Razor helpers:** `<mat-buttons>` leaves a button out when its attribute is empty. `save="@(may ? "Speichern" : null)"` drew a save button without a name and `back` a back button without an address, because Razor hands the null on as an empty text.
-- **Razor helpers:** `<mat-table class="…">` keeps its class beside `mat-table-wrap`; it was lost.
+- **Razor helpers: an attribute that is empty counts as not given** (docs/RAZOR.md). Razor hands the null of `save="@(may ? "Speichern" : null)"` on as an empty text, and the helpers took that for a value. `<mat-buttons>`: an empty `save` drew a button without a name, `back` one without an address, with an empty `delete-confirm` **Delete went ahead without asking**, and an empty `save-icon` ended the page with an error. `<mat-tab>`: so did an empty `icon`. `<mat-field>`: an empty `pattern` refused every entry, `swatches` took the swatches away, `id` cut the label off its field, `label` and `hint` drew an empty element, `msg-required` and the `placeholder` of a select lost their default. Each of them now does what the missing attribute does. An empty `show-value` (while the other field is empty) and an empty `href` of a tab (this page) are values and stay. Nothing to do for an app.
+- **Razor helpers:** `<mat-table>`, `<mat-tabs>` and `<mat-tab>` keep the `class` the page gives them beside the toolkit's; it was lost.
 
 ## [0.21.0] - 2026-12-24
 ### Added

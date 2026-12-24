@@ -44,9 +44,9 @@ public sealed partial class FieldTagHelper : TagHelper
 {
     [HtmlAttributeName("name")] public string Name { get; set; } = string.Empty;
 
-    [HtmlAttributeName("id")] public string? Id { get; set; }
+    [HtmlAttributeName("id")] public string? Id { get; set => field = Given.Text(value); }
 
-    [HtmlAttributeName("label")] public string? Label { get; set; }
+    [HtmlAttributeName("label")] public string? Label { get; set => field = Given.Text(value); }
 
     [HtmlAttributeName("kind")] public string Kind { get; set; } = "text";
 
@@ -56,13 +56,13 @@ public sealed partial class FieldTagHelper : TagHelper
 
     [HtmlAttributeName("optional")] public bool Optional { get; set; }
 
-    [HtmlAttributeName("hint")] public string? Hint { get; set; }
+    [HtmlAttributeName("hint")] public string? Hint { get; set => field = Given.Text(value); }
 
-    [HtmlAttributeName("placeholder")] public string? Placeholder { get; set; }
+    [HtmlAttributeName("placeholder")] public string? Placeholder { get; set => field = Given.Text(value); }
 
-    [HtmlAttributeName("autocomplete")] public string? Autocomplete { get; set; }
+    [HtmlAttributeName("autocomplete")] public string? Autocomplete { get; set => field = Given.Text(value); }
 
-    [HtmlAttributeName("inputmode")] public string? InputMode { get; set; }
+    [HtmlAttributeName("inputmode")] public string? InputMode { get; set => field = Given.Text(value); }
 
     [HtmlAttributeName("maxlength")] public int? MaxLength { get; set; }
 
@@ -70,22 +70,22 @@ public sealed partial class FieldTagHelper : TagHelper
 
     [HtmlAttributeName("rows")] public int Rows { get; set; } = 4;
 
-    [HtmlAttributeName("accept")] public string? Accept { get; set; }
+    [HtmlAttributeName("accept")] public string? Accept { get; set => field = Given.Text(value); }
 
-    [HtmlAttributeName("max-size")] public string? MaxSize { get; set; }
+    [HtmlAttributeName("max-size")] public string? MaxSize { get; set => field = Given.Text(value); }
 
     [HtmlAttributeName("options")] public IEnumerable<Choice>? Options { get; set; }
 
     /// <summary>The lowest value: an input's <c>min</c>, a date picker's <c>data-min</c> (a date, today, +3d).</summary>
-    [HtmlAttributeName("min")] public string? Min { get; set; }
+    [HtmlAttributeName("min")] public string? Min { get; set => field = Given.Text(value); }
 
     /// <summary>The highest value (<c>max</c> / <c>data-max</c>; of a tags field: the most tags).</summary>
-    [HtmlAttributeName("max")] public string? Max { get; set; }
+    [HtmlAttributeName("max")] public string? Max { get; set => field = Given.Text(value); }
 
     /// <summary>An input's <c>step</c>, a time picker's minutes between times.</summary>
-    [HtmlAttributeName("step")] public string? Step { get; set; }
+    [HtmlAttributeName("step")] public string? Step { get; set => field = Given.Text(value); }
 
-    [HtmlAttributeName("pattern")] public string? Pattern { get; set; }
+    [HtmlAttributeName("pattern")] public string? Pattern { get; set => field = Given.Text(value); }
 
     /// <summary>A picker that takes several choices (posted joined by a comma).</summary>
     [HtmlAttributeName("multiple")] public bool Multiple { get; set; }
@@ -97,16 +97,16 @@ public sealed partial class FieldTagHelper : TagHelper
     [HtmlAttributeName("clearable")] public bool Clearable { get; set; }
 
     /// <summary>A picker that creates what is missing (POST name=, FORM-16).</summary>
-    [HtmlAttributeName("create-url")] public string? CreateUrl { get; set; }
+    [HtmlAttributeName("create-url")] public string? CreateUrl { get; set => field = Given.Text(value); }
 
     /// <summary>A picker or a tags field that asks for suggestions (GET).</summary>
-    [HtmlAttributeName("suggest-url")] public string? SuggestUrl { get; set; }
+    [HtmlAttributeName("suggest-url")] public string? SuggestUrl { get; set => field = Given.Text(value); }
 
     /// <summary>Only the options can be chosen as tags.</summary>
     [HtmlAttributeName("strict")] public bool Strict { get; set; }
 
     /// <summary>The swatches of a colour field: <c>#b4235f:Beere,#0f766e:Petrol</c>.</summary>
-    [HtmlAttributeName("swatches")] public string? Swatches { get; set; }
+    [HtmlAttributeName("swatches")] public string? Swatches { get; set => field = Given.Text(value); }
 
     /// <summary>The digits of a code (otp), 3 to 12, default 6.</summary>
     [HtmlAttributeName("length")] public int Length { get; set; } = 6;
@@ -122,11 +122,12 @@ public sealed partial class FieldTagHelper : TagHelper
 
     [HtmlAttributeName("mono")] public bool Mono { get; set; }
 
-    [HtmlAttributeName("show-if")] public string? ShowIf { get; set; }
+    [HtmlAttributeName("show-if")] public string? ShowIf { get; set => field = Given.Text(value); }
 
+    /// <summary>The values of the other field with which this one is shown, joined by a comma. An empty text is a value: while the other field is empty.</summary>
     [HtmlAttributeName("show-value")] public string? ShowValue { get; set; }
 
-    [HtmlAttributeName("msg-required")] public string? MsgRequired { get; set; }
+    [HtmlAttributeName("msg-required")] public string? MsgRequired { get; set => field = Given.Text(value); }
 
     [ViewContext]
     [HtmlAttributeNotBound]

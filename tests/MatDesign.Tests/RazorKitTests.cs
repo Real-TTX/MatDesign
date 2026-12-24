@@ -116,6 +116,86 @@ public sealed partial class RazorKitTests
         Assert.EndsWith($"<span>Speichern</span></button>{own}</div>", await Row("Speichern", none));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task Delete_asks_the_question_of_the_toolkit_when_the_page_gives_none(string? none)
+    {
+        // an empty data-confirm is no question for the script: Delete went ahead without asking
+        var html = await RenderAsync(new ButtonRowTagHelper { DeleteHandler = "Delete", DeleteConfirm = none, ViewContext = View() }, "mat-buttons");
+        Assert.Contains(" data-confirm=\"Wirklich löschen?\"", System.Net.WebUtility.HtmlDecode(html));
+    }
+
+    /// <summary>Every attribute of every tag helper that takes a text. Not here: the two whose empty text says something (<see cref="An_empty_text_that_says_something_is_kept"/>).</summary>
+    public static TheoryData<Type, string> Texts()
+    {
+        var data = new TheoryData<Type, string>();
+        foreach (var helper in typeof(FieldTagHelper).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(TagHelper))))
+        {
+            foreach (var text in helper.GetProperties().Where(p => p.PropertyType == typeof(string) && p.IsDefined(typeof(HtmlAttributeNameAttribute), false)))
+            {
+                if (text.Name is not (nameof(FieldTagHelper.ShowValue) or nameof(TabTagHelper.Href)))
+                {
+                    data.Add(helper, text.Name);
+                }
+            }
+        }
+
+        return data;
+    }
+
+    /// <summary>What a page writes with a helper; the kinds of a field one by one.</summary>
+    private static IEnumerable<Func<TagHelper>> Uses(Type helper) => helper.Name switch
+    {
+        nameof(ButtonRowTagHelper) => [() => new ButtonRowTagHelper { Save = "Speichern", Back = "/Items", DeleteHandler = "Delete", ViewContext = View() }],
+        nameof(TableTagHelper) => [() => new TableTagHelper { Caption = "Benutzer" }],
+        nameof(TabsTagHelper) => [() => new TabsTagHelper { Label = "Konto" }],
+        nameof(TabTagHelper) => [() => new TabTagHelper { Href = "/Account", Icon = "key" }],
+        nameof(FieldTagHelper) => new[]
+        {
+            "text", "password", "number", "url", "search", "email", "tel", "date", "time", "textarea", "select", "picker", "tags", "colour", "date-picker", "time-picker", "radios", "switch",
+            "check", "file", "otp",
+        }.Select(kind => (Func<TagHelper>)(() => new FieldTagHelper
+        {
+            Name = "Person.Name", Kind = kind, Label = "Name", Hint = "Ein Hinweis", Required = true, ShowIf = "#Kind", ShowValue = "a", Options = [new Choice("", "Keine"), new Choice("a", "A")],
+            ViewContext = View(),
+        })),
+        _ => throw new NotSupportedException($"{helper.Name} is new: write here how a page uses it."),
+    };
+
+    [Theory]
+    [MemberData(nameof(Texts))]
+    public async Task A_text_that_is_empty_counts_as_not_given(Type helper, string property)
+    {
+        // Razor hands the null of hint="@(x ? "…" : null)" on as an empty text: a helper that asks for null draws an empty hint, a pattern that refuses everything ...
+        var text = helper.GetProperty(property)!;
+        var missing = text.GetValue(Activator.CreateInstance(helper));
+        foreach (var use in Uses(helper))
+        {
+            async Task<string> With(object? value)
+            {
+                var page = use();
+                text.SetValue(page, value);
+                return await RenderAsync(page, "x", "Text");
+            }
+
+            Assert.Equal(await With(missing), await With(string.Empty));
+        }
+    }
+
+    [Fact]
+    public async Task An_empty_text_that_says_something_is_kept()
+    {
+        // "while the other field is empty" (matui.js) and "this page"
+        var field = await RenderAsync(new FieldTagHelper { Name = "Reason", ShowIf = "#Person", ShowValue = "", ViewContext = View() }, "mat-field");
+        Assert.StartsWith("<div class=\"mat-field\" data-show-if=\"#Person\" data-show-value=\"\">", field);
+        Assert.Equal("<a class=\"mat-tab\" href=\"\">Allgemein</a>", await RenderAsync(new TabTagHelper { Href = "" }, "mat-tab", "Allgemein"));
+
+        // an option of a picker that the page names with an empty value ("no swatches"), unlike swatches="", which is not given
+        var colour = await RenderAsync(new FieldTagHelper { Name = "Colour", Kind = "colour", PickerOptions = "swatches= sep=;", ViewContext = View() }, "mat-field");
+        Assert.Contains("data-picker=\"colour\" data-swatches=\"\" data-sep=\";\">", colour);
+    }
+
     [Fact]
     public async Task A_table_has_its_wrapper_and_a_caption_for_screen_readers()
     {
@@ -143,6 +223,17 @@ public sealed partial class RazorKitTests
             await RenderAsync(new TabTagHelper { Href = "/Account", Active = true }, "mat-tab", "Allgemein"));
         Assert.Equal("<a class=\"mat-tab\" href=\"/Account/Security\"><svg class=\"mat-icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#mat-i-key\"></use></svg>Sicherheit</a>",
             await RenderAsync(new TabTagHelper { Href = "/Account/Security", Icon = "key" }, "mat-tab", "Sicherheit"));
+    }
+
+    [Fact]
+    public async Task The_tabs_and_their_bar_keep_the_class_the_page_gives_them()
+    {
+        Assert.Equal("<nav class=\"mat-tabs app-tabs\" aria-label=\"Konto\"></nav>",
+            await RenderAsync(new TabsTagHelper { Label = "Konto" }, "mat-tabs", "", new TagHelperAttribute("class", new HtmlString("app-tabs"))));
+        Assert.Equal("<a class=\"mat-tab app-tab\" href=\"/Account\">Allgemein</a>",
+            await RenderAsync(new TabTagHelper { Href = "/Account" }, "mat-tab", "Allgemein", new TagHelperAttribute("class", new HtmlString("app-tab"))));
+        Assert.Equal("<a class=\"mat-tab is-active app-tab\" href=\"/Account\" aria-current=\"page\">Allgemein</a>",
+            await RenderAsync(new TabTagHelper { Href = "/Account", Active = true }, "mat-tab", "Allgemein", new TagHelperAttribute("class", new HtmlString("app-tab"))));
     }
 
     [Fact]

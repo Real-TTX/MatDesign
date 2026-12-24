@@ -20,19 +20,20 @@ public sealed class ButtonRowTagHelper : TagHelper
 {
     [HtmlAttributeName("save")] public string? Save { get; set; }
 
-    [HtmlAttributeName("save-icon")] public string SaveIcon { get; set; } = "save";
+    [HtmlAttributeName("save-icon")] public string SaveIcon { get; set => field = Given.Text(value) ?? "save"; } = "save";
 
     [HtmlAttributeName("back")] public string? Back { get; set; }
 
     /// <summary>The name of the back button (default: the toolkit's text, Zurück / Back).</summary>
-    [HtmlAttributeName("back-label")] public string BackLabel { get => _backLabel ?? UiTexts.Get("Buttons.Back"); set => _backLabel = value; }
+    [HtmlAttributeName("back-label")] public string BackLabel { get => _backLabel ?? UiTexts.Get("Buttons.Back"); set => _backLabel = Given.Text(value); }
 
     [HtmlAttributeName("delete-handler")] public string? DeleteHandler { get; set; }
 
     /// <summary>The name of the delete button (default: Löschen / Delete).</summary>
-    [HtmlAttributeName("delete-label")] public string DeleteLabel { get => _deleteLabel ?? UiTexts.Get("Buttons.Delete"); set => _deleteLabel = value; }
+    [HtmlAttributeName("delete-label")] public string DeleteLabel { get => _deleteLabel ?? UiTexts.Get("Buttons.Delete"); set => _deleteLabel = Given.Text(value); }
 
-    [HtmlAttributeName("delete-confirm")] public string? DeleteConfirm { get; set; }
+    /// <summary>What Delete asks before it goes ahead (default: the toolkit's question). It always asks: the script would take an empty question for none.</summary>
+    [HtmlAttributeName("delete-confirm")] public string? DeleteConfirm { get; set => field = Given.Text(value); }
 
     private string? _backLabel;
     private string? _deleteLabel;
