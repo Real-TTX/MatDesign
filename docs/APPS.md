@@ -66,7 +66,7 @@ and backups through it work, is [CLOUD.md](CLOUD.md); how a product with a web a
 | MatFile | ✅ | – | ✅ v2 2.6.0 | ❌ own CSS | ✅ | ❌ | – | ❌ |
 | MatPlay | ✅ | – | ✅ v2 2.6.0 | 0.13.1 | ✅ | ❌ | – | ❌ |
 | MatTrakr | ✅ | – | ✅ v2 2.6.0 | 0.13.1 | ✅ | ✅ download, replace the database | – | ❌ |
-| MatBiz | ✅ | – | ⏳ v1 1.1.0 | 0.13.1 | ✅ preview | ✅ encrypted, SMB, download | – | ❌ |
+| MatBiz (the rebuild, `next`, no release yet) | ✅ | MatSMTP, own SMTP or **MatCloud** (quotes, orders, invoices, reminders, invitations) | ✅ v2 2.7.0 (its `/api` also names `ai.openai`: ⏳, nothing uses it yet) | 0.20.0 (package) | ✅ preview | ✅ encrypted, SMB, download, **MatCloud** | ✅ `/api/apps/v1`, code in the browser (`mbz_…`), for MatBiz Desktop (⏳ no release yet) | ✅ `matbiz` · 1.42.0: mail, backups (Settings › Connections) |
 | MatCMS (site + Cloud) | ✅ back office | MatCMS Cloud relay, then MatSMTP, then own | ✅ v2 2.4.0 | 0.11.0 | ✅ | ✅ to MatCMS Cloud, download, schedules | – | ❌ |
 | MatDesign | ✅ | – | ✅ v2 2.5.0 | source | ✅ alpha | ❌ | – | ❌ |
 
@@ -126,5 +126,5 @@ is built for **Windows and macOS** and is in **MatLauncher's catalog** (with its
 - **Mat apps in MatCloud** (CLOUD.md 4): MatBill and MatPaper (13.12.2026, MatPlatform 2.7.0 `MatCloudConnection`, contract 1.30.0). Next: MatDo, MatOffice, MatShape, MatBoard, MatRoom, MatHub, MatGit (backups); MatPhoto (backups of the library settings); ThixBill sending through MatBill's new mail route; encrypted backups in MatPaper.
 - **One style for the desktop APIs:** MatBill `/api/app/v1`, MatPhoto `/api/apps/v1` and MatPaper `/api/v1` differ in name, but all pair with a code in the browser
   that ends in a bearer key. A new one takes `MatDeviceSignIn` of MatPlatform (2.8.0, [PLATFORM.md](PLATFORM.md) "Devices": `/api/apps/v1/device/start`, `/device/poll`).
-- **v1 → v2:** MatDock, Matddns, MatMail, MatFile, MatPlay, MatTrakr, MatBiz. Old 2.2.x copies: Matcad, MatSMTP, MatShape, MatBoard, MatPaper.
+- **Old 2.2.x copies of MatPlatform:** Matcad, MatSMTP, MatShape, MatBoard, MatPaper.
 - **Old MatCloud contract copies:** ThixFred 1.1, ThixClip and ThixNote 1.2, ThixCalendar 1.3, ThixShot 1.4.1. ThixShot's id `shot` is not registered.

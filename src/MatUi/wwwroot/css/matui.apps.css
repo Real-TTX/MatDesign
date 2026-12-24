@@ -35,7 +35,7 @@
 [data-app="matlan"]      { --mat-app-accent: #418251; }
 [data-app="matarchive"]  { --mat-app-accent: #14b8a6; --mat-app-on-accent: #0b1020; --mat-app-accent-text: #128477; }
 [data-app="msbi"]        { --mat-app-accent: #6d5df6; }
-[data-app="matbiz"]      { --mat-app-accent: #1b6ec2; }
+[data-app="matbiz"]      { --mat-app-accent: #17b0a7; --mat-app-on-accent: #0b1020; --mat-app-accent-text: #0a7570; }
 [data-app="matgate"]     { --mat-app-accent: #0a7d57; }
 [data-app="matdesign"]   { --mat-app-accent: #d6336c; }
 [data-app="matidentity"] { --mat-app-accent: #a21a50; }

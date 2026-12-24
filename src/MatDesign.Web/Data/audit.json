@@ -1701,7 +1701,7 @@
   },
   {
    "id": "matbiz",
-   "layout": "Matbiz/src/Matbiz.Web/Pages/Shared/_Layout.cshtml",
+   "layout": "MatBiz/src/MatBiz/Pages/Shared/_Layout.cshtml, MatBiz/src/MatBiz/Pages/Shared/_LayoutAuth.cshtml, MatBiz/src/MatBiz/Pages/Shared/_LayoutPublic.cshtml",
    "results": {
     "shell.menu-left": {
      "state": "yes",
@@ -1728,12 +1728,12 @@
      "note": "No browser dialogs."
     },
     "dialog.used": {
-     "state": "no",
-     "note": "No dialog elements found."
+     "state": "yes",
+     "note": "7 dialog or modal elements."
     },
     "color.tokens": {
      "state": "yes",
-     "note": "11 literal colours outside the variables."
+     "note": "0 literal colours outside the variables."
     },
     "code.inline": {
      "state": "yes",
@@ -1753,7 +1753,7 @@
     },
     "mobile.query": {
      "state": "yes",
-     "note": "76 max-width media queries."
+     "note": "40 max-width media queries."
     },
     "a11y.motion": {
      "state": "yes",
