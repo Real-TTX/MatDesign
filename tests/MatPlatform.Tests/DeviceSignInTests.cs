@@ -10,8 +10,10 @@ using MatPlatform;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Razor.TagHelpers;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -341,6 +343,104 @@ public sealed partial class DeviceSignInTests
     }
 
     [Fact]
+    public async Task A_stranger_who_takes_all_places_drives_out_their_own()
+    {
+        await using var app = await StartAsync();
+        using var scope = app.Services.CreateScope();
+        var devices = scope.ServiceProvider.GetRequiredService<MatDeviceSignIn>();
+        MatDeviceStart? From(string address) => devices.Start("app", "iPhone", "https://demo.example.com", address);
+
+        var people = Enumerable.Range(0, 200).Select(i => From($"192.0.2.{i}")!.UserCode).ToList();
+        for (var i = 0; i < MatDeviceRequests.MaxWaiting - people.Count; i++)
+        {
+            Assert.NotNull(From($"198.51.100.{i / MatDeviceRequests.MaxPerAddress}"));
+        }
+
+        Assert.NotNull(From("203.0.113.1"));
+        Assert.All(people, code => Assert.NotNull(devices.Find(code)));
+
+        // one customer of a provider has a whole /64
+        for (var i = 0; i < MatDeviceRequests.MaxPerAddress; i++)
+        {
+            Assert.NotNull(From($"2001:db8:1:2::{i + 1:x}"));
+        }
+
+        Assert.Null(From("2001:db8:1:2:ffff::1"));
+        Assert.NotNull(From("2001:db8:1:3::1"));
+    }
+
+    [Fact]
+    public async Task A_request_held_open_allows_nothing_once_all_devices_were_ended()
+    {
+        var reached = new TaskCompletionSource();
+        await using var app = await StartAsync(o =>
+        {
+            var userId = o.UserId;
+            o.UserId = user =>
+            {
+                reached.TrySetResult();
+                return userId(user);
+            };
+        });
+        var client = app.GetTestClient();
+        var anna = await SignedInAsync(app, "anna");
+        var start = await StartDeviceAsync(client);
+        var fields = await anna.WithTokenAsync(new() { ["do"] = "allow", ["code"] = start.UserCode });
+
+        // the session is checked, the body comes later
+        reached = new TaskCompletionSource();
+        var rest = new TaskCompletionSource();
+        var answer = anna.SendAsync(HttpMethod.Post, MatDeviceSignIn.Root + "/form", new SlowContent(await new FormUrlEncodedContent(fields).ReadAsStringAsync(), "application/x-www-form-urlencoded", rest.Task));
+        await reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.Delay(200);
+        app.Services.GetRequiredService<MatDeviceRequests>().Forget("anna");
+        rest.SetResult();
+
+        Assert.DoesNotContain("allowed", (await answer).Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Accepted, (await PollAsync(client, start)).StatusCode);
+
+        // a new request of a person who is signed in works
+        await anna.PostAsync(new() { ["do"] = "allow", ["code"] = start.UserCode });
+        Assert.Equal(HttpStatusCode.OK, (await PollAsync(client, start)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_device_that_comes_in_while_all_devices_end_is_gone_too()
+    {
+        await using var app = await StartAsync();
+        var start = await StartDeviceAsync(app.GetTestClient());
+        await (await SignedInAsync(app, "anna")).PostAsync(new() { ["do"] = "allow", ["code"] = start.UserCode });
+        Store(app).Adding = () => app.Services.GetRequiredService<MatDeviceRequests>().Forget("anna");
+
+        Assert.Equal(HttpStatusCode.Gone, (await PollAsync(app.GetTestClient(), start)).StatusCode);
+        Assert.Empty(Store(app).Entries);
+    }
+
+    [Fact]
+    public async Task Nobody_else_shows_the_page_in_a_frame()
+    {
+        await using var app = await StartAsync();
+        var page = await (await SignedInAsync(app, "anna")).SendAsync(HttpMethod.Get, Page);
+        Assert.Equal("frame-ancestors 'self'", string.Join("; ", page.Headers.GetValues("Content-Security-Policy")));
+    }
+
+    [Fact]
+    public async Task What_a_stranger_sends_is_small_also_when_it_does_not_say_how_long_it_is()
+    {
+        await using var app = await StartAsync();
+        foreach (var path in new[] { "/start", "/poll" })
+        {
+            var body = "{\"deviceCode\": \"" + new string('a', 100_000) + "\"}";
+            var answer = await app.GetTestClient().PostAsync(MatDeviceSignIn.Root + path, new SlowContent(body, "application/json", Task.CompletedTask));
+            Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
+        }
+
+        // the form is read by ASP.NET Core: the server holds the limit
+        var form = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().Single(e => e.RoutePattern.RawText == MatDeviceSignIn.Root + "/form");
+        Assert.Equal(16 * 1024, form.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize);
+    }
+
+    [Fact]
     public async Task A_broken_request_is_a_sentence_and_no_error_of_the_server()
     {
         await using var app = await StartAsync();
@@ -485,21 +585,20 @@ public sealed partial class DeviceSignInTests
         public async Task<string> GetAsync(string path) => await (await SendAsync(HttpMethod.Get, path)).Content.ReadAsStringAsync();
 
         public async Task<HttpResponseMessage> PostAsync(Dictionary<string, string> fields, bool withToken = true)
+            => await SendAsync(HttpMethod.Post, MatDeviceSignIn.Root + "/form", new FormUrlEncodedContent(withToken ? await WithTokenAsync(fields) : fields));
+
+        /// <summary>The fields with the token of the page that asks for them.</summary>
+        public async Task<Dictionary<string, string>> WithTokenAsync(Dictionary<string, string> fields)
         {
-            var page = await GetAsync($"{Page}?code={fields.GetValueOrDefault("code")}");
-            if (withToken && Token().Match(page) is { Success: true } token)
-            {
-                fields = new(fields) { [token.Groups[1].Value] = WebUtility.HtmlDecode(token.Groups[2].Value) };
-            }
-            else if (withToken)
+            var token = Token().Match(await GetAsync($"{Page}?code={fields.GetValueOrDefault("code")}"));
+            if (!token.Success)
             {
                 // the page shows no form (no device, no question): the token of a question of its own
                 var other = await StartDeviceAsync(client);
                 token = Token().Match(await GetAsync($"{Page}?code={other.UserCode}"));
-                fields = new(fields) { [token.Groups[1].Value] = WebUtility.HtmlDecode(token.Groups[2].Value) };
             }
 
-            return await SendAsync(HttpMethod.Post, MatDeviceSignIn.Root + "/form", new FormUrlEncodedContent(fields));
+            return new(fields) { [token.Groups[1].Value] = WebUtility.HtmlDecode(token.Groups[2].Value) };
         }
 
         public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? content = null)
@@ -525,6 +624,34 @@ public sealed partial class DeviceSignInTests
         private static partial Regex Token();
     }
 
+    /// <summary>A body that does not say how long it is and sends its second half when it is told to.</summary>
+    private sealed class SlowContent : HttpContent
+    {
+        private readonly byte[] _bytes;
+        private readonly Task _rest;
+
+        public SlowContent(string text, string contentType, Task rest)
+        {
+            _bytes = System.Text.Encoding.UTF8.GetBytes(text);
+            _rest = rest;
+            Headers.ContentType = new(contentType);
+        }
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+        {
+            await stream.WriteAsync(_bytes.AsMemory(0, _bytes.Length / 2));
+            await stream.FlushAsync();
+            await _rest;
+            await stream.WriteAsync(_bytes.AsMemory(_bytes.Length / 2));
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
+
     private sealed class Clock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
@@ -540,6 +667,9 @@ public sealed partial class DeviceSignInTests
         public ConcurrentDictionary<string, string> Roles { get; } = new(new Dictionary<string, string> { ["anna"] = "user", ["bert"] = "user" });
 
         public int Touched;
+
+        /// <summary>Runs while a device is being added.</summary>
+        public Action? Adding { get; set; }
     }
 
     private sealed class DemoDevices(Devices devices) : IMatDeviceStore
@@ -557,6 +687,7 @@ public sealed partial class DeviceSignInTests
         public Task AddAsync(MatDevice device, string keyHash, CancellationToken ct)
         {
             devices.Entries[keyHash] = device with { Id = Interlocked.Increment(ref _last).ToString(CultureInfo.InvariantCulture) };
+            devices.Adding?.Invoke();
             return Task.CompletedTask;
         }
 
