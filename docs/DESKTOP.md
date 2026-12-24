@@ -25,7 +25,7 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 
 - **Copy, do not reference** (`CODE-03`). `node tools/matdesktop-copy.js <folder of the program's project>` writes the files into `<folder>/MatDesktop/`, each with the line
   `// MatDesktop <version> – a copy from MatDesign, do not edit here` (an XML comment in `.axaml`), a manifest `matdesktop.version` with the SHA-256 of each file, and removes the files of an
-  older copy. The version is `MatDesktopVersion` (0.8.1; its README lists what each version brought). **A program of two projects**, a core without a user interface and the program that references it, runs it
+  older copy. The version is `MatDesktopVersion` (0.8.2; its README lists what each version brought). **A program of two projects**, a core without a user interface and the program that references it, runs it
   twice: `<App>.Core --client` (the sign-in and the store of the key) and `<App> --no-client` (everything else), so that no type is in both.
 - **Generated from MatUi, never by hand.** `node tools/desktop.js` writes `Tokens/MatTokens.g.cs` from `matui.tokens.css` (the colours of light and dark, the sizes, the type, the motion and
   the rules by which the accent tokens are derived) and `Themes/MatIcons.axaml` from the sprite (every symbol as a geometry `MatIcon.<name>`), and the same icons as plain segments for WinForms (`Tokens/MatIconPaths.g.cs`: MoveTo, LineTo, CubicTo, Close; a test holds them to the geometries). CI runs it and fails on a difference.
@@ -266,6 +266,11 @@ first install and keeps what an installed program has. An unknown option, a wron
 (`installer` is the program's `installer.json`, `SETUP-08`). The program downloads,
 checks the SHA-256, runs nothing that differs, starts the new version, which has to confirm its start (a file or a call) within a set time; otherwise the old version is put back and
 the version is marked failed, so that it is not tried again and again (the agents keep `pending.json` and `last-update.json` for it). Users and the policy `DisableUpdates` can switch automatic updates off.
+
+**A Mac ends what a program leaves behind.** A program started at sign-in is the job of a LaunchAgent, and launchd kills the rest of its process group when it ends; after a program of the Dock
+that was opened by hand, the login window sends SIGTERM about a second later. The script that replaces the bundle therefore starts with `MatDetached.Start("/bin/sh", script)` (its own process
+group, SIGTERM ignored), and the program itself starts again with `open` (`MatRestart`), never as a plain child. Try an update from the autostart too, not only from Finder:
+`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist`.
 
 **A Mac whose display sleeps** starts no window: Avalonia ends the program with "not able to start the RenderTimer", -6661. A program that runs is not disturbed, so an automatic update
 must not replace it then: `MatDisplay.PostponeUntilOn(…)` is the first line of the check that installs updates on its own, and `MatDisplay.WaitUntilOn(args)` stands right before the start of
