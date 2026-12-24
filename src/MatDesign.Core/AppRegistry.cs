@@ -138,8 +138,9 @@ public static class AppRegistry
         new("msbi", "msBi", "Self-hosted business intelligence", Data, "#6d5df6", "layers", "msBi",
             FoundAccent: "#6d5df6", Port: 2442, CssPrefix: "ms-", TokenScheme: "--ms-accent + Bootstrap"),
 
-        new("matbiz", "Matbiz", "Modular ERP", Business, "#1b6ec2", "briefcase", "Matbiz",
-            FoundAccent: "#1b6ec2", Port: 8040, CssPrefix: "(none)", TokenScheme: "none (literal colours)"),
+        new("matbiz", "MatBiz", "Modular ERP", Business, "#17b0a7", "briefcase", "MatBiz", OnAccent: "#0b1020", AccentText: "#0a7570",
+            FoundAccent: "#17b0a7", Port: 2501, CssPrefix: "mat-, biz-", TokenScheme: "--mat-*",
+            Notes: "Rebuilt (2026-12) on MatUi as a package. The accent is light, so text on it is dark and links use a darker shade."),
         new("schulio", "Schulio", "School registration for parents and schools", Business, "#2d5fb8", "book", "Schulio",
             FoundAccent: "#2d5fb8", Port: 8020, CssPrefix: "admin-, ui-", TokenScheme: "--ui-*, --schulio-*",
             Notes: "Only the administration uses MatUi (compact). The parent area and the school pages keep their own CSS: every school brings four colours of its own and a top navigation."),

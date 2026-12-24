@@ -12,6 +12,9 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+### Changed
+
+- **MatBiz is turquoise with dark text**: `[data-app="matbiz"]` is `#17b0a7`, text on it `#0b1020`, links `#0a7570` (it was the blue `#1b6ec2` of an earlier MatBiz). MatBiz can take out its own line for it; nothing to do for any other app.
 
 ## [0.22.0] - 2026-12-24
 ### Added
