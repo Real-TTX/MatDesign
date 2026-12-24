@@ -12,6 +12,8 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+
+## [0.22.0] - 2026-12-24
 ### Added
 
 - **Razor helpers:** a toolbar without a search (`LIST-03`, docs/RAZOR.md): `ToolbarModel.ShowSearch = false` is for a list that only filters, sorts or says how many there are. `_MatToolbar` then draws no field: the buttons stand at the left and the count at the right end, as in the catalogue's toolbar without a field, and a count without any button stands alone. `Search` counts for nothing (not in `AnyActive`, not in the addresses). Nothing to do for an app that does not use it: the default draws what the toolbar drew.
