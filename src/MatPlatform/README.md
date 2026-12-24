@@ -5,7 +5,7 @@ builder for it, the endpoints (`/api`, `/api/health`, `/api/state[/{key}]`, `GET
 MatIdentity's tokens, the checks of the settings, a validator of a definition for the app's tests and the sign-in through MatIdentity (OpenID Connect).
 An app only **describes** itself and **supplies its values**.
 
-Version **2.6.0** (`MatPlatformVersion` in `MatPlatform.csproj`, the same as `MatPlatformInfo.Version`; semantic versioning: a change an app has to react to is a major).
+Version **2.8.0** (`MatPlatformVersion` in `MatPlatform.csproj`, the same as `MatPlatformInfo.Version`; semantic versioning: a change an app has to react to is a major).
 The first app on it is MatSplit (`src/MatSplit.Web/Platform/SplitPlatform.cs` there is the example to read).
 
 ## How an app gets it: a copy (CODE-03)
@@ -16,7 +16,7 @@ Like MatUi, an app **copies** the package; nothing is loaded from elsewhere and 
 node tools/matplatform-copy.js <folder of the app's web project>      # or: ./tools/matplatform-copy.ps1 -Target <folder>
 ```
 
-It writes every `.cs` file of `src/MatPlatform` to `<folder>/MatPlatform/` with the first line `// MatPlatform 2.6.0 – a copy from MatDesign, do not edit here`, and
+It writes every `.cs` file of `src/MatPlatform` to `<folder>/MatPlatform/` with the first line `// MatPlatform 2.8.0 – a copy from MatDesign, do not edit here`, and
 `matplatform.version` (the version, then the SHA-256 of each file as copied, with LF line ends). Copying again updates the files and removes the ones the package no longer has.
 **Never change the copy in the app**: change `src/MatPlatform` here (with a test in `tests/MatPlatform.Tests`), raise the version and copy it to the apps.
 
@@ -193,6 +193,36 @@ an app without `AddMatPlatform` calls `builder.Services.AddMatFrameAncestors()` 
 - **Unset, empty or without an origin:** nothing is registered, the app's headers stay as they are (a value without an origin is a warning in the log).
 
 The app needs nothing else: its own security headers (`X-Frame-Options: DENY`, `frame-ancestors 'none'`) may stay as they are.
+
+## Devices (2.8.0)
+
+`MatDeviceSignIn.cs` and `MatDevicesTagHelper.cs` (docs/PLATFORM.md "Devices"): a phone or a desktop program signs in in the browser and gets a key of its own. Self-contained
+(it needs nothing else of the package).
+
+```csharp
+builder.Services.AddAuthentication(CookieScheme).AddCookie(CookieScheme, ...)
+    .AddMatDeviceSignIn<FileDevices>(o =>
+    {
+        o.AppName = "MatFile";                              // "The device gets your rights in MatFile."
+        o.PagePath = "/Account/Devices";                    // the page with <mat-devices />, behind the normal sign-in
+        o.Clients["matdrive-ios"] = "MatDrive (iOS)";       // the programs the app knows by name
+        o.UserId = user => user.FindFirstValue("app:uid");  // default: ClaimTypes.NameIdentifier
+        o.PublicUrl = _ => settings.AppPublicUrl;           // default: the address of the request
+    });
+...
+app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization();
+app.MapMatDeviceSignIn();
+app.MapGroup("/api/apps/v1/files").RequireAuthorization(p => p.AddAuthenticationSchemes(MatDeviceSignIn.Scheme).RequireAuthenticatedUser());
+```
+
+- `IMatDeviceStore` (scoped) is the app's side: a table with the hash of the key (unique), the person, the client, the name, created, last used and its address.
+  `AccountAsync` answers the person **as they are now** with the principal a request acts as, `null` when they may not sign in any more. `AddAsync` and `RemoveAsync` are the
+  places for the activity log.
+- The page: `<mat-devices />` with `@addTagHelper *, <the app's assembly>`. It draws the question while a device waits (`?code=`), else the list; its form posts to the package.
+  The app's sign-in page has to come back to the whole address, the code included.
+- `HttpContext.MatDevice()` is the device of a request (`null` in the browser): its name belongs into the activity log.
+- An app that ends the sessions of a person deletes their devices as well and calls `MatDeviceRequests.Forget(userId)`, or a device allowed a moment before still gets its key.
+- A 401 and a 403 are `{message}` in the language of the request (`o.Language`, default the UI culture), never a redirect.
 
 ## Connected to MatCloud (2.7.0)
 

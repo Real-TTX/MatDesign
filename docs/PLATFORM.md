@@ -717,6 +717,29 @@ then `MatCloudConnection` (`GetStatusAsync`, `ConnectAsync`, `PollAsync`, `Cance
 `UploadBackupAsync`, `DownloadBackupAsync`, `DeleteBackupAsync`; a refusal is a `MatCloudException` with MatCloud's German message, its status and its field). It needs nothing else of
 MatPlatform and no copy of MatCloud's contract. The capability `cloud.account` names it for a broker; today nobody binds it (the app connects itself).
 
+## Devices: signing in a program (`MatDeviceSignIn`, 2.8.0)
+
+A phone or a desktop program signs in **in the browser**, never with a password typed into it: it shows a code and opens a page of the app, the person signs in there as always
+(a password, a second factor, MatIdentity), compares the code and allows the device; the program then has a key of its own. The same in every app
+([Matthix.Apps, LOGIN.md](https://github.com/Real-TTX/Matthix.Apps/blob/main/docs/LOGIN.md), "Geräte als gemeinsames Teil"); MatKit's `DeviceSignIn` (iOS) speaks it.
+
+| Request | Answer |
+|---|---|
+| `POST /api/apps/v1/device/start` `{client, deviceName}` | `{deviceCode, userCode, verificationUrl, interval, expiresIn}`: the secret to poll with, the code to show (`WXYZ-1234`), the page to open; ten minutes |
+| `POST /api/apps/v1/device/poll` `{deviceCode}` | `202 {status: "pending"}`, then once `200 {status: "done", token, accountName, email}`; `403 {status: "refused", message}`, `410 {status: "expired", message}` |
+| `POST /api/apps/v1/device/logout` | the program signs out: `204`, its key is worth nothing afterwards |
+
+- `start` and `poll` are anonymous and limited per address (`429`). What waits is kept **in memory**: a start by anybody writes nothing into the database, and after a restart of
+  the app a program starts again.
+- The key (`Authorization: Bearer mdk_…`) works **only** at the endpoints that name its scheme – not at the pages, not at the API of the pages, and it cannot allow another device.
+- It acts as the person with the rights they have **at that request**; a person who is switched off or deleted ends it at once. It has no end of its own: the person disconnects it
+  on the page of the app, which shows when it was used last. An app that ends the sessions of a person (somebody set a new password) ends their devices too.
+- Two devices of the same name are two devices (every iPhone calls itself "iPhone"); a person has at most 20.
+- The question says who asks, from which address, and to allow only what one started oneself: a code that came by mail or chat is somebody else's device.
+
+In .NET apps **MatPlatform** has it (its README, "Devices"): `AddMatDeviceSignIn<TStore>`, `MapMatDeviceSignIn()`, the page `<mat-devices />` and the scheme `MatDeviceSignIn.Scheme`.
+The app keeps the devices in its own table (`IMatDeviceStore`). The first app is MatFile.
+
 ## Shown inside another app: `MAT_FRAME_ANCESTORS`
 
 Mattiverse opens apps in the window of its home screen, which is a frame. An app that guards itself against being framed (`X-Frame-Options`, `frame-ancestors 'none'`,
