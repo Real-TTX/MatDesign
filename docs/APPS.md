@@ -54,6 +54,7 @@ and backups through it work, is [CLOUD.md](CLOUD.md); how a product with a web a
 | MatDo | ✅ | – (Web Push) | ✅ v2 2.6.0 | 0.13.1 | ✅ | ❌ | – | ❌ (its clients – MatDo desktop and MatDo for iPhone – keep their cloud list in MatCloud `do`; MatCloud shows that list in the browser, see below) |
 | MatPaper | ✅ | **MatCloud** (documents by mail, to the tax advisor by default), MatSMTP when it is bound | ✅ v2 2.7.0 | 0.13.1 | ✅ | export and import tasks (SMB), backup tasks **to MatCloud** | ✅ `/api/v1`, code in the browser (`mp_…`), for ThixPaper | ✅ `matpaper` · 1.30.0: mail, backups (System › App connections) |
 | MatPhoto | ✅ | MatSMTP (test mail) | ✅ v2 2.6.0 | 0.13.1 | ✅ | import only | ✅ `/api/apps/v1`, code in the browser (`mpa_…`), for ThixPhoto | ❌ |
+| MatPixel | ✅ optional (the editor needs no account) | MatSMTP or own (links, a link for a new password) | ✅ v2 2.8.0, provides `image.edit` (MatPhoto) | 0.18.1 | ❌ | versions of every picture | ✅ `/api/apps/v1`, code in the browser (`mdk_…`), for MatPixel Desktop | ❌ (MatPixel Desktop: `pixel` · 1.45.0, Drive and settings) |
 | MatRoom | ✅ | MatSMTP (shared projects) | ✅ v2 2.6.0 | 0.14.0 | ✅ beta | ❌ | – | ❌ |
 | MatVote | ✅ | MatSMTP (invitations) | ✅ v2 2.6.0 | 0.13.1 | ✅ | CSV of votes | – | ❌ |
 | MatGit | ✅ | MatSMTP (notifications) | ✅ v2 2.6.0 | 0.13.2 | ✅ | ❌ | – | ❌ |

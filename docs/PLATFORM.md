@@ -248,12 +248,13 @@ parameters a consumer may pass, the **values** of a binding (and whether each is
 | `notify` | MatOS (the broker) | a token to hand notifications to the broker's notification center | `MATOS_NOTIFY_URL`, `MATOS_NOTIFY_TOKEN` |
 | `web.route` | Matcad | a route to the app, with a certificate | `MAT_PUBLIC_URL` |
 | `office.edit` | MatOffice | a key for the host that opens its files in MatOffice (MatDrive) | `MAT_OFFICE_EDIT_URL`, `_INTERNAL_URL`, `_KEY` |
+| `image.edit` | MatPixel | a key for the app that opens its photos in MatPixel and gets a copy back (MatPhoto) | `MAT_IMAGE_EDIT_URL`, `_INTERNAL_URL`, `_KEY` |
 | `people.scim` | MatIdentity | a key that reads the people of the consumer through SCIM 2.0 (see "People, permissions and quotas") | `MAT_PEOPLE_SCIM_URL`, `_INTERNAL_URL`, `_KEY` |
 | `cms.cloud` | MatCMS Cloud | a key for a MatCMS site, which joins the cloud with it (`POST /api/provides/cms.cloud/register`, see below) | `MAT_CMS_CLOUD_URL`, `_INTERNAL_URL`, `_KEY` |
 
 - **A key capability** is one that is not in this table with values of its own: a binding is the address of the provider and a key made for the consumer, as
   `MAT_<CAPABILITY>_URL` (public, for a browser), `_INTERNAL_URL` (on the shared network, for a server) and `_KEY` (dots become `_`, capitals). So a new capability between
-  two apps needs no new variable names. `office.edit`, `people.scim` and `ai.tools` are three.
+  two apps needs no new variable names. `office.edit`, `image.edit`, `people.scim` and `ai.tools` are four.
 - The engines' capabilities (`identity.oidc`, `mail.smtp`, `ai.openai`, `shell.embed`, `web.route`, `notify`) are set with their variables only, never typed into the Connections area.
   Since 2.1 Mattiverse binds `identity.oidc`, `mail.smtp`, `web.route` and `shell.embed` like any other capability (their sections below); MatAi provides `ai.openai`
   since 2026-11-28 (MatPlatform 2.4.0), which a broker binds the same way.
@@ -277,6 +278,18 @@ MatOffice edits the office files of a host (MatDrive). A key capability: the hos
   host, and a token for that address that names the file, the person and their right; the answer is the address of the editor for the person's browser.
 
 The same endpoints answer under `/api/v1/host/` for hosts that were connected before version 2. The host's own address for the callbacks is `MAT_INTERNAL_URL` when a broker set it.
+
+### `image.edit` (version 1)
+
+MatPixel changes the pixels of a picture of another app (MatPhoto) and gives a finished copy back. Unlike `office.edit` it never writes the original. A key capability: the consumer gets `MAT_IMAGE_EDIT_URL`
+(where a browser opens the editor), `MAT_IMAGE_EDIT_INTERNAL_URL` (where the consumer's server calls MatPixel) and `MAT_IMAGE_EDIT_KEY`. The endpoints, with the key as a bearer token:
+
+- `GET /api/provides/image.edit/formats`: what MatPixel opens and writes; also the check of address and key.
+- `POST /api/provides/image.edit/sessions`: opens a picture. The consumer hands over its name, the name and the place of the copy (only shown), where MatPixel reads the picture (`contentUrl`, `GET`) and gives the
+  copy back (`saveUrl`, `PUT` with a JPG or PNG as the body), and a token for both that names the photo, the person and their right; the answer is the address of the editor for the person's browser, good for seven days.
+
+The browser never talks to the consumer: MatPixel's server fetches and returns. Every word of it, and the same thing between two programs on one computer (an order file), is in MatPixel's
+[docs/EDIT.md](https://github.com/Real-TTX/MatPixel/blob/main/docs/EDIT.md). The consumer's own address for the callbacks is `MAT_INTERNAL_URL` when a broker set it.
 
 ### `mail.smtp` (version 1)
 
