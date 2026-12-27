@@ -11,6 +11,7 @@ public sealed partial class SourceTests
     [
         "Tokens/MatTokens.g.cs", "Tokens/MatColor.cs", "Tokens/MatPalette.cs",
         "Tokens/MatIconPaths.g.cs", "MatText.cs", "MatLanguage.cs", "MatRestart.cs", "MatDetached.cs", "MatDisplay.cs", "MatVersion.cs", "MatState.cs", "MatDesktopInfo.cs", "MatSingleInstance.cs", "Tray/MatTrayMenu.cs", "Ribbon/MatRibbonModel.cs", "MatNavModel.cs", "Windows/MatWindowPlacement.cs", "Setup/MatLegacyInstall.cs", "Client/MatDeviceClient.cs", "Client/MatTokenStore.cs",
+        "Forms/MatFormModel.cs", "Forms/MatHsv.cs", "Forms/MatGradient.cs", "Forms/MatOrders.cs",
     ];
 
     /// <summary>The literal colours that are allowed, and where: the red of the close button of Windows (MatTitleBar says why).</summary>
@@ -170,7 +171,7 @@ public sealed partial class SourceTests
 
     // ---- the texts (DESK-08)
 
-    [GeneratedRegex(@"""((?:state|tray|caption|nav|info|setup|copy|ribbon|backstage|status|language|list|pager|detail)\.[A-Za-z.]+|version(?:\.local)?|copy|copied)""")]
+    [GeneratedRegex(@"""((?:state|tray|caption|nav|info|setup|copy|ribbon|backstage|status|language|list|pager|detail|form)\.[A-Za-z.]+|version(?:\.local)?|copy|copied)""")]
     private static partial Regex TextKey();
 
     [Fact]

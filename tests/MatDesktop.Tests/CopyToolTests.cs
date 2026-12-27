@@ -4,7 +4,7 @@ using System.Text;
 
 namespace MatDesktop.Tests;
 
-/// <summary>tools/matdesktop-copy.js (CODE-03): the copy of a program carries the version on every file and a manifest, an older copy is cleaned up, and a WinForms tray takes the tokens only, the core of a program the sign-in only.</summary>
+/// <summary>tools/matdesktop-copy.js (CODE-03): the copy of a program carries the version on every file and a manifest, an older copy is cleaned up, and a WinForms tray takes the tokens only, the core of a program the sign-in and a form as data only.</summary>
 public sealed class CopyToolTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "matdesktop-copy-" + Guid.NewGuid().ToString("N")[..8]);
@@ -121,7 +121,7 @@ public sealed class CopyToolTests : IDisposable
 
         Assert.Equal(0, result.Code);
         Assert.DoesNotContain("needs <PackageReference", result.Output, StringComparison.Ordinal);
-        Assert.Equal(["Client/MatDeviceClient.cs", "Client/MatTokenStore.cs", "MatDesktopInfo.cs"], Files(core));
+        Assert.Equal(["Client/MatDeviceClient.cs", "Client/MatTokenStore.cs", "Forms/MatFormModel.cs", "Forms/MatGradient.cs", "Forms/MatHsv.cs", "Forms/MatOrders.cs", "MatDesktopInfo.cs"], Files(core));
         Assert.EndsWith(" --client)", File.ReadAllLines(Path.Combine(core, "MatDesktop", "matdesktop.version"))[0], StringComparison.Ordinal);
 
         var rest = Run(program, "--no-client")!.Value;

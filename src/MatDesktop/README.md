@@ -20,6 +20,7 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | A list with the details of the chosen entry beside it: the two columns, the pane with its head and its sections | `Controls/MatMasterDetail.cs`, `MatDetailPane.cs` | `DESK-15`, `LIST-20` |
 | The sign-in at a server in the browser, and the store of the key it gives (DPAPI on Windows, the keychain on macOS) | `Client/MatDeviceClient.cs`, `MatTokenStore.cs` (only System) | `DESK-14` |
 | The fields of a form with the error at its field, on the tab that opens for it | `Controls/MatFormFields.cs` | `DESK-12`, `FORM-03` |
+| What changes something that is being edited: a form as data and the view that draws it (sliders, numbers, choices, tiles, long lists with a search, colours with a wheel and gradients), its small parts for a row of options, pictures and icons that come from elsewhere, and orders to somebody who works slower than one drags | `Forms/MatFormModel.cs`, `MatHsv.cs`, `MatGradient.cs`, `MatOrders.cs` (only System), `Forms/MatFormView.cs`, `MatOptions.cs`, `MatColorPane.cs`, `MatPickList.cs`, `MatPictures.cs`, `MatSprite.cs` and the controls beside them | `DESK-02`, `DESK-08`, `A11Y-01` |
 | A state as a pill, a figure as a tile, an empty state, an icon with its word, a spinner; the tones they share | `Controls/MatStatePill.cs`, `MatEmptyState.cs`, `MatIconLabel.cs`, `MatSpinner.cs` | `TABLE-03`, `COLOR-04` |
 | The menu of the program in the menu bar of macOS (About, the settings, hide, quit) | `MatAppMenu.cs` | `DESK-03`, `DESK-08` |
 | Where a window starts: where it was, or centred when that lies outside the screens connected now; maximised or full screen again | `Windows/MatWindowPlacement.cs`, `Controls/MatWindow.cs` | `DESK-06` |
@@ -47,14 +48,14 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.8.2 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.9.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 
    **A program of two projects**, a core without a user interface that the program references, copies it in two parts, so that no type is in both assemblies (the compiler would warn, `CS0436`):
 
    ```
-   node tools/matdesktop-copy.js <repo>/src/Example.Core --client        # Client/*.cs and MatDesktopInfo.cs: only System, no package
+   node tools/matdesktop-copy.js <repo>/src/Example.Core --client        # Client/*.cs, a form as data and MatDesktopInfo.cs: only System, no package
    node tools/matdesktop-copy.js <repo>/src/Example --no-client          # everything else
    ```
 
@@ -472,6 +473,28 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.9.0
+
+**What changes something that is being edited** (2026-12-27). The options of a tool, the values of an adjustment, a colour: MatPixel had written them for itself, MatCan needs the same.
+
+- `MatForm`, `MatField` and `MatFormState` (only System) are a form as data: what it asks, and apart from that what stands in it. A page, a server or a table of the program describes it, `MatFormView` draws it and
+  says every change at once (`Filled(key, value, isMoving)`). Kinds: slider, number, text, choice, list, toggle, switch, colour, paint, steps, sizes, anchor, buttons, tiles, pick, keys, heading, note, hint. A program
+  adds its own with `MatFormKinds`.
+
+  ```csharp
+  var view = new MatFormView(new MatForm("1", "blur", "Blur", "droplet", false, [new MatField("slider", "Radius", "radius", 0, 50, Unit: "px", Exact: true)], []));
+  view.Filled += (key, value, isMoving) => orders.Send("fill", number => new { number, key, value, moving = isMoving }, isMoving);
+  view.Show(new MatFormState("1", values, Hidden: []));     // while somebody holds or types a field, it is theirs
+  ```
+- `MatColorPane` and `MatColorButton`: the wheel, the light, the digits, colours that are ready (`MatColorSet`), none, and a gradient with up to five colours (`MatGradientBar`).
+- `MatPickList`: a long list with a search and headings, made only where it is in view. `MatPictures` holds what it shows (the letters of a font) and asks for a picture once it is needed; a mask is drawn in the colour of the text.
+- `MatOptions`: the parts of a row of options, all of one size, none of which takes the keys. `MatChoiceBox`, `MatNumberField`, `MatValueSlider`, `MatHexField`, `MatTextField`, `MatFreshMenu` stand there too.
+- `MatOrders` (only System) sends what somebody drags to a side that answers later: one order on its way, the newest one next, and nothing waits for an answer that never comes.
+- `MatSprite.Add` takes the icons of an SVG sprite the program carries, for names a page uses and MatDesktop does not have.
+- The icons `pipette` and `droplet`. The core of a program (`--client`) also gets the four files of a form as data.
+
+To take it: copy again, a program of two projects both parts. Nothing that was there has changed.
 
 ## 0.8.2
 

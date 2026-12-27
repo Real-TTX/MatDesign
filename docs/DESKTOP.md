@@ -25,8 +25,8 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 
 - **Copy, do not reference** (`CODE-03`). `node tools/matdesktop-copy.js <folder of the program's project>` writes the files into `<folder>/MatDesktop/`, each with the line
   `// MatDesktop <version> – a copy from MatDesign, do not edit here` (an XML comment in `.axaml`), a manifest `matdesktop.version` with the SHA-256 of each file, and removes the files of an
-  older copy. The version is `MatDesktopVersion` (0.8.2; its README lists what each version brought). **A program of two projects**, a core without a user interface and the program that references it, runs it
-  twice: `<App>.Core --client` (the sign-in and the store of the key) and `<App> --no-client` (everything else), so that no type is in both.
+  older copy. The version is `MatDesktopVersion` (0.9.0; its README lists what each version brought). **A program of two projects**, a core without a user interface and the program that references it, runs it
+  twice: `<App>.Core --client` (the sign-in, the store of the key and a form as data) and `<App> --no-client` (everything else), so that no type is in both.
 - **Generated from MatUi, never by hand.** `node tools/desktop.js` writes `Tokens/MatTokens.g.cs` from `matui.tokens.css` (the colours of light and dark, the sizes, the type, the motion and
   the rules by which the accent tokens are derived) and `Themes/MatIcons.axaml` from the sprite (every symbol as a geometry `MatIcon.<name>`), and the same icons as plain segments for WinForms (`Tokens/MatIconPaths.g.cs`: MoveTo, LineTo, CubicTo, Close; a test holds them to the geometries). CI runs it and fails on a difference.
   **A desktop window is used with a mouse, so the sizes are those of MatUi's compact density with a fine pointer**: controls 34 px, body type 14 px, the radii and the spacing of the tokens.
@@ -49,6 +49,8 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   business layer at its field, on the tab that opens for it; `takeFocus: false` when it comes late, from a server) and `MatPage.FormActions`. Edit and Delete act on `MatEntryList.ChosenKey`, always the row
   chosen on screen. `MatStatTile` is a figure of a start page, `MatEmptyState` a list that has nothing yet, `MatIconLabel` the content of a button, `MatSpinner` something that works. The README has the
   code.
+- **What changes something that is being edited**: `MatFormView` draws a `MatForm` (plain C#, so a page or a server can describe it) and says every change at once; `MatColorButton` with its wheel and gradients, `MatPickList`
+  for a long list with a search, `MatOptions` for the parts of a row of options. The keys stay with what is being edited: only a field one types in takes them, and gives them back with Enter, Escape or a click elsewhere.
 - **A list with its details** (`DESK-15`): `MatMasterDetail` puts the page of the list and a `MatDetailPane` beside each other, when there is room for both and the person wants to see them:
 
   ```csharp

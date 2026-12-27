@@ -4,5 +4,5 @@ namespace MatDesktop;
 public static class MatDesktopInfo
 {
     /// <summary>The version.</summary>
-    public const string Version = "0.8.2";
+    public const string Version = "0.9.0";
 }
