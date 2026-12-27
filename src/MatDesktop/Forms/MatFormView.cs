@@ -191,6 +191,12 @@ public sealed class MatFormView : StackPanel
                 isInSwitch = true;
                 all.Add([field]);
             }
+            else if (field.Kind == "heading")
+            {
+                // something else begins, also below a switch
+                isInSwitch = false;
+                all.Add([field]);
+            }
             else if (isInSwitch)
             {
                 all[^1].Add(field);

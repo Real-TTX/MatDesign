@@ -176,6 +176,18 @@ public sealed class FormViewTests
     }
 
     [AvaloniaFact]
+    public void A_heading_ends_what_a_switch_switches()
+    {
+        MatField shadow = new("switch", "Shadow", "shadow"), soft = new("slider", "Soft", "soft", 0, 10), other = new("heading", "Curve"), curve = new("slider", "Curve", "curve", -100, 100);
+        var (view, window, _) = Open(Form(shadow, soft, other, curve));
+        view.Show(new MatFormState("1", new Dictionary<string, JsonElement> { ["shadow"] = Json(false), ["curve"] = Json(20) }, ["soft"]));
+        Ui.Settle(window);
+        Assert.Equal(3, view.Children.Count);
+        Assert.Equal([false, true], view.GetVisualDescendants().OfType<MatValueSlider>().Select(slider => slider.IsEffectivelyVisible));
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void A_pane_gives_a_colour_none_and_a_gradient()
     {
         var field = new MatField("paint", "Fill", "fill", None: "None", Sets: [new MatColorSet("Brand", ["#ff5470", "#00b4d8"])], Gradients: [new MatGradientChoice("Sea", 90, [new(0, "#00b4d8"), new(1, "#123456")])]);
