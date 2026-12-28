@@ -155,6 +155,14 @@ public sealed class MatPickList : StackPanel
             name = new TextBlock { Text = choice.Text, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         }
 
+        if (choice.Icon is { } icon)
+        {
+            // a column for all of them, so the names stand below each other
+            var mark = new MatIcon { Icon = icon, Size = 16, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center }.Use(MatIcon.ForegroundProperty, "Mat.TextMuted");
+            Grid.SetColumn(name, 1);
+            name = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { mark, name } };
+        }
+
         var note = MatOptions.Words(choice.Detail ?? string.Empty);
         row.Check = new MatIcon { Icon = "check", Size = 15, IsVisible = choice.Value == _current }.Use(MatIcon.ForegroundProperty, "Mat.AccentText");
         Grid.SetColumn(note, 1);

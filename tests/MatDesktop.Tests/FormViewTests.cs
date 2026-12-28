@@ -49,6 +49,24 @@ public sealed class FormViewTests
         Assert.Equal(400, curved.ValueAt(curved.PlaceOf(400)));
     }
 
+    [AvaloniaTheory]
+    [InlineData("pick")]
+    [InlineData("choice")]
+    public void An_icon_stands_before_the_words(string kind)
+    {
+        var (view, window, _) = Open(Form(new MatField(kind, "Format", "format", Placeholder: "Search", Options: [new("a5", "Flyer", Icon: "file-text", Detail: "148 × 210 mm"), new("post", "Post", Icon: "image")])), isInDialog: true);
+        view.Show(State(("format", "a5")));
+        Ui.Settle(window);
+        var icons = view.GetVisualDescendants().OfType<MatIcon>().Where(icon => icon.Icon is "file-text" or "image").ToList();
+        Assert.Equal(["file-text", "image"], icons.Select(icon => icon.Icon));
+        foreach (var (icon, words) in icons.Zip(["Flyer", "Post"]))
+        {
+            var text = view.GetVisualDescendants().OfType<TextBlock>().Single(one => one.Text == words);
+            Assert.Equal(16, icon.Bounds.Width);
+            Assert.True(icon.TranslatePoint(new Point(icon.Bounds.Width, 0), view)!.Value.X < text.TranslatePoint(default, view)!.Value.X);
+        }
+    }
+
     [Fact]
     public void What_cannot_be_drawn_is_not_whole()
     {

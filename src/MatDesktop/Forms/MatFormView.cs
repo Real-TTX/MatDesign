@@ -460,6 +460,10 @@ public sealed class MatFormView : StackPanel
             {
                 words.Children.Add(SwatchOf(swatch));
             }
+            else if (option.Icon is { } icon)
+            {
+                words.Children.Add(new MatIcon { Icon = icon, Size = 16, VerticalAlignment = VerticalAlignment.Center });
+            }
 
             words.Children.Add(new TextBlock { Text = option.Text, VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(Card(option, words, new Thickness(12, 0), 34, value => Fill(field.Key, value)));
