@@ -479,7 +479,7 @@ line here.
 **What changes something that is being edited** (2026-12-27). The options of a tool, the values of an adjustment, a colour: MatPixel had written them for itself, MatCan needs the same.
 
 - `MatForm`, `MatField` and `MatFormState` (only System) are a form as data: what it asks, and apart from that what stands in it. A page, a server or a table of the program describes it, `MatFormView` draws it and
-  says every change at once (`Filled(key, value, isMoving)`). Kinds: slider, number, text, choice, list, toggle, switch, colour, paint, steps, sizes, anchor, buttons, tiles, pick, keys, heading, note, hint. A program
+  says every change at once (`Filled(key, value, isMoving)`). Kinds: slider, number, text, choice, list, toggle, switch, colour, paint, steps, sizes, anchor, buttons, tiles, pick, keys, date, heading, note, hint. A program
   adds its own with `MatFormKinds`.
 
   ```csharp
@@ -490,6 +490,7 @@ line here.
 - `MatColorPane` and `MatColorButton`: the wheel, the light, the digits, colours that are ready (`MatColorSet`), none, and a gradient with up to five colours (`MatGradientBar`).
 - `MatPickList`: a long list with a search and headings, made only where it is in view. `MatPictures` holds what it shows (the letters of a font) and asks for a picture once it is needed; a mask is drawn in the colour of the text. It holds a limited amount of memory (`Most`) and forgets what nobody has drawn for the longest time; `Draw` draws one inside the drawing of another control.
 - `MatOptions`: the parts of a row of options, all of one size, none of which takes the keys. `MatChoiceBox`, `MatNumberField`, `MatValueSlider`, `MatHexField`, `MatTextField`, `MatFreshMenu` stand there too.
+- `MatDateField`: a day or none, with its month, by mouse and by keys.
 - `MatOrders` (only System) sends what somebody drags to a side that answers later: one order on its way, the newest one next, and nothing waits for an answer that never comes.
 - `MatSprite.Add` takes the icons of an SVG sprite the program carries, for names a page uses and MatDesktop does not have.
 - The icons `pipette` and `droplet`. The core of a program (`--client`) also gets the four files of a form as data.

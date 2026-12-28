@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
@@ -266,7 +267,7 @@ public sealed class MatFormView : StackPanel
 
     // ---------------------------------------------------------------------------------------- the kinds of fields
 
-    private static readonly HashSet<string> Kinds = ["slider", "number", "text", "choice", "list", "toggle", "switch", "colour", "paint", "lines", "steps", "sizes", "anchor", "note", "hint", "heading", "keys", "button", "buttons", "tiles", "pick"];
+    private static readonly HashSet<string> Kinds = ["slider", "number", "text", "choice", "list", "toggle", "switch", "colour", "paint", "lines", "steps", "sizes", "anchor", "note", "hint", "heading", "keys", "date", "button", "buttons", "tiles", "pick"];
 
     /// <returns>Null for a kind this program does not know.</returns>
     private Part? Make(MatField field)
@@ -294,6 +295,7 @@ public sealed class MatFormView : StackPanel
             "hint" => new Part(field, Wrapped(field.Label, _isInDialog ? null : "MatText.Muted", _isInDialog ? null : "Mat.FontSizeSm"), _ => { }),
             "heading" => new Part(field, Heading(field.Label), _ => { }),
             "keys" => Keys(field),
+            "date" => Date(field),
             "button" => Buttons(field with { Options = [new MatChoice(string.Empty, field.Label, field.Icon)] }),
             "buttons" => Buttons(field),
             "tiles" => Tiles(field),
@@ -427,6 +429,14 @@ public sealed class MatFormView : StackPanel
             ChangeKeys();
         };
         return new Part(field, Labelled(field, box), now => box.Show(TextOf(now) ?? string.Empty));
+    }
+
+    /// <summary>A day, as 2027-01-31; empty for none.</summary>
+    private Part Date(MatField field)
+    {
+        var button = new MatDateField(field.Title ?? field.Label, field.None);
+        button.Chosen += day => Fill(field.Key, day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty);
+        return new Part(field, Labelled(field, button), now => button.Show(DateOnly.TryParseExact(TextOf(now), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null));
     }
 
     /// <summary>The form keeps the distances, not each field.</summary>

@@ -49,6 +49,37 @@ public sealed class FormViewTests
         Assert.Equal(400, curved.ValueAt(curved.PlaceOf(400)));
     }
 
+    [AvaloniaFact]
+    public void A_day_is_chosen_from_its_month_or_taken_back()
+    {
+        var (view, window, said) = Open(Form(new MatField("date", "Until", "until", None: "No date")), isInDialog: true);
+        view.Show(State(("until", "2027-01-31")));
+        var field = view.GetVisualDescendants().OfType<MatDateField>().Single();
+        Assert.Equal(new DateOnly(2027, 1, 31), field.Value);
+        Press(window, field);
+        Assert.Equal(new DateOnly(2027, 1, 31), field.Days.Single(one => one.IsFocused).Tag);
+        void Key(Key key)
+        {
+            var at = field.Days.First(one => one.IsFocused);
+            at.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, Source = at });
+            Ui.Settle(window);
+        }
+
+        Key(Avalonia.Input.Key.Right);
+        Assert.Equal(new DateOnly(2027, 2, 1), field.Days.Single(one => one.IsFocused).Tag);
+        Key(Avalonia.Input.Key.PageDown);
+        Key(Avalonia.Input.Key.Up);
+        var chosen = field.Days.Single(one => one.IsFocused);
+        Assert.Equal(new DateOnly(2027, 2, 22), chosen.Tag);
+        Assert.Equal(1, field.Days.Count(one => one.IsTabStop));
+        chosen.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Ui.Settle(window);
+        Assert.Equal(("until", "2027-02-22", false), said.Single());
+        view.Show(State(("until", "")));
+        Assert.Null(field.Value);
+        Assert.Single(said);
+    }
+
     [AvaloniaTheory]
     [InlineData("pick")]
     [InlineData("choice")]

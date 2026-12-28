@@ -23,7 +23,7 @@ public sealed record MatColorSet(string Text, IReadOnlyList<string> Colors);
 public sealed record MatGradientChoice(string Text, double Angle, IReadOnlyList<MatGradientStop> Stops);
 
 /// <summary>A field of a form (<see cref="MatForm"/>), or an option in a bar. What stands in it is not here but in <see cref="MatFormState"/>, so a form is drawn once and then only filled.</summary>
-/// <param name="Kind">In a bar and a form: slider, number, choice, list, toggle, button, hint; in a form also switch, colour, paint (the same, open), text, lines (the same with room for several), steps, sizes, anchor, note, keys, heading, buttons, tiles and pick. A program adds its own.</param>
+/// <param name="Kind">In a bar and a form: slider, number, choice, list, toggle, button, hint; in a form also switch, colour, paint (the same, open), text, lines (the same with room for several), steps, sizes, anchor, note, keys, date, heading, buttons, tiles and pick. A program adds its own.</param>
 /// <param name="Label">Its words.</param>
 /// <param name="Key">What it is called when somebody changes it.</param>
 /// <param name="Min">Of a number.</param>
@@ -43,7 +43,7 @@ public sealed record MatGradientChoice(string Text, double Angle, IReadOnlyList<
 /// <param name="Groups">Of a list of shortcuts.</param>
 /// <param name="Exact">The number of a slider can be typed.</param>
 /// <param name="Columns">Of buttons and tiles; 0 puts one after the other, as they fit.</param>
-/// <param name="None">A colour may be none, and what that is called.</param>
+/// <param name="None">A colour or a day may be none, and what that is called.</param>
 /// <param name="Sets">Colours to choose from.</param>
 /// <param name="Gradients">A colour may be a gradient; the ready ones, perhaps none.</param>
 /// <param name="Takes">A colour can be taken from the screen.</param>
