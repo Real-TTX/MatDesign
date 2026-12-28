@@ -28,7 +28,7 @@ public sealed class MatPickList : StackPanel
     {
         ArgumentNullException.ThrowIfNull(field);
         (_pictures, _all, Spacing) = (pictures, field.Options ?? [], 8);
-        _search = new TextBox { Watermark = field.Placeholder, InnerLeftContent = new MatIcon { Icon = "search", Size = 15, Margin = new Thickness(10, 0, 0, 0) }.Use(MatIcon.ForegroundProperty, "Mat.TextMuted") };
+        _search = new TextBox { Watermark = field.Placeholder, VerticalContentAlignment = VerticalAlignment.Center, InnerLeftContent = new MatIcon { Icon = "search", Size = 15, Margin = new Thickness(10, 0, 0, 0) }.Use(MatIcon.ForegroundProperty, "Mat.TextMuted") };
         AutomationProperties.SetName(_search, field.Placeholder ?? field.Label);
         _nothing = new TextBlock { Text = MatText.Get("form.nothing"), IsVisible = false, Margin = new Thickness(10, 8) }.Themed("MatText.Muted");
         _list.Height = height;

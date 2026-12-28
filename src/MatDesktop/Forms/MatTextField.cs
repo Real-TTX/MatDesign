@@ -1,6 +1,7 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Layout;
 
 namespace MatDesktop;
 
@@ -12,7 +13,8 @@ public sealed class MatTextField : TextBox
     /// <summary>An empty line.</summary>
     public MatTextField(string label, int most = 120, string? placeholder = null)
     {
-        (MaxLength, Watermark) = (most, placeholder);
+        // On a Mac the letters are lower than on Windows and would stand at the top.
+        (MaxLength, Watermark, VerticalContentAlignment) = (most, placeholder, VerticalAlignment.Center);
         AutomationProperties.SetName(this, label);
         TextChanging += (_, _) =>
         {

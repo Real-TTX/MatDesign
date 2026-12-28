@@ -24,10 +24,10 @@ public sealed class MatNumberField : TextBox
     public MatNumberField(MatField field, bool isInDialog = false)
     {
         ArgumentNullException.ThrowIfNull(field);
-        (_field, _isInDialog, MaxLength) = (field, isInDialog, 9);
+        (_field, _isInDialog, MaxLength, VerticalContentAlignment) = (field, isInDialog, 9, VerticalAlignment.Center);
         if (!isInDialog)
         {
-            (MinHeight, Height, Width, Padding, VerticalContentAlignment, VerticalAlignment) = (0, 28, 54, new Thickness(8, 0), VerticalAlignment.Center, VerticalAlignment.Center);
+            (MinHeight, Height, Width, Padding, VerticalAlignment) = (0, 28, 54, new Thickness(8, 0), VerticalAlignment.Center);
             this.Use(FontSizeProperty, "Mat.FontSizeSm");
         }
 
