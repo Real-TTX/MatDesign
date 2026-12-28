@@ -488,7 +488,7 @@ line here.
   view.Show(new MatFormState("1", values, Hidden: []));     // while somebody holds or types a field, it is theirs
   ```
 - `MatColorPane` and `MatColorButton`: the wheel, the light, the digits, colours that are ready (`MatColorSet`), none, and a gradient with up to five colours (`MatGradientBar`).
-- `MatPickList`: a long list with a search and headings, made only where it is in view. `MatPictures` holds what it shows (the letters of a font) and asks for a picture once it is needed; a mask is drawn in the colour of the text.
+- `MatPickList`: a long list with a search and headings, made only where it is in view. `MatPictures` holds what it shows (the letters of a font) and asks for a picture once it is needed; a mask is drawn in the colour of the text. It holds a limited amount of memory (`Most`) and forgets what nobody has drawn for the longest time; `Draw` draws one inside the drawing of another control.
 - `MatOptions`: the parts of a row of options, all of one size, none of which takes the keys. `MatChoiceBox`, `MatNumberField`, `MatValueSlider`, `MatHexField`, `MatTextField`, `MatFreshMenu` stand there too.
 - `MatOrders` (only System) sends what somebody drags to a side that answers later: one order on its way, the newest one next, and nothing waits for an answer that never comes.
 - `MatSprite.Add` takes the icons of an SVG sprite the program carries, for names a page uses and MatDesktop does not have.

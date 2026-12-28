@@ -245,6 +245,29 @@ public sealed class FormViewTests
     }
 
     [AvaloniaFact]
+    public void Pictures_nobody_looks_at_go_when_there_are_too_many()
+    {
+        using var bitmap = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(10, 10), new Vector(96, 96));
+        using var stream = new MemoryStream();
+        bitmap.Save(stream);
+        var pictures = new MatPictures { Most = 1000 };
+        var asked = new List<string>();
+        pictures.Asked += asked.Add;
+        foreach (var name in new[] { "a", "b" })
+        {
+            Assert.Null(pictures.Find(name));
+            Assert.True(pictures.Set(name, stream.ToArray()));
+        }
+
+        Assert.NotNull(pictures.Find("a"));
+        pictures.Set("c", stream.ToArray());
+        Assert.NotNull(pictures.Find("a"));
+        Assert.NotNull(pictures.Find("c"));
+        Assert.Null(pictures.Find("b"));
+        Assert.Equal(["a", "b", "b"], asked);
+    }
+
+    [AvaloniaFact]
     public void Icons_and_pictures_from_elsewhere_are_taken_or_left()
     {
         Assert.True(MatSprite.Add("test-shape", "<path d='m 5 9 3 3'/><circle cx='12' cy='12' r='4' fill='currentColor'/><rect x='1' y='1' width='5' height='5' rx='1'/>"));
