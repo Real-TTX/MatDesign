@@ -157,6 +157,7 @@ public sealed class MatCloudConnection : IDisposable
     public const string Platform = "server";
 
     private const string Purpose = "MatPlatform.MatCloud";
+    private const string DeviceRemoved = "Die Verbindung wurde in MatCloud beendet (das Gerät wurde entfernt). Bitte neu verbinden.";
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -282,7 +283,10 @@ public sealed class MatCloudConnection : IDisposable
         _lastMessage = null;
     }
 
-    /// <summary>Ends the connection: signs the device out in MatCloud (when it can be reached) and forgets the token.</summary>
+    /// <summary>
+    /// Ends the connection: signs the device out in MatCloud (when it can be reached) and forgets the token. Once begun it is finished whatever <paramref name="ct"/> says:
+    /// the sign-out ends the bridge, and with it the request of an administrator who came through it.
+    /// </summary>
     public async Task DisconnectAsync(CancellationToken ct = default)
     {
         CancelConnect();
@@ -291,7 +295,7 @@ public sealed class MatCloudConnection : IDisposable
         {
             try
             {
-                await SendAsync<object>(stored.Server, Unprotect(token), HttpMethod.Post, "api/v1/devices/logout", null, _options.RequestTimeout, ct, expectBody: false);
+                await SendAsync<object>(stored.Server, Unprotect(token), HttpMethod.Post, "api/v1/devices/logout", null, _options.RequestTimeout, CancellationToken.None, expectBody: false);
             }
             catch (MatCloudException ex)
             {
@@ -299,7 +303,7 @@ public sealed class MatCloudConnection : IDisposable
             }
         }
 
-        await SaveAsync(null, ct);
+        await SaveAsync(null, CancellationToken.None);
     }
 
     /// <summary>Asks MatCloud for the account (<c>GET /api/v1/account</c>): checks the connection and updates the names. The state afterwards.</summary>
@@ -397,6 +401,34 @@ public sealed class MatCloudConnection : IDisposable
         CancelConnect();
         _lock.Dispose();
     }
+
+    // ---- for MatCloudBridge (the token does not leave the package) ----------------------------------------------------------------------
+
+    /// <summary>Raised after the token changed: connected (again), disconnected or lost. The handler must not block.</summary>
+    internal event Action? Changed;
+
+    internal string UserAgent => $"{(string.IsNullOrWhiteSpace(_options.AppName) ? _options.App : _options.AppName)}/{_options.AppVersion} ({Platform})";
+
+    /// <summary>The kept connection with its token in the clear; null when the app is not connected, without a token when the connection is lost.</summary>
+    internal async Task<MatCloudAccess?> GetAccessAsync(CancellationToken ct)
+    {
+        if (await LoadAsync(ct) is not { } stored)
+        {
+            return null;
+        }
+
+        var token = stored.Token is null ? null : Unprotect(stored.Token);
+        if (token is { Length: 0 })
+        {
+            await LoseAsync(null, "Der Schlüssel der Verbindung lässt sich nicht mehr lesen. Bitte neu verbinden.", ct);
+            token = null;
+        }
+
+        return new MatCloudAccess(stored.Server, token, stored.DeviceId, stored.UserName, stored.LostReason);
+    }
+
+    /// <summary>MatCloud answered <c>401</c> to <paramref name="token"/>: the connection is lost, unless a newer sign-in has replaced the token meanwhile.</summary>
+    internal Task RefuseTokenAsync(string token, CancellationToken ct) => LoseAsync(token, DeviceRemoved, ct);
 
     // ---- helpers ---------------------------------------------------------------------------------------------------------------------
 
@@ -511,7 +543,7 @@ public sealed class MatCloudConnection : IDisposable
         pending.Cancel();
     }
 
-    private async Task<T?> CallAsync<T>(HttpMethod method, string path, HttpContent? body, CancellationToken ct, TimeSpan? timeout = null, bool expectBody = true)
+    internal async Task<T?> CallAsync<T>(HttpMethod method, string path, HttpContent? body, CancellationToken ct, TimeSpan? timeout = null, bool expectBody = true)
     {
         var (server, token) = await TokenAsync(ct);
         return await SendAsync<T>(server, token, method, path, body, timeout ?? _options.RequestTimeout, ct, expectBody);
@@ -554,22 +586,27 @@ public sealed class MatCloudConnection : IDisposable
         {
             if (response.StatusCode == HttpStatusCode.Unauthorized && token is not null)
             {
-                await LoseAsync(token, "Die Verbindung wurde in MatCloud beendet (das Gerät wurde entfernt). Bitte neu verbinden.", ct);
-            }
-
-            await ThrowIfFailedAsync(response, limit.Token);
-            if (!expectBody || response.StatusCode == HttpStatusCode.NoContent)
-            {
-                return default;
+                await LoseAsync(token, DeviceRemoved, ct);
             }
 
             try
             {
+                await ThrowIfFailedAsync(response, limit.Token);
+                if (!expectBody || response.StatusCode == HttpStatusCode.NoContent)
+                {
+                    return default;
+                }
+
                 return await response.Content.ReadFromJsonAsync<T>(Json, limit.Token);
             }
             catch (JsonException ex)
             {
                 throw new MatCloudException("Die Antwort von MatCloud ist nicht lesbar. Stimmt die Adresse?", response.StatusCode, inner: ex);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+            {
+                // The connection broke (or the time was up) between the headers and the end of the answer.
+                throw Unreachable(server, ex);
             }
         }
     }
@@ -578,7 +615,7 @@ public sealed class MatCloudConnection : IDisposable
     {
         var request = new HttpRequestMessage(method, new Uri(new Uri(server), path)) { Content = body };
         request.Headers.TryAddWithoutValidation(ProtocolHeader, ProtocolVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        request.Headers.TryAddWithoutValidation("User-Agent", $"{(string.IsNullOrWhiteSpace(_options.AppName) ? _options.App : _options.AppName)}/{_options.AppVersion} ({Platform})");
+        request.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         if (token is not null)
         {
@@ -643,16 +680,25 @@ public sealed class MatCloudConnection : IDisposable
     }
 
     /// <summary>Forgets the token after MatCloud refused <paramref name="refused"/> – only while it is still the kept one (a newer sign-in may have replaced it meanwhile).</summary>
-    private Task LoseAsync(string? refused, string reason, CancellationToken ct) => ChangeAsync(s =>
+    private async Task LoseAsync(string? refused, string reason, CancellationToken ct)
     {
-        if (refused is not null && (s.Token is null || Unprotect(s.Token) != refused))
+        var lost = false;
+        await ChangeAsync(s =>
         {
-            return;
-        }
+            if (refused is not null && (s.Token is null || Unprotect(s.Token) != refused))
+            {
+                return;
+            }
 
-        s.Token = null;
-        s.LostReason = reason;
-    }, ct);
+            s.Token = null;
+            s.LostReason = reason;
+            lost = true;
+        }, ct);
+        if (lost)
+        {
+            Changed?.Invoke();
+        }
+    }
 
     private async Task<StoredConnection?> LoadAsync(CancellationToken ct)
     {
@@ -732,6 +778,8 @@ public sealed class MatCloudConnection : IDisposable
         {
             _lock.Release();
         }
+
+        Changed?.Invoke();
     }
 
     private async Task<StoredConnection?> ReadFileAsync(CancellationToken ct)
@@ -840,6 +888,21 @@ public sealed class MatCloudConnection : IDisposable
 
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
+}
+
+/// <summary>What <c>MatCloudBridge</c> needs of the connection. No record: its text would show the token.</summary>
+internal sealed class MatCloudAccess(string server, string? token, long deviceId, string? userName, string? lostReason)
+{
+    public string Server { get; } = server;
+
+    /// <summary>The device token; null when the connection is lost.</summary>
+    public string? Token { get; } = token;
+
+    public long DeviceId { get; } = deviceId;
+
+    public string? UserName { get; } = userName;
+
+    public string? LostReason { get; } = lostReason;
 }
 
 /// <summary>Registers <see cref="MatCloudConnection"/>.</summary>

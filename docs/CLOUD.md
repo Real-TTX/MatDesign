@@ -7,7 +7,7 @@ When the app has a web app (MatDo), the module itself is that web app's code, bu
 
 ## The idea in one paragraph
 
-MatCloud offers a small set of **services** to every app it knows: sign-in, the general sync, mail and backups. Every app uses them the same way, through the contract
+MatCloud offers a small set of **services** to every app it knows: sign-in, the general sync, mail and backups; to a web app at home also an address of its own (the bridge). Every app uses them the same way, through the contract
 it copies (`MatCloud.Contract`, `MatCloudClient`). There is **no code per app in MatCloud**: an app is known by one line in `CloudApps` (its id, its name, a sentence) and its
 brand. A **module** (pages in the browser, an API of its own) remains the exception for apps that need more than the services (ThixClip, ThixNote, ThixCalendar, MatDrive,
 ThixContacts, MatDo). A module never repeats a product that has a web app of its own; that web app ships it (PRODUCT-MODULES.md). A Mat app uses the same services as a Thix app: it signs in like a device, from its Connections area.
@@ -20,6 +20,7 @@ ThixContacts, MatDo). A module never repeats a product that has a web app of its
 | General sync | `/api/v1/sync/changes`, `/wait`, `/push` | every app without a module | live |
 | **Mail** | `/api/v1/mail`, `/api/v1/mail/send` | every app | **live (6.12.2026), step 1** |
 | **Backups** | `/api/v1/backups` | every app | **built (12.12.2026), contract 1.29.0, step 3** |
+| **Bridge** | `/api/v1/bridge` | web apps on a server that ask for it (MatDrive, MatFile) | being built, [BRIDGE.md](BRIDGE.md) |
 
 A service is on for every app. An administrator switches **an app** off (403, as today), not a service per app. Mail is available only when MatCloud has a way to send
 (section 2).
@@ -85,6 +86,8 @@ of its own: MatSMTP when it is bound, else MatCloud.
   optional capability `cloud.account`, so a broker shows it. Later a broker may bind it (MatCloud would then provide `cloud.account`: a token for the account the
   administrator picks). That needs no change in the apps.
 - What a Mat app gets from it: mail when MatSMTP is not there, backups to MatCloud, and later what the general sync offers.
+- **Reachable from outside:** with MatPlatform **2.9.0** `MatCloudBridge` a Mat app behind a router gets the address `https://<name>.<bridge domain>` ([BRIDGE.md](BRIDGE.md)). It is off until
+  the operator of the MatCloud names a domain, and an account needs the right to it.
 
 ## 5. Backups to MatCloud
 

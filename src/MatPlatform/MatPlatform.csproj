@@ -7,8 +7,13 @@
     <AssemblyName>MatPlatform</AssemblyName>
     <IsPackable>false</IsPackable>
     <!-- The version of the package (semantic versioning). Change it together with MatPlatformInfo.Version (a test holds them equal). -->
-    <MatPlatformVersion>2.8.0</MatPlatformVersion>
+    <MatPlatformVersion>2.9.0</MatPlatformVersion>
   </PropertyGroup>
+
+  <!-- Only for the tests here (short times, a socket of their own); an app that copies the files does not need it. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="MatPlatform.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

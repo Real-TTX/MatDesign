@@ -730,6 +730,16 @@ then `MatCloudConnection` (`GetStatusAsync`, `ConnectAsync`, `PollAsync`, `Cance
 `UploadBackupAsync`, `DownloadBackupAsync`, `DeleteBackupAsync`; a refusal is a `MatCloudException` with MatCloud's German message, its status and its field). It needs nothing else of
 MatPlatform and no copy of MatCloud's contract. The capability `cloud.account` names it for a broker; today nobody binds it (the app connects itself).
 
+### Reachable through MatCloud (`MatCloudBridge`, 2.9.0)
+
+An app at home or in an office becomes reachable at `https://<name>.<bridge domain>` through the MatCloud it is connected to; nothing is opened in the router. How it works, what guards it and
+what MatCloud does is [BRIDGE.md](BRIDGE.md). In .NET apps: `services.AddMatCloudBridge(o => o.Problem = …)` beside `AddMatCloudConnection`, then `MatCloudBridge` (`GetStateAsync`, `Current`,
+`OpenAsync(name)`, `CloseAsync`, `Address`). An app that uses it:
+
+- names in `Problem` what must be done first: **without an account the first visitor would become the administrator**;
+- uses `Address` as its public address when none was set by hand or by `MAT_PUBLIC_URL`;
+- takes the forwarded headers from loopback, where the visitors arrive, and gives loopback no rights of its own.
+
 ## Devices: signing in a program (`MatDeviceSignIn`, 2.8.0)
 
 A phone or a desktop program signs in **in the browser**, never with a password typed into it: it shows a code and opens a page of the app, the person signs in there as always

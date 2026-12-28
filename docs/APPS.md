@@ -5,7 +5,7 @@ where it is not main/dev). Update a row when its app moves. The contract is [PLA
 and backups through it work, is [CLOUD.md](CLOUD.md); how a product with a web app ships its MatCloud module (MatDo as the pilot) is
 [PRODUCT-MODULES.md](PRODUCT-MODULES.md).
 
-**Current:** MatUi **0.14.0** · MatPlatform **2.7.0** (contract 2; `MatCloudConnection`) · MatCloud contract **1.30.0** (the app ids `matbill` and `matpaper` of the web apps on a server); before that **1.25.0** (ThixDesk's saved connections and groups, no MatRemote, on `feature/desk-step11` until merged; the app id `desk` **1.24.0** and mail for every app **1.23.0** are on `main`)
+**Current:** MatUi **0.14.0** · MatPlatform **2.9.0** (contract 2; `MatCloudConnection`, `MatDeviceSignIn`, `MatCloudBridge`) · MatCloud contract **1.30.0** (the app ids `matbill` and `matpaper` of the web apps on a server); before that **1.25.0** (ThixDesk's saved connections and groups, no MatRemote, on `feature/desk-step11` until merged; the app id `desk` **1.24.0** and mail for every app **1.23.0** are on `main`)
 
 | Sign | Means |
 | --- | --- |
@@ -125,6 +125,7 @@ is built for **Windows and macOS** and is in **MatLauncher's catalog** (with its
 - **Backups to MatCloud** (CLOUD.md 5): the general service for every app is built (contract **1.29.0**, `/api/v1/backups`, 12.12.2026); ThixBill is the first app that uses it, ThixSync still backs up through the Drive.
 - **ThixDesk** (`desk`, contract 1.25.0; 1.24.0 registered the app id, 1.25.0 changes its description and names its collections `servers`, `favorites`, `computers`, `groups`, the cloud itself did not change): the registration is on MatCloud `main`; MatLauncher's catalog has it (`feature/thixdesk`); its repository is public and has releases (0.2.39 on 2026-12-08, with `release-channel/thixdesk-update.json` from its `desktop` workflow on main, which answers 200), and MatLauncher's `main` has its catalog entry, so the launcher can load it. Not checked here: the page of the store (thixapps.de) itself.
 - **Mat apps in MatCloud** (CLOUD.md 4): MatBill and MatPaper (13.12.2026, MatPlatform 2.7.0 `MatCloudConnection`, contract 1.30.0). Next: MatDo, MatOffice, MatShape, MatBoard, MatRoom, MatHub, MatGit (backups); MatPhoto (backups of the library settings); ThixBill sending through MatBill's new mail route; encrypted backups in MatPaper.
+- **Mat apps at home, reachable through MatCloud** ([BRIDGE.md](BRIDGE.md)): MatPlatform 2.9.0 `MatCloudBridge` is built; MatCloud's side and the first two apps, MatDrive and MatFile, are being built.
 - **One style for the desktop APIs:** MatBill `/api/app/v1`, MatPhoto `/api/apps/v1` and MatPaper `/api/v1` differ in name, but all pair with a code in the browser
   that ends in a bearer key. A new one takes `MatDeviceSignIn` of MatPlatform (2.8.0, [PLATFORM.md](PLATFORM.md) "Devices": `/api/apps/v1/device/start`, `/device/poll`).
 - **Old 2.2.x copies of MatPlatform:** Matcad, MatSMTP, MatShape, MatBoard, MatPaper.

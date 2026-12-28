@@ -5,7 +5,7 @@ builder for it, the endpoints (`/api`, `/api/health`, `/api/state[/{key}]`, `GET
 MatIdentity's tokens, the checks of the settings, a validator of a definition for the app's tests and the sign-in through MatIdentity (OpenID Connect).
 An app only **describes** itself and **supplies its values**.
 
-Version **2.8.0** (`MatPlatformVersion` in `MatPlatform.csproj`, the same as `MatPlatformInfo.Version`; semantic versioning: a change an app has to react to is a major).
+Version **2.9.0** (`MatPlatformVersion` in `MatPlatform.csproj`, the same as `MatPlatformInfo.Version`; semantic versioning: a change an app has to react to is a major).
 The first app on it is MatSplit (`src/MatSplit.Web/Platform/SplitPlatform.cs` there is the example to read).
 
 ## How an app gets it: a copy (CODE-03)
@@ -16,7 +16,7 @@ Like MatUi, an app **copies** the package; nothing is loaded from elsewhere and 
 node tools/matplatform-copy.js <folder of the app's web project>      # or: ./tools/matplatform-copy.ps1 -Target <folder>
 ```
 
-It writes every `.cs` file of `src/MatPlatform` to `<folder>/MatPlatform/` with the first line `// MatPlatform 2.8.0 – a copy from MatDesign, do not edit here`, and
+It writes every `.cs` file of `src/MatPlatform` to `<folder>/MatPlatform/` with the first line `// MatPlatform 2.9.0 – a copy from MatDesign, do not edit here`, and
 `matplatform.version` (the version, then the SHA-256 of each file as copied, with LF line ends). Copying again updates the files and removes the ones the package no longer has.
 **Never change the copy in the app**: change `src/MatPlatform` here (with a test in `tests/MatPlatform.Tests`), raise the version and copy it to the apps.
 
@@ -246,6 +246,30 @@ builder.Services.AddMatCloudConnection(o =>
 - `ConnectAsync(server)` starts the sign-in in the browser and polls in the background; `PollAsync()` asks once (tests, a page that polls); `CancelConnect()`, `DisconnectAsync()`, `CheckAsync()`.
 - `GetMailStatusAsync()`, `SendMailAsync(MatCloudMail)`; `ListBackupsAsync()`, `UploadBackupAsync(name, stream, keep, encrypted)`, `DownloadBackupAsync(id, destination)`, `DeleteBackupAsync(id)`.
 - A refusal is a `MatCloudException` (German message of MatCloud, `Status`, `Field`); `401` turns the connection into `Lost`.
+
+## Reachable through MatCloud (2.9.0)
+
+`MatCloudBridge.cs` and `MatCloudBridgeTunnel.cs` ([docs/BRIDGE.md](../../docs/BRIDGE.md)): an app behind a router gets the address `https://<name>.<bridge domain>` of a MatCloud, over
+connections only the app opens. It needs `AddMatCloudConnection` beside it; an app without `AddMatCloudBridge` behaves as before.
+
+```csharp
+builder.Services.AddMatCloudBridge(o =>
+{
+    // o.LocalUrl = "http://127.0.0.1:4810";   // null: the first http address the server listens on ([::], 0.0.0.0, + and * become loopback)
+    o.Problem = async (services, ct) =>        // a sentence why the app must not be reachable YET; asked before every connect and every 30 s
+        await services.GetRequiredService<UserService>().AnyAsync(ct) ? null : "Bitte zuerst ein Konto anlegen.";
+});
+```
+
+- `GetStateAsync()` → `MatCloudBridgeState` (`Wanted`, `Name`, `Address`, `Connected`, `ConnectedSince`, `Problem`, `LastError`, `NextAttemptAt`, `Available`, `Reason`, `Domain`, `Streams`) for the
+  page; it asks MatCloud. `Current` is the same without asking, for a page that looks again every few seconds.
+- `OpenAsync(name)` takes the name (or renames) and opens the tunnel, `CloseAsync()` ends it with every connection through it. A refusal is a `MatCloudException`; `MatCloudBridge.CodeOf(ex)` gives its code.
+  Once MatCloud is asked, both are finished even when the token is cancelled (like `MatCloudConnection.DisconnectAsync`): the administrator's own request may come through the tunnel that ends.
+- The sentences are German. `ProblemCode`, `LastErrorCode` and `ReasonCode` are the constants of `MatCloudBridgeCodes`, for an app with more languages. With the code `app` the sentence is the app's own.
+- `Address` is the public address while the bridge is wanted (else null), cheap enough for every link the app writes.
+- `matplatform/bridge.json` keeps that it is wanted, the name and the address: the tunnel comes back after a restart. Disconnecting from MatCloud, removing the bridge there or signing in with another
+  account switches it off; after a lost connection the same account gets the name back with the next sign-in.
+- **The visitors arrive from loopback.** The app must take `X-Forwarded-For`, `-Proto` and `-Host` from there (forwarded headers), and must not trust an address because it is loopback.
 
 ## Linking by `sub` and a confirmed address (2.6.0)
 
