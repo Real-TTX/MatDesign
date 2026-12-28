@@ -135,6 +135,28 @@ public sealed class FormViewTests
     }
 
     [AvaloniaFact]
+    public void Several_lines_have_room_and_count_while_somebody_types()
+    {
+        var (view, window, said) = Open(Form(new MatField("text", "Name", "name"), new MatField("lines", "Text", "text", Most: 200)));
+        view.Show(State(("name", "one"), ("text", "first")));
+        var boxes = view.GetVisualDescendants().OfType<MatTextField>().ToList();
+        Ui.Settle(window);
+        Assert.Equal((false, true, "first"), (boxes[0].AcceptsReturn, boxes[1].AcceptsReturn, boxes[1].Text));
+        Assert.True(boxes[1].Bounds.Height > boxes[0].Bounds.Height + 10);
+        boxes[1].Focus();
+        boxes[1].CaretIndex = 5;
+        boxes[1].SelectionStart = boxes[1].SelectionEnd = 5;
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        window.KeyTextInput("second");
+        Ui.Settle(window);
+        Assert.Equal(("text", "first" + Environment.NewLine + "second", true), said[^1]);
+        boxes[0].Focus();
+        Ui.Settle(window);
+        Assert.False(said[^1].IsMoving);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void Choices_switches_and_tiles_say_what_they_are()
     {
         MatChoice[] two = [new("left", "Left"), new("right", "Right")];

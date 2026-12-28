@@ -266,7 +266,7 @@ public sealed class MatFormView : StackPanel
 
     // ---------------------------------------------------------------------------------------- the kinds of fields
 
-    private static readonly HashSet<string> Kinds = ["slider", "number", "text", "choice", "list", "toggle", "switch", "colour", "paint", "steps", "sizes", "anchor", "note", "hint", "heading", "keys", "button", "buttons", "tiles", "pick"];
+    private static readonly HashSet<string> Kinds = ["slider", "number", "text", "choice", "list", "toggle", "switch", "colour", "paint", "lines", "steps", "sizes", "anchor", "note", "hint", "heading", "keys", "button", "buttons", "tiles", "pick"];
 
     /// <returns>Null for a kind this program does not know.</returns>
     private Part? Make(MatField field)
@@ -281,7 +281,7 @@ public sealed class MatFormView : StackPanel
         {
             "slider" => Slider(field),
             "number" => Number(field),
-            "text" => Text(field),
+            "text" or "lines" => Text(field),
             "choice" => _isInDialog ? Cards(field) : Tabs(field),
             "list" => List(field),
             "toggle" or "switch" => Toggle(field),
@@ -410,6 +410,11 @@ public sealed class MatFormView : StackPanel
     private Part Text(MatField field)
     {
         var box = new MatTextField(field.Title ?? field.Label, field.Most, field.Placeholder);
+        if (field.Kind == "lines")
+        {
+            (box.AcceptsReturn, box.TextWrapping, box.MinHeight, box.MaxHeight, box.VerticalContentAlignment) = (true, TextWrapping.Wrap, 58, 130, VerticalAlignment.Top);
+        }
+
         box.Changed += text => Fill(field.Key, text, isMoving: true);
         box.GotFocus += (_, _) => ChangeKeys();
         box.LostFocus += (_, _) =>
