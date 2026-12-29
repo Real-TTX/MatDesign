@@ -57,6 +57,7 @@ public sealed class CopyToolTests : IDisposable
 
         Assert.Equal(0, result.Code);
         Assert.Contains("Avalonia.Themes.Fluent", result.Output, StringComparison.Ordinal);
+        Assert.Contains("needs <PackageReference Include=\"Avalonia.FreeDesktop\"", result.Output, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(copy, "Controls", "MatOld.cs")));
         Assert.True(File.Exists(Path.Combine(copy, "Mine.cs")));
 
@@ -72,6 +73,17 @@ public sealed class CopyToolTests : IDisposable
             Assert.Equal(hash, Sha(text));
             Assert.StartsWith(file.EndsWith(".axaml", StringComparison.Ordinal) ? $"<!-- MatDesktop {MatDesktopInfo.Version} – a copy" : $"// MatDesktop {MatDesktopInfo.Version} – a copy", text, StringComparison.Ordinal);
             Assert.Equal(File.ReadAllText(Path.Combine(Paths.Package, file)).Replace("\r\n", "\n", StringComparison.Ordinal), text[(text.IndexOf('\n', StringComparison.Ordinal) + 1)..]);
+        }
+    }
+
+    [Fact]
+    public void A_program_with_avalonia_desktop_needs_nothing_more_for_the_tray_of_linux()
+    {
+        File.WriteAllText(Path.Combine(_folder, "Example.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><PackageReference Include=\"Avalonia\" Version=\"11.3.22\" /><PackageReference Include=\"Avalonia.Desktop\" Version=\"11.3.22\" /><PackageReference Include=\"Avalonia.Themes.Fluent\" Version=\"11.3.22\" /></ItemGroup></Project>");
+        if (Run(_folder) is { } result)
+        {
+            Assert.Equal(0, result.Code);
+            Assert.DoesNotContain("needs <PackageReference", result.Output, StringComparison.Ordinal);
         }
     }
 
