@@ -292,7 +292,8 @@ line here.
 
 ## 0.6.5
 
-- On Linux a window with its own title bar (`UseOwnTitleBar`) has no second one of the window manager: it draws a line around itself and has edges to drag. Nothing to do for a program but copy the files.
+- On Linux a window with its own title bar (`UseOwnTitleBar`) has no second one of the window manager: it draws a line around itself and has edges to drag. A notification goes to its corner once more after the window manager
+  has placed it. Nothing to do for a program but copy the files.
 
 ## 0.6.4
 
