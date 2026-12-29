@@ -38,7 +38,7 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   or `MatCardRow` (chosen: a tint with the accent line all around, `COLOR-08`). `MatThemeOptions.Icon` is the icon of every window. `MatTheme.SetAppearance` is System, Light or Dark.
   A window derives from `MatWindow` and uses `{DynamicResource Mat.Surface}`, never a literal colour.
 - **The chrome and the controls**: `MatTitleBar` (`DESK-03`: logo and name, a slot in the middle, the caption buttons of Windows 11 drawn by the program, on
-  macOS the traffic lights of the system moved into the middle of the bar by `MatWindow.UseOwnTitleBar`, drag and double click), `MatAppMenu` (the menu under the name of the program in the
+  macOS the traffic lights of the system moved into the middle of the bar by `MatWindow.UseOwnTitleBar`, drag and double click; on Linux the window then has no frame of the window manager, but a line and edges to drag of its own), `MatAppMenu` (the menu under the name of the program in the
   menu bar of macOS: About, the settings, hide and quit in the language of the program, never Avalonia's "About Avalonia"), `MatNav` and `MatNavItem` (`DESK-04`: the current item a tint, Settings below a line, the version at the foot that opens About, the fold to a rail of
   68 px; a place of the program's own at its foot, a link while an update waits, the fold shortcut in the tooltip), `MatIcon` (`DESK-09`, `IsFilled` for a chosen star), `MatStateDot` (a dot and a word), `MatSettingRow`, `MatFormField`, `MatFacts`, `MatCopyField`, `MatVersion` (`SETUP-07`), `MatText` (every text of the library
   in English and German, `DESK-08`), `MatSingleInstance` (`DESK-05`).
