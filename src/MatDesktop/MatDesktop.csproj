@@ -9,12 +9,17 @@
     <IsPackable>false</IsPackable>
     <AvaloniaVersion>11.3.22</AvaloniaVersion>
     <!-- The version of the package (semantic versioning). Change it together with MatDesktopInfo.Version (a test holds them equal). -->
-    <MatDesktopVersion>0.4.1</MatDesktopVersion>
+    <MatDesktopVersion>0.4.2</MatDesktopVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MatFonts.Options, what a program on Linux gets. -->
+    <InternalsVisibleTo Include="MatDesktop.Tests" />
   </ItemGroup>
 
 </Project>
