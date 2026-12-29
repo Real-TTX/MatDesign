@@ -40,7 +40,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.6.7 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.6.8 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 2. Install the theme in `Application.Initialize`, with the app's accent from `matui.apps.css` (`IDENT-01`):
@@ -289,6 +289,16 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.6.8
+
+What 0.9.4 and 0.9.5 brought, for Linux (their README says more):
+
+- A program runs once, whoever starts it (`MatSingleInstance`): the autostart, the menu of the applications and a terminal are different sessions of the kernel there, and .NET's named mutex holds in one of them only.
+- The tray icon comes back with a panel that starts anew, or after GNOME had been unlocked (`MatTrayHost`).
+- Files out of the file manager can be dropped on a window (`MatFileDrop`), with the events a page has already. A window that is no `MatWindow` calls `MatFileDrop.Take(this)` in its constructor.
+
+To take it: copy again; `Avalonia.Desktop` brings the D-Bus package that `MatTrayHost` uses.
 
 ## 0.6.7
 
