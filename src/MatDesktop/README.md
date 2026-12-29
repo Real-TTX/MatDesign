@@ -47,7 +47,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.8.3 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.8.4 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 
@@ -90,7 +90,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 | Derived by MatDesktop | `Mat.DangerLine` (the line of a danger button); `Mat.CaptionCloseHover` and `Mat.CaptionCloseHoverGlyph` (the red close button of Windows, the one literal colour, with its reason in `MatTitleBar`) |
 | Fluent's own | `SystemAccentColor` (by the palette), the `TextControl*`, `ComboBox*`, `ToggleSwitch*` and `CheckBox*` brushes, the flyouts and menus (`FlyoutPresenterBackground`, `FlyoutBorderThemeBrush`, `MenuFlyoutPresenter*`, `MenuFlyoutItem*`: the surface with a hairline, an item tinted under the pointer), `ControlCornerRadius`, `TextControlThemeMinHeight` |
 | Sizes | `Mat.RadiusXs`, `Mat.RadiusSm`, `Mat.Radius`, `Mat.RadiusLg`, `Mat.RadiusXl`, `Mat.RadiusPill` (`CornerRadius`); `Mat.Space1` … `Mat.Space12` (numbers) and `Mat.Space4.All` (`Thickness`); `Mat.ControlHeight` (34), `Mat.ControlHeightSm`, `Mat.ControlHeightLg`; `Mat.FocusRingWidth` |
-| Type | `Mat.FontSize` (14), `Mat.FontSizeXs` … `Mat.FontSize3xl`; `Mat.Font` (Segoe UI Variable on Windows, the system font on macOS, the stack of the web elsewhere) and `Mat.Mono` (`FontFamily`) |
+| Type | `Mat.FontSize` (14), `Mat.FontSizeXs` … `Mat.FontSize3xl`; `Mat.Font` (Segoe UI Variable on Windows, the system font on macOS, the one of the desktop on Linux: `MatFonts`) and `Mat.Mono` (`FontFamily`) |
 | Control themes | the default `Button` (MatUi's secondary button), `MatButton.Primary`, `.Danger`, `.Warning` (a state that needs attention and the button that ends it: Resume while paused), `.Ghost`, `.Icon`, `.Pager` (the class `end` where it leads nowhere), `.Link`, `.Caption`, `.CaptionClose`; `MatText.PageTitle`, `.SectionTitle`, `.Muted`, `.Faint`, `.FieldLabel`; `MatCard`, `MatKeyCap`, `MatBadge`, `MatBadge.Soft` (the tint of the accent, `mat-badge--soft`), `MatBadge.Count` (grey: a count that only informs), `MatPill` and `MatPill.Large`, `MatStatTile`, `MatInfoBar`, `MatSearchBox`, `MatProgress`; `MatList` (a `ListBox` without a frame) with `MatChoiceRow` (a choice: chosen = the tint with the accent line all around, `COLOR-08`) or `MatCardRow` (a row as a card, chosen the same way) as its `ItemContainerTheme`; `MatTable` with `MatTableHead`, `MatTableHeading` and `MatTableRow`; `MatNav.GroupTitle`; `TabControl` and `TabItem`; `MatNavItem`, `MatSettingRow`, `MatFormField`; for a document program `MatRibbon.FileTab` (the file tab, filled with the accent), `MatRibbon.Tab` (a tab, class `context` for a contextual one), `MatRibbon.Item` (a command, class `open` while its menu is), `MatRibbon.Toggle` (checked: the tint of the accent), `MatRibbon.GalleryEntry`, `MatRibbon.Swatch` (a colour of a palette, class `chosen`), `MatRibbon.ComboBox`, `MatKeyTip`, `MatButton.Quick` (28 square, for the quick access of a title bar), `MatButton.Status` (a text of the status bar that acts) |
 | Icons | `MatIcon.<name>` for every symbol of the sprite (`MatIcon.<name>.Fill` where the sprite fills a part); draw them with `<mat:MatIcon Icon="search" Size="16"/>` (the property is `Icon`: `Name` is the name of an element in Avalonia), filled with `IsFilled="True"` (a chosen star, a pinned pin: the same geometry) |
 
@@ -472,6 +472,19 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.8.4
+
+- The fonts on Linux (`MatFonts`). On an Ubuntu desktop every text stood in a font with serifs: Avalonia did not find the system's font and took the first one of the alphabet. And code had no fixed width, because
+  Avalonia does not know the name `monospace` that a list of fonts ends with. `Mat.Font` and `Mat.Mono` now are what the system says (fontconfig), a font with a bold face of its own before a variable one.
+
+To take it: copy again, and in `Program.BuildAvaloniaApp` add `UseMatFonts()`, which gives Avalonia the default font and the names `sans-serif`, `serif` and `monospace` (it changes nothing on Windows and macOS):
+
+```csharp
+AppBuilder.Configure<App>().UsePlatformDetect().UseMatFonts() ...
+```
+
+A program that draws text with Skia itself (a page for the printer) takes `MatFonts.Sans` and `MatFonts.Mono` on Linux: `SKTypeface.Default` is empty on such a desktop, and the page would be too.
 
 ## 0.8.3
 
