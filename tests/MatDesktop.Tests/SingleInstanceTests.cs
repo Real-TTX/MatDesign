@@ -111,6 +111,106 @@ public sealed class SingleInstanceTests
         }
     }
 
+    // A desktop starts its autostart entries, its menu entries and what somebody types in a terminal in different sessions of the kernel (setsid), and .NET keeps a named mutex for each of them: a second program instead
+    // of a second start. The two programs themselves are in tests/MatDesktop.TraySample.
+    [Fact]
+    public void On_linux_the_first_start_holds_a_file_that_every_session_of_the_kernel_sees()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var product = "MatDesktopTest" + Guid.NewGuid().ToString("N")[..8];
+        using var first = new MatSingleInstance(product);
+        var file = first.PipeName + ".lock";
+        try
+        {
+            Assert.True(first.TryClaim([]));
+            Assert.Equal(1, Taken(file));
+
+            using (var second = new MatSingleInstance(product))
+            {
+                Assert.False(second.TryClaim([], TimeSpan.FromSeconds(5)));
+            }
+
+            // the second one, put away, takes nothing from the first
+            Assert.Equal(1, Taken(file));
+
+            first.Dispose();
+            Assert.Equal(0, Taken(file));
+            using var next = new MatSingleInstance(product);
+            Assert.True(next.TryClaim([]));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+
+        // 1: held by somebody, 0: free
+        static int Taken(string file)
+        {
+            using var other = System.Diagnostics.Process.Start("setsid", ["--wait", "flock", "--nonblock", file, "true"]);
+            other.WaitForExit();
+            return other.ExitCode;
+        }
+    }
+
+    [Fact]
+    public void Somebody_signed_in_at_two_desktops_has_the_program_once_on_each()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var product = "MatDesktopTest" + Guid.NewGuid().ToString("N")[..8];
+        var folder = Path.GetTempPath();
+        using var here = new MatSingleInstance(product, null, folder, ":0");
+        using var there = new MatSingleInstance(product, null, folder, ":10");
+        using var again = new MatSingleInstance(product, null, folder, ":10");
+        try
+        {
+            Assert.True(here.TryClaim([]));
+            Assert.True(there.TryClaim([]));
+            Assert.False(again.TryClaim([], TimeSpan.FromSeconds(5)));
+        }
+        finally
+        {
+            File.Delete(here.PipeName + ".lock");
+            File.Delete(there.PipeName + ".lock");
+        }
+    }
+
+    [Theory]
+    [InlineData(":0", ":0")]
+    [InlineData(":0.0", ":0")]
+    [InlineData("localhost:10.0", "localhost:10")]
+    [InlineData("host.example.com:1", "host.example.com:1")]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void A_desktop_is_named_without_its_screen(string? display, string? expected) => Assert.Equal(expected, MatSingleInstance.Screen(display));
+
+    // .NET lets the SocketException of a socket that refuses this user through (it is an IOException only on Windows): a program that just starts has made its socket and not opened it yet.
+    [Fact]
+    public void A_socket_that_refuses_is_an_answer_and_no_crash()
+    {
+        if (OperatingSystem.IsWindows() || Environment.UserName == "root")
+        {
+            return;
+        }
+
+        var product = "MatDesktopTest" + Guid.NewGuid().ToString("N")[..8];
+        using var first = new MatSingleInstance(product);
+        Assert.True(first.TryClaim([]));
+        Assert.True(SpinWait.SpinUntil(() => File.Exists(first.PipeName), TimeSpan.FromSeconds(10)), "no socket");
+        File.SetUnixFileMode(first.PipeName, UnixFileMode.None);
+
+        using var second = new MatSingleInstance(product);
+        Assert.False(second.Knock(["--show"], TimeSpan.FromSeconds(1)));
+        Assert.False(second.TryClaim(["--show"], TimeSpan.FromSeconds(1)));
+    }
+
     private static void AssertSecondStartArrives(MatSingleInstance first, Func<MatSingleInstance> secondStart)
     {
         using var arrived = new ManualResetEventSlim();

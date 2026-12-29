@@ -15,12 +15,14 @@ namespace MatDesktop;
 /// builds the menu from what was there at the last <see cref="Refresh"/> without asking, so a program also calls <see cref="Refresh"/> when its items change. <see cref="Refresh"/> draws the
 /// icon again only when the colour or the mark of the state changed: a new menu or tooltip costs no picture.
 /// </para>
+/// <para>On Linux the icon announces itself again to a panel that started anew (<see cref="MatTrayHost"/>); Avalonia 11 does it only for the first one.</para>
 /// </summary>
 public sealed class MatTray : IDisposable
 {
     private readonly AvaloniaTrayIcon _icon;
     private readonly NativeMenu _menu = new();
     private readonly Bitmap _mark;
+    private readonly IDisposable? _host;
     private readonly bool _template = OperatingSystem.IsMacOS();
     private (string Color, MatStateMark Mark)? _drawn;
 
@@ -50,6 +52,7 @@ public sealed class MatTray : IDisposable
         };
         AvaloniaTrayIcon.SetIcons(app, [_icon]);
         Refresh();
+        _host = OperatingSystem.IsLinux() ? MatTrayHost.Watch(AnnounceAgain) : null;
     }
 
     /// <summary>The menu is about to open (where the system says so: macOS, Linux): fill the model now (<see cref="MatTrayMenu.ClearOwn"/>, <see cref="MatTrayMenu.AddOwn"/>); the menu is built after it.</summary>
@@ -88,6 +91,7 @@ public sealed class MatTray : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        _host?.Dispose();
         _icon.IsVisible = false;
         _icon.Dispose();
     }
@@ -101,6 +105,16 @@ public sealed class MatTray : IDisposable
         var native = new NativeMenu();
         Fill(native, menu);
         return native;
+    }
+
+    // An icon that is hidden (the program's setting) or put away stays so; shown again, it announces itself anyway.
+    private void AnnounceAgain()
+    {
+        if (_icon.IsVisible)
+        {
+            _icon.IsVisible = false;
+            _icon.IsVisible = true;
+        }
     }
 
     private static void Fill(NativeMenu native, MatTrayMenu menu)

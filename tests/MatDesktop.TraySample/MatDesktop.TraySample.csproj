@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A small program with MatDesktop's single instance and its tray icon, as the programs of the family use them. tray-linux.js starts it on a real Linux desktop (Xvfb, Xfce's panel, D-Bus):
+    the job "tray" of .github/workflows/tray-linux.yml. A headless test cannot see either: the starts of a desktop are processes of different sessions of the kernel, and the icon is announced
+    over D-Bus to what shows it.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>matdesktop-tray-sample</AssemblyName>
+    <RootNamespace>MatDesktop.TraySample</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.22" />
+    <ProjectReference Include="..\..\src\MatDesktop\MatDesktop.csproj" />
+  </ItemGroup>
+
+</Project>

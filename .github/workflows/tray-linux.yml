@@ -1,0 +1,73 @@
+name: tray-linux
+
+# MatDesktop's single instance and tray icon on a real Linux desktop (tests/MatDesktop.TraySample/tray-linux.js): a headless test sees neither the sessions of the kernel a desktop starts programs in, nor the
+# panel that shows the icon. By hand also for a published program of the family: does its copy of MatDesktop have what it needs?
+on:
+  push:
+    branches: [main, dev]
+    paths:
+      - 'src/MatDesktop/**'
+      - 'tests/MatDesktop.TraySample/**'
+      - '.github/workflows/tray-linux.yml'
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - 'src/MatDesktop/**'
+      - 'tests/MatDesktop.TraySample/**'
+      - '.github/workflows/tray-linux.yml'
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 'A public repository of Real-TTX whose latest release has a Linux package (ThixClip); empty: the sample of this repository'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  tray:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        if: inputs.app == ''
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: A desktop
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            xvfb openbox xfce4-panel dbus dbus-daemon libglib2.0-bin python3-gi imagemagick x11-utils procps adwaita-icon-theme fonts-dejavu-core libice6 libsm6 >/dev/null
+
+      - name: The sample
+        if: inputs.app == ''
+        run: |
+          dotnet build tests/MatDesktop.TraySample -c Release -o program -v q
+          echo "PROGRAM=program/matdesktop-tray-sample" >> "$GITHUB_ENV"
+
+      - name: The program
+        if: inputs.app != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP: ${{ inputs.app }}
+        run: |
+          mkdir package && cd package
+          gh release download -R "Real-TTX/$APP" -p '*linux-x64.tar.gz'
+          tar -xzf ./*.tar.gz
+          exe="$(basename "$(ls -d ./*/)")"
+          "./$exe/install.sh"
+          echo "PROGRAM=$HOME/.local/opt/$exe/$exe" >> "$GITHUB_ENV"
+          echo "KIND=--app" >> "$GITHUB_ENV"
+
+      - name: The tray
+        run: node tests/MatDesktop.TraySample/tray-linux.js "$PROGRAM" tray-linux $KIND
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tray-linux
+          path: tray-linux/*.png

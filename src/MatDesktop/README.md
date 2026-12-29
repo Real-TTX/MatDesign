@@ -28,10 +28,10 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | The version, the texts in English and German, the language of the program (the choice, the pairs `T(de, en)` and `{mat:T de, en}`, the setting row, the restart) | `MatVersion.cs`, `MatText.cs`, `MatLanguage.cs`, `MatRestart.cs`, `Controls/MatLanguageRow.cs` | `SETUP-07`, `DESK-08` |
 | A script that has to outlive the program (an update on a Mac) | `MatDetached.cs` (only System) | `SETUP-06`, `DESK-01` |
 | A start on a Mac whose display sleeps: wait for it, and postpone an automatic update | `MatDisplay.cs` (only System) | `DESK-01`, `SETUP-06` |
-| The tray: the menu in the order of the rule, the icons with the dot of the state, the clicks, a notification of its own, the Info window | `Tray/MatTrayMenu.cs`, `MatTray.cs`, `MatTrayIcons.cs`, `MatNotification.cs`, `Windows/MatInfoWindow.cs` | `TRAY-01` … `TRAY-05` |
+| The tray: the menu in the order of the rule, the icons with the dot of the state, the clicks, a notification of its own, the Info window | `Tray/MatTrayMenu.cs`, `MatTray.cs`, `MatTrayHost.cs`, `MatTrayIcons.cs`, `MatNotification.cs`, `Windows/MatInfoWindow.cs` | `TRAY-01` … `TRAY-05` |
 | The header and the footer of a dialog (Info, the setup, a program's own dialogs) | `Windows/MatDialogChrome.cs` | `SETUP-01`, `SETUP-07`, `AGENT-05` |
 | The setup window for Setup, Update and Uninstall, its steps as building blocks | `Setup/MatSetupWindow.cs`, `MatSetupStep.cs` | `SETUP-01`, `SETUP-02`, `SETUP-04`, `SETUP-07` |
-| One instance per user session (a named mutex and a named pipe; .NET makes them a lock file and a Unix socket on macOS and Linux, a short path in a folder of the user) | `MatSingleInstance.cs` | `DESK-05` |
+| One instance per user session (a named mutex and a named pipe; .NET makes them a lock file and a Unix socket on macOS, a short path in a folder of the user; on Linux a lock on a file beside the socket, per desktop) | `MatSingleInstance.cs` | `DESK-05` |
 | The definition of a ribbon, free of any user interface (tabs, groups, items, their state, the order in which groups shrink, the key tips): what a web app could draw too | `Ribbon/MatRibbonModel.cs` (only System) | `DESK-11` |
 | The ribbon of a document program, drawn from the definition; the quick access of the title bar | `Ribbon/MatRibbon.cs`, `MatRibbonViews.cs`, `MatQuickAccess.cs` | `DESK-11`, `DESK-07`, `COLOR-08` |
 | The backstage behind the file tab (the version at its foot opens About) and the status bar with the zoom | `Controls/MatBackstage.cs`, `MatStatusBar.cs` | `DESK-11`, `SETUP-07` |
@@ -48,8 +48,8 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.9.3 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
-   and the files of an older copy that the package no longer has are removed. The project needs `Avalonia` and `Avalonia.Themes.Fluent` (the tool says so when they
+   `// MatDesktop 0.9.4 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   and the files of an older copy that the package no longer has are removed. The project needs `Avalonia`, `Avalonia.Themes.Fluent` and `Avalonia.Desktop` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 
    **A program of two projects**, a core without a user interface that the program references, copies it in two parts, so that no type is in both assemblies (the compiler would warn, `CS0436`):
@@ -473,6 +473,19 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.9.4
+
+Two faults of a program with a tray icon on Linux, both seen on an Xfce desktop (`tests/MatDesktop.TraySample/tray-linux.js` starts a program there for real):
+
+- **A second program instead of a second start** (`MatSingleInstance`). .NET keeps a named mutex per session of the kernel there, and the autostart, the menu of the applications and a terminal start programs in different
+  ones: the program ran twice, with two icons, and the second one took the socket away from the first. Now a lock on a file beside the socket says who is first. Both are in the folder of the session (`XDG_RUNTIME_DIR`, else the
+  temporary folder), and each desktop (`DISPLAY`) has its own: somebody signed in at two of them has the program once on each. Windows and macOS are as they were.
+- **The icon was gone after the panel had started anew**, or after GNOME had been unlocked (`MatTray`). Avalonia 11 announces an icon to the first panel only. `MatTrayHost` sees when another one takes its place, and the icon
+  announces itself again; one that the program hides stays hidden.
+
+To take it: copy again. `MatTrayHost` uses the D-Bus package that `Avalonia.Desktop` brings, so a program needs no new reference. A program with a mutex of its own instead of `MatSingleInstance`, or with Avalonia's
+`TrayIcon` instead of `MatTray`, has the faults still. `Knock` from a shell without a `DISPLAY` does not reach a program on a desktop any more.
 
 ## 0.9.3
 
