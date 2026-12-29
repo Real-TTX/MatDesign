@@ -35,6 +35,7 @@ public class MatWindow : Window
         UseLayoutRounding = true;
         Opened += (_, _) => ApplyTitleBarTheme();
         ActualThemeVariantChanged += (_, _) => ApplyTitleBarTheme();
+        MatFileDrop.Take(this);
     }
 
     /// <summary>
