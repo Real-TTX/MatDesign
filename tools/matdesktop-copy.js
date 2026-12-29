@@ -106,7 +106,8 @@ if (!tokensOnly && !winforms && !client) {
   const app = projects.map(p => fs.readFileSync(path.join(folder, p), 'utf8')).join(LF);
   const avalonia = (/<AvaloniaVersion>([^<]+)<\/AvaloniaVersion>/.exec(project) || [])[1];
   for (const match of project.matchAll(/<PackageReference Include="([^"]+)" Version="([^"]+)"/g)) {
-    if (!app.includes(`Include="${match[1]}"`)) {
+    // Avalonia.Desktop, which every program has to start at all, brings Avalonia.FreeDesktop
+    if (!app.includes(`Include="${match[1]}"`) && !(match[1] === 'Avalonia.FreeDesktop' && app.includes('Include="Avalonia.Desktop"'))) {
       console.warn(`the project needs <PackageReference Include="${match[1]}" Version="${match[2].replace('$(AvaloniaVersion)', avalonia)}" />`);
     }
   }

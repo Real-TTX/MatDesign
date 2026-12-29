@@ -9,12 +9,14 @@
     <IsPackable>false</IsPackable>
     <AvaloniaVersion>11.3.22</AvaloniaVersion>
     <!-- The version of the package (semantic versioning). Change it together with MatDesktopInfo.Version (a test holds them equal). -->
-    <MatDesktopVersion>0.8.5</MatDesktopVersion>
+    <MatDesktopVersion>0.8.6</MatDesktopVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <!-- Tray/MatTrayHost.cs speaks D-Bus with what Avalonia itself uses for it on Linux; a program has it with Avalonia.Desktop. -->
+    <PackageReference Include="Avalonia.FreeDesktop" Version="$(AvaloniaVersion)" />
   </ItemGroup>
 
   <ItemGroup>
