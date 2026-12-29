@@ -45,6 +45,15 @@ public class AppMenuTests
     }
 
     [Fact]
+    public void A_page_that_loads_is_told_only_to_the_shell_that_said_hello()
+    {
+        var s = Section;
+        Assert.Contains("if (e.data.type === 'mat-shell-hello') { am.shell = e.origin; }", s, StringComparison.Ordinal);
+        Assert.Contains("if (am.shell && am.shell !== 'null') { window.parent.postMessage({ type: 'mat-app-loading', version: 1 }, am.shell); }", s, StringComparison.Ordinal);
+        Assert.Contains("### A page that loads (`mat-app-loading`)", File.ReadAllText(Path.Combine(TestPaths.RepoRoot, "docs", "PLATFORM.md")), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_contract_the_api_and_the_changelog_name_it()
     {
         var platform = File.ReadAllText(Path.Combine(TestPaths.RepoRoot, "docs", "PLATFORM.md"));

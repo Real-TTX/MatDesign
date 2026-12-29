@@ -36,7 +36,7 @@ public class ComponentTokensTests
     public void Every_documented_property_is_editable_with_a_kind_and_limits()
     {
         Assert.Equal(Properties.Count, Props.Count);
-        Assert.Equal(71, Props.Count);
+        Assert.Equal(80, Props.Count);
         Assert.All(Props, p =>
         {
             Assert.False(string.IsNullOrWhiteSpace(p.Token.Hint));
@@ -413,6 +413,14 @@ public class ComponentTokensTests
 
         var detached = PropertyPreviews.Detach("<input class=\"mat-input\" /><button type=\"button\">x</button><select></select><textarea></textarea><span>a</span>");
         Assert.Equal("<input form=\"pv-none\" class=\"mat-input\" /><button form=\"pv-none\" type=\"button\">x</button><select form=\"pv-none\"></select><textarea form=\"pv-none\"></textarea><span>a</span>", detached);
+    }
+
+    [Fact]
+    public void A_form_of_a_preview_is_drawn_as_a_div_so_that_it_cannot_end_the_form_of_the_editor()
+    {
+        Assert.Equal(
+            "<div class=\"mat-views__save\"><button form=\"pv-none\" type=\"submit\">Save view</button></div><div></div>",
+            PropertyPreviews.Detach("<form class=\"mat-views__save\" method=\"post\" action=\"/api/demo/views?a>b\"><button type=\"submit\">Save view</button></form><form></form>"));
     }
 
     private static IReadOnlySet<string> IconNamesOfSprite()

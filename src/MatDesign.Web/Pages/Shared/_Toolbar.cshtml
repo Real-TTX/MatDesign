@@ -27,6 +27,11 @@
                 @Ui.Icon("sort")<span>Sort</span>@if (Model.SortActive) { <small>@Model.SortLabel @(Model.Descending ? "↓" : "↑")</small> }
             </button>
         }
+
+        if (Model.ColumnsDialogId is not null)
+        {
+            <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn" data-dialog-open="@Model.ColumnsDialogId" aria-haspopup="dialog">@Ui.Icon("columns")<span>Columns</span></button>
+        }
     }
 
     void ViewSwitch()

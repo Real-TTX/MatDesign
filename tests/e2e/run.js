@@ -212,6 +212,45 @@ function seenAt(page, selector) {
     await ctx.close();
   }
 
+  // The breadcrumb with a title of any length (SHELL-08). Dots at the end of a text are only painted, no size of an element tells of them: a crumb is photographed as it is
+  // and with its text clipped instead, and the two pictures differ exactly when it ends in dots.
+  for (const [where, options] of [['in a wide window', desktopOptions], ['on a phone', phoneOptions]]) {
+    const { ctx, page } = await open(options, '/Preview?app=matmail&view=list');
+    const TITLE = '.mat-crumbs li:last-child', PARENT = '.mat-crumbs li:nth-last-child(2)';
+    const LONG = 'Customer portal of the administration for building services and plant engineering '.repeat(4).trim();
+    const write = (selector, text) => page.locator(selector).evaluate((li, t) => { li.textContent = t; }, text);
+    const endsInDots = async (selector) => {
+      const crumb = page.locator(selector);
+      const asItIs = await crumb.screenshot();
+      await crumb.evaluate(li => { li.style.textOverflow = 'clip'; });
+      const clipped = await crumb.screenshot();
+      await crumb.evaluate(li => { li.style.textOverflow = ''; });
+      return !asItIs.equals(clipped);
+    };
+    // the crumbs on show, each with its left and its right end, and the right end of the room they share
+    const places = () => page.evaluate(() => {
+      const ends = el => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
+      return { crumbs: [...document.querySelectorAll('.mat-crumbs li')].filter(li => li.offsetParent).map(ends), room: ends(document.querySelector('.mat-crumbs'))[1] };
+    });
+    await check(`${where} a title that is too long ends in dots, and the way back before it stays readable (SHELL-08)`, async () => {
+      const short = await places();
+      expect(await endsInDots(TITLE), false, 'dots at a title that fits');
+      await write(TITLE, LONG);
+      const long = await places();
+      expect(await endsInDots(TITLE), true, 'dots at a title that does not fit');
+      expect(long.crumbs.slice(0, -1), short.crumbs.slice(0, -1), 'the crumbs before it');
+      expectTrue(long.crumbs.at(-1)[1] <= long.room, 'the title runs out of the bar: ' + JSON.stringify(long));
+    });
+    await check(`${where} a crumb that is no link ends in dots too and does not run into the title (SHELL-08)`, async () => {
+      await write(PARENT, LONG);
+      await write(TITLE, 'Settings');
+      const { crumbs, room } = await places();
+      expect([await endsInDots(PARENT), await endsInDots(TITLE)], [true, false], 'dots at the crumb and at the title');
+      expectTrue(crumbs.at(-2)[1] < crumbs.at(-1)[0] && crumbs.at(-1)[1] <= room, 'the crumb, the title and the end of the bar: ' + JSON.stringify({ crumbs, room }));
+    });
+    await ctx.close();
+  }
+
   // ---------------------------------------------------------------------------------------------------- the list page
   console.log('\nList page');
   {
@@ -311,6 +350,457 @@ function seenAt(page, selector) {
     });
     await ctx.close();
   }
+
+  // ---------------------------------------------------------------------------------------------------- the saved views of a list and its columns (LIST-19)
+  console.log('\nViews');
+  {
+    const LIST = '/Preview?app=matmail&view=list&views=1';
+    const { ctx, page } = await open(desktopOptions, LIST);
+    const item = name => page.locator('.mat-views__item').filter({ hasText: name });
+    const heads = () => page.$$eval('.mat-table thead th', list => list.map(t => t.textContent.trim()).slice(0, -1));
+    const query = () => [...new URL(page.url()).searchParams.entries()];
+    const go = async (act) => { await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle' }), act()]); };
+    // the fields of a form as they are posted, in their order
+    const posted = async (act) => {
+      const [request] = await Promise.all([page.waitForRequest(r => r.method() === 'POST'), page.waitForNavigation({ waitUntil: 'networkidle' }), act()]);
+      return [...new URLSearchParams(request.postData() || '').entries()];
+    };
+    const only = (fields, name) => fields.filter(f => f[0] === name).map(f => f[1]);
+
+    await check('the views stand above the toolbar, the current one is marked; a click on a view loads its address, and a reload shows the same', async () => {
+      const row = await page.locator('.mat-views').boundingBox(), toolbar = await page.locator('.mat-toolbar').boundingBox();
+      expectTrue(row.y + row.height <= toolbar.y, 'the views are not above the toolbar');
+      expect(await page.locator('.mat-views__item[aria-current="page"] > span:first-child').allTextContents(), ['All'], 'the current view');
+      const href = await item('Needs review').getAttribute('href');
+      await go(() => item('Needs review').click());
+      expect(page.url(), BASE + href, 'the address');
+      for (const again of [false, true]) {
+        if (again) { await page.reload({ waitUntil: 'networkidle' }); }
+        expect(await page.locator('.mat-views__item[aria-current="page"] > span:first-child').allTextContents(), ['Needs review'], 'the current view');
+        expect([...new Set(await page.locator('.mat-table .mat-pill').allTextContents())], ['Review'], 'the rows');
+        expect(await page.locator('.is-changed, .mat-views__save').count(), 0, 'a view as it was saved is changed');
+      }
+      const line = await page.$$eval('.mat-views__item', list => list.map(a => getComputedStyle(a).borderBottomColor));
+      expect(line[1], (await accentOf(page)).accent, 'the line of the current view');
+      expect(line[0], 'rgba(0, 0, 0, 0)', 'the line of another view');
+    });
+    await check('a filter on top of a view marks it as changed, with a dot and a word, and Save view posts its key and the state of the list', async () => {
+      await page.click('[data-dialog-open="sample-filter"]');
+      await page.selectOption('#sample-f-category', { index: 1 });
+      const category = await page.inputValue('#sample-f-category');
+      await go(() => page.click('#sample-filter button[type=submit]'));
+      const current = page.locator('.mat-views__item.is-changed');
+      expect(await current.count(), 1, 'changed views');
+      expect((await current.textContent()).replace(/\s+/g, ' ').trim(), 'Needs review 3 changed', 'what a screen reader reads');
+      expect(await current.evaluate(a => [getComputedStyle(a, '::after').width, getComputedStyle(a, '::after').backgroundColor]), ['7px', (await accentOf(page)).accent], 'the dot');
+      const before = page.url();
+      const fields = await posted(() => page.click('.mat-views__save button'));
+      expect([only(fields, 'view'), only(fields, 'status'), only(fields, 'category')], [['review'], ['Review'], [category]], 'what is posted');
+      expect(new URL(page.url()).searchParams.get('category'), category, 'the list comes back as it was: ' + before);
+    });
+    await check('New view asks for a name: the focus is in it, an empty name is not sent, and the state of the list goes along', async () => {
+      await page.goto(BASE + LIST + '&saved=failed&status=Failed&cols=name,date', { waitUntil: 'networkidle' });
+      await page.click('.mat-views__add');
+      expect(await page.evaluate(() => document.activeElement.id), 'sample-view-name', 'the focus');
+      const field = await page.locator('#sample-view-name').boundingBox(), save = page.locator('#sample-view-new .mat-dialog__foot button').first();
+      expectTrue((await save.boundingBox()).y > field.y + field.height, 'the buttons are not under the fields');
+      const url = page.url();
+      await save.click();
+      expect([page.url(), await page.locator('#sample-view-name').getAttribute('aria-invalid'), (await page.locator('#sample-view-name-error').textContent()).trim()], [url, 'true', 'Please fill in this field.'], 'after an empty name');
+      await page.fill('#sample-view-name', 'x'.repeat(50));
+      expect((await page.inputValue('#sample-view-name')).length, 40, 'the length of a name');
+      await page.fill('#sample-view-name', 'Failed & old');
+      await page.click('#sample-view-new .mat-switch:has(#sample-view-default)');
+      const fields = await posted(() => page.keyboard.press('Enter'));
+      expect([only(fields, 'name'), only(fields, 'default'), only(fields, 'shared'), only(fields, 'status'), only(fields, 'cols'), only(fields, 'view')],
+        [['Failed & old'], ['true'], [], ['Failed'], ['name,date'], []], 'what is posted');
+    });
+    await check('Views: a handle moves a view with the keyboard and with the pointer, never above the ones of the app, and Apply posts the order and every name', async () => {
+      await page.goto(BASE + LIST, { waitUntil: 'networkidle' });
+      await page.click('.mat-views__manage');
+      const dialog = page.locator('#sample-views-manage');
+      const titles = () => dialog.locator('.mat-item__title').allTextContents();
+      expect(await titles(), ['All', 'Needs review', 'Failed', 'Finance', 'Family'], 'the views');
+      expectTrue(await dialog.evaluate(d => d.contains(document.activeElement)), 'the focus is not in the dialog');
+      const lefts = await dialog.locator('.mat-item__title').evaluateAll(list => [...new Set(list.map(t => Math.round(t.getBoundingClientRect().left)))]);
+      expect(lefts.length, 1, 'the names do not stand in one line: ' + lefts.join());
+      const review = dialog.locator('[data-item-key="review"] .mat-item__handle');
+      await review.focus();
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Escape');
+      expect([await dialog.evaluate(d => d.open), await titles()], [true, ['All', 'Needs review', 'Failed', 'Finance', 'Family']], 'Escape puts the row back and leaves the dialog open');
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Space');
+      expect(await titles(), ['All', 'Failed', 'Finance', 'Needs review', 'Family'], 'after the keys');
+      // the pointer: Family up to the top of the ones that can be moved
+      await page.waitForTimeout(300);
+      const from = await dialog.locator('[data-item-key="family"] .mat-item__handle').boundingBox(), to = await dialog.locator('[data-item-key="all"]').boundingBox();
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 12 });
+      await page.mouse.up();
+      expect(await titles(), ['All', 'Family', 'Failed', 'Finance', 'Needs review'], 'after the pointer');
+      const fields = await posted(() => dialog.locator('> form > .mat-dialog__foot button[type=submit]').click());
+      expect(only(fields, 'order'), ['family', 'failed', 'finance', 'review'], 'the order');
+      expect(fields.filter(f => f[0].startsWith('rename[')), [['rename[review]', 'Needs review'], ['rename[failed]', 'Failed'], ['rename[finance]', 'Finance'], ['rename[family]', 'Family']], 'the names');
+      expect(only(fields, 'delete'), [], 'nothing is deleted');
+    });
+    await check('Rename is a dialog of its own: Cancel puts the name back, Save posts the new one; Delete asks first and posts the key', async () => {
+      await page.click('.mat-views__manage');
+      const dialog = page.locator('#sample-views-manage'), rename = key => dialog.locator(`[data-item-key="${key}"] [data-dialog-open]`);
+      expect(await dialog.locator('.mat-itemlist input:not([type=hidden])').count(), 0, 'a field in a row');
+      await rename('failed').click();
+      const name = page.locator('input[name="rename[failed]"]');
+      expect(await page.evaluate(() => document.activeElement.name), 'rename[failed]', 'the focus');
+      await name.fill('Not this one');
+      await page.keyboard.press('Escape');
+      expect([await dialog.evaluate(d => d.open), await name.inputValue()], [true, 'Failed'], 'after Escape');
+      await rename('failed').click();
+      await name.fill('');
+      await page.locator('dialog[open] dialog[open] button[type=submit]').click();
+      expect(await name.getAttribute('aria-invalid'), 'true', 'an empty name is refused');
+      await name.fill('Broken');
+      const renamed = await posted(() => page.keyboard.press('Enter'));
+      expect([only(renamed, 'rename[failed]'), only(renamed, 'rename[review]'), only(renamed, 'delete')], [['Broken'], ['Needs review'], []], 'what Rename posts');
+
+      await page.click('.mat-views__manage');
+      const url = page.url();
+      await dialog.locator('[data-item-key="finance"] button[name="delete"]').click();
+      const ask = page.locator('dialog[open]').last();
+      expectTrue((await ask.textContent()).includes('Delete the view “Finance”?'), 'the question: ' + await ask.textContent());
+      await ask.locator('.mat-btn--secondary').click();
+      expect([page.url(), await dialog.evaluate(d => d.open)], [url, true], 'after No');
+      await dialog.locator('[data-item-key="finance"] button[name="delete"]').click();
+      const gone = await posted(() => page.locator('dialog[open]').last().locator('.mat-btn--danger').click());
+      expect(only(gone, 'delete'), ['finance'], 'the key');
+    });
+    await check('Columns: one is taken out and two change places with the keyboard; the address has cols in the new order and the table follows; Reset brings the own columns back', async () => {
+      await page.goto(BASE + LIST + '&saved=review&status=Review', { waitUntil: 'networkidle' });
+      expect(await heads(), ['Name', 'Category', 'Status', 'Size', 'Date'], 'the own columns');
+      await page.click('[data-dialog-open="sample-columns"]');
+      const dialog = page.locator('#sample-columns');
+      expect(await dialog.locator('#sample-columns-name').evaluate(i => [i.checked, i.disabled]), [true, true], 'the column that names the row');
+      await dialog.locator('label:has(#sample-columns-size)').click();
+      await dialog.locator('[data-item-key="category"] .mat-item__handle').focus();
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Space');
+      await go(() => dialog.locator('button[type=submit]').click());
+      expect(query().filter(([k]) => k === 'cols').map(([, v]) => v), ['name', 'status', 'category', 'date'], 'cols');
+      expect(query().filter(([k]) => ['saved', 'status', 'views'].includes(k)).map(p => p.join('=')).sort(), ['saved=review', 'status=Review', 'views=1'], 'the state');
+      expect(await heads(), ['Name', 'Status', 'Category', 'Date'], 'the columns of the table');
+      expect(await page.locator('.mat-views__item.is-changed').count(), 1, 'the view is changed by its columns');
+      await page.click('[data-dialog-open="sample-columns"]');
+      expect(await dialog.locator('.mat-item__title').allTextContents(), ['Name', 'Status', 'Category', 'Date', 'Size'], 'the dialog shows them in their order, the hidden one last');
+      await go(() => dialog.locator('.mat-btn-row a').click());
+      expect([new URL(page.url()).searchParams.has('cols'), await heads()], [false, ['Name', 'Category', 'Status', 'Size', 'Date']], 'after Reset');
+    });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(phoneOptions, '/Preview?app=matmail&view=list&views=1&saved=family&category=Family&q=a');
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await check('on a phone the row scrolls in itself, the page does not, and the current view is in sight', async () => {
+      const row = await page.$eval('.mat-views__list', l => ({ over: l.scrollWidth - l.clientWidth, at: l.scrollLeft, left: l.getBoundingClientRect().left, right: l.getBoundingClientRect().right }));
+      expectTrue(row.over > 20 && row.at > 0, 'the row does not scroll: ' + JSON.stringify(row));
+      expect(await wide(), 0, 'the page scrolls sideways by');
+      const current = await page.locator('.mat-views__item[aria-current="page"]').boundingBox();
+      expectTrue(current.x >= row.left - 1 && current.x + current.width <= row.right + 1, `the current view is at ${current.x} to ${current.x + current.width}, the row from ${row.left} to ${row.right}`);
+    });
+    await check('on a phone the three tools are icons of 44 px with their names, and the dialogs fit the screen', async () => {
+      const tools = await page.$$eval('.mat-views__tools .mat-btn', list => list.map(b => { const r = b.getBoundingClientRect(), t = b.querySelector('span').getBoundingClientRect(); return { name: b.textContent.trim(), w: Math.round(r.width), h: Math.round(r.height), text: t.width <= 1 }; }));
+      expect(tools, ['Save view', 'New view', 'Views'].map(name => ({ name, w: 44, h: 44, text: true })), 'the tools');
+      for (const opener of ['.mat-views__add', '.mat-views__manage', '[data-dialog-open="sample-columns"]']) {
+        await page.locator(opener).tap();
+        const d = await page.$eval('dialog[open]', e => { const b = e.querySelector('.mat-dialog__body'); return { over: b.scrollWidth - b.clientWidth, w: Math.round(e.getBoundingClientRect().width) }; });
+        expect(d, { over: 0, w: 390 }, 'the dialog of ' + opener);
+        await page.locator('dialog[open] > form > .mat-dialog__head [data-dialog-close]').tap();
+      }
+      expect(await wide(), 0, 'the page scrolls sideways by');
+    });
+    await check('on a phone the columns say which values the card of a row shows and in which order (TABLE-02)', async () => {
+      await page.goto(BASE + '/Preview?app=matmail&view=list&views=1&cols=name,date,status', { waitUntil: 'networkidle' });
+      const cells = await page.$$eval('.mat-table tbody tr:first-child td[data-label]', list => list.map(td => ({ label: td.dataset.label, y: Math.round(td.getBoundingClientRect().bottom), x: Math.round(td.getBoundingClientRect().left) })));
+      expect(cells.map(c => c.label), ['Name', 'Date', 'Status'], 'the values');
+      cells.slice(1).forEach((c, i) => expectTrue(c.y > cells[i].y + 8 || (Math.abs(c.y - cells[i].y) <= 8 && c.x > cells[i].x), `${c.label} does not stand after ${cells[i].label}`));
+    });
+    await ctx.close();
+  }
+  await check('without JavaScript the views are links in a row that can be scrolled', async () => {
+    const ctx = await browser.newContext({ ...phoneOptions, javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto(BASE + '/Preview?app=matmail&view=list&views=1', { waitUntil: 'load' });
+    await Promise.all([page.waitForNavigation(), page.locator('.mat-views__item').filter({ hasText: 'Needs review' }).tap()]);
+    expect(await page.locator('.mat-views__item[aria-current="page"] > span:first-child').allTextContents(), ['Needs review'], 'the current view');
+    await ctx.close();
+  });
+
+  // ---------------------------------------------------------------------------------------------------- a list with a preview beside it (LIST-20)
+  console.log('\nSplit');
+  {
+    const LIST = '/Preview?app=matmail&view=list&split=1';
+    const SPLIT = { viewport: { width: 1440, height: 900 } };
+    const { ctx, page } = await open(SPLIT, LIST);
+    const link = name => page.locator('.mat-table__primary a').filter({ hasText: name });
+    const sel = () => new URL(page.url()).searchParams.get('sel');
+    const chosen = () => page.$$eval('.mat-split__list tr[aria-current="true"]', rows => rows.map(r => r.dataset.splitKey + (r.classList.contains('is-selected') ? '' : ' without its tint')));
+    const title = () => page.evaluate(() => { const t = document.querySelector('.mat-split__pane .mat-split__title'); return t ? t.textContent : null; });
+    const shows = name => page.waitForFunction(n => { const t = document.querySelector('.mat-split__pane .mat-split__title'); return t && t.textContent === n && !document.querySelector('.mat-split.is-loading'); }, name, { timeout: 4000 });
+    const asked = [];
+    page.on('request', r => { if (r.url().includes('/api/demo/preview')) { asked.push(new URL(r.url()).searchParams.get('item')); } });
+
+    await check('the preview stands beside the list, both as high as the room under the page head, and says that nothing is chosen', async () => {
+      const list = await page.locator('.mat-split__list').boundingBox(), pane = await page.locator('.mat-split__pane').boundingBox();
+      expectTrue(pane.x >= list.x + list.width - 4, 'the preview is not beside the list');
+      expectTrue(list.width >= 420, 'the list is ' + list.width + ' px wide');
+      expect([Math.round(pane.y + pane.height), await page.locator('.mat-split__pane .mat-empty__title').textContent(), await chosen(), sel()],
+        [Math.round(list.y + list.height - 3), 'Choose a row to see it here.', [], null], 'before a choice');
+      expect(await page.evaluate(() => { const m = document.querySelector('.mat-main'); return m.scrollHeight - m.clientHeight; }), 0, 'the content scrolls by');
+    });
+    await check('a click on a row loads its preview, marks the row and writes the key into the address; the focus is on the row and a live region says what is shown', async () => {
+      const at = page.url();
+      await link('Insurance policy').click();
+      await shows('Insurance policy');
+      expect([sel(), await chosen(), await page.evaluate(() => document.activeElement.textContent)], ['insurance-policy', ['insurance-policy'], 'Insurance policy'], 'after the click');
+      expect(page.url().replace('&sel=insurance-policy', ''), at, 'the rest of the address');
+      expect(await page.locator('.mat-split > [role="status"]').textContent(), 'Preview: Insurance policy', 'the live region');
+      // the whole row is the target, and what else can be pressed in it does what it does
+      await page.locator('tr[data-split-key="tax-return-2025"] td[data-label="Status"]').click();
+      await shows('Tax return 2025');
+      expect(await chosen(), ['tax-return-2025'], 'after a click on a cell');
+      await Promise.all([page.waitForNavigation(), page.locator('tr[data-split-key="router-backup"] .mat-table__cell-actions a').click()]);
+      expect(new URL(page.url()).searchParams.get('view'), 'form', 'the button of the row');
+      await page.goBack({ waitUntil: 'networkidle' });
+    });
+    await check('a reload shows the same preview, drawn by the server, and nothing is loaded again', async () => {
+      await page.goto(BASE + LIST + '&sel=insurance-policy', { waitUntil: 'networkidle' });
+      asked.length = 0;
+      await page.reload({ waitUntil: 'networkidle' });
+      expect([await title(), await chosen(), asked], ['Insurance policy', ['insurance-policy'], []], 'after the reload');
+      const still = await browser.newContext({ ...SPLIT, javaScriptEnabled: false });
+      const plain = await still.newPage();
+      await plain.goto(BASE + LIST + '&sel=insurance-policy', { waitUntil: 'load' });
+      expect(await plain.locator('.mat-split__title').textContent(), 'Insurance policy', 'without JavaScript');
+      await still.close();
+    });
+    await check('the arrow keys choose the next row, the preview follows when they rest, the focus stays in the list, and Enter opens the page', async () => {
+      await page.goto(BASE + LIST + '&sel=insurance-policy', { waitUntil: 'networkidle' });
+      asked.length = 0;
+      await link('Insurance policy').focus();
+      for (let i = 0; i < 3; i++) { await page.keyboard.press('ArrowDown'); }
+      expect(await chosen(), ['router-backup'], 'the mark follows at once');
+      await shows('Router backup');
+      expect([asked, sel(), await page.evaluate(() => document.activeElement.textContent)], [['router-backup'], 'router-backup', 'Router backup'], 'what was asked for, the address, the focus');
+      await page.keyboard.press('ArrowUp');
+      await shows('Tax return 2025');
+      await link('Quarterly report').focus();
+      await page.keyboard.press('ArrowUp');
+      expect(await page.evaluate(() => document.activeElement.textContent), 'Quarterly report', 'above the first row');
+      await shows('Quarterly report');
+      await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+      expect(new URL(page.url()).searchParams.get('view'), 'form', 'Enter');
+    });
+    await check('an answer that was overtaken is dropped', async () => {
+      await page.goto(BASE + LIST, { waitUntil: 'networkidle' });
+      await page.route('**/api/demo/preview*', async route => { if (route.request().url().includes('quarterly-report')) { await new Promise(r => setTimeout(r, 600)); } await route.continue().catch(() => {}); });
+      await link('Quarterly report').click();
+      await link('Holiday photos').click();
+      await shows('Holiday photos');
+      await page.waitForTimeout(800);
+      expect([await title(), await chosen()], ['Holiday photos', ['holiday-photos']], 'after the late answer');
+      await page.unroute('**/api/demo/preview*');
+    });
+    await check('Escape and the X close the preview: the list has the whole width, the address has no key, and the next click opens it again', async () => {
+      const width = async () => Math.round((await page.locator('.mat-split__list').boundingBox()).width);
+      const narrow = await width();
+      await page.keyboard.press('Escape');
+      expect([sel(), await chosen(), await page.locator('.mat-split__pane').isVisible(), await page.evaluate(() => document.activeElement.textContent)], [null, [], false, 'Holiday photos'], 'after Escape');
+      expectTrue(await width() > narrow + 300, 'the list is ' + await width() + ' px wide, it was ' + narrow);
+      await link('Lease agreement').click();
+      await shows('Lease agreement');
+      await page.locator('[data-split-close]').click();
+      expect([await page.locator('.mat-split__pane').isVisible(), await page.evaluate(() => document.activeElement.textContent)], [false, 'Lease agreement'], 'after the X: the focus is on the row again');
+      // a dialog that is open takes Escape for itself
+      await link('Lease agreement').click();
+      await shows('Lease agreement');
+      await page.click('[data-dialog-open="sample-filter"]');
+      await page.keyboard.press('Escape');
+      expect([await page.locator('dialog[open]').count(), await page.locator('.mat-split__pane').isVisible()], [0, true], 'Escape in a dialog');
+    });
+    await check('what cannot be loaded, a page without a preview and an address of another site are an error with the link to the page, or no preview at all', async () => {
+      const before = consoleErrors.length;
+      for (const answer of [{ status: 500, body: 'x' }, { status: 200, contentType: 'text/html', body: '<h1>Sign in</h1><form><input name="password"></form>' }]) {
+        await page.route('**/api/demo/preview*', route => route.fulfill(answer));
+        await link(answer.status === 500 ? 'Router backup' : 'Invoice 2026-04').click();
+        await page.waitForSelector('.mat-split__pane .mat-alert--danger');
+        const href = await page.locator('.mat-split__pane .mat-alert a').getAttribute('href');
+        expect([(await page.locator('.mat-split__pane .mat-alert').textContent()).trim(), new URL(href, page.url()).searchParams.get('view'), await page.locator('.mat-split__pane input').count()], ['The preview could not be loaded. Open on its own page', 'form', 0], 'the error');
+        await page.unroute('**/api/demo/preview*');
+      }
+      // the browser itself reports the answer 500
+      consoleErrors.splice(before, consoleErrors.length, ...consoleErrors.slice(before).filter(e => !/status of 500/.test(e)));
+      await page.evaluate(() => document.querySelector('tr[data-split-key="meeting-notes"]').setAttribute('data-split-url', 'https://example.com/preview'));
+      await Promise.all([page.waitForNavigation(), link('Meeting notes').click()]);
+      expect(new URL(page.url()).searchParams.get('view'), 'form', 'an address of another site: the link is followed');
+    });
+    await check('MatUi.split and its events: open, current, close, and an app that fills the preview itself', async () => {
+      await page.goto(BASE + LIST, { waitUntil: 'networkidle' });
+      const log = await page.evaluate(async () => {
+        const seen = [], split = document.querySelector('.mat-split');
+        const loaded = new Promise(r => document.addEventListener('mat:split-loaded', e => { seen.push('loaded ' + e.detail.key + ' ' + e.detail.pane.className); r(); }, { once: true }));
+        document.addEventListener('mat:split-close', e => seen.push('close ' + (e.target === split)));
+        seen.push(MatUi.split.open(split, 'nothing'), MatUi.split.current(split), MatUi.split.open('.mat-split', 'family-budget'), MatUi.split.open(split, 'invoice-2026-04'));
+        await loaded;
+        seen.push(MatUi.split.current(split));
+        document.addEventListener('mat:split-select', e => { e.preventDefault(); e.detail.row.dataset.own = new URL(e.detail.url).searchParams.get('item'); }, { once: true });
+        MatUi.split.open(split, 'meeting-notes');
+        seen.push(document.querySelector('[data-own]').dataset.own, document.querySelector('.mat-split__title').textContent, split.classList.contains('is-loading'));
+        MatUi.split.close(split);
+        seen.push(MatUi.split.current(split));
+        return seen;
+      });
+      expect(log, [false, null, false, true, 'loaded invoice-2026-04 mat-split__pane', 'invoice-2026-04', 'meeting-notes', 'Invoice 2026-04', false, 'close true', null], 'the log');
+    });
+    await ctx.close();
+  }
+  await check('under 1200 px a row opens its page, on a phone and in a window of 1000 px, and there is no preview', async () => {
+    for (const [name, options] of [['390', phoneOptions], ['1000', { viewport: { width: 1000, height: 800 } }]]) {
+      const { ctx, page } = await open(options, '/Preview?app=matmail&view=list&split=1&sel=insurance-policy');
+      expect([await page.locator('.mat-split__pane').isVisible(), await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)], [false, 0], name + ': the preview, and the page scrolls sideways by');
+      const row = page.locator('.mat-table__primary a').filter({ hasText: 'Tax return 2025' });
+      await Promise.all([page.waitForNavigation(), options.hasTouch ? row.tap() : row.click()]);
+      expect(new URL(page.url()).searchParams.get('view'), 'form', name + ': the page');
+      await ctx.close();
+    }
+  });
+  await check('on a large touch screen the buttons of the preview are targets of 44 px, the small ones of 36 px', async () => {
+    const { ctx, page } = await open({ viewport: { width: 1366, height: 1024 }, isMobile: true, hasTouch: true }, '/Preview?app=matmail&view=list&split=1&sel=insurance-policy');
+    const small = await page.$$eval('.mat-split__pane a.mat-btn, .mat-split__pane button', list => list.map(b => ({ name: b.getAttribute('aria-label') || b.textContent.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height, min: b.classList.contains('mat-btn--sm') ? 36 : 44 }))
+      .filter(b => b.w < b.min || b.h < b.min));
+    expect(small, [], 'too small');
+    await ctx.close();
+  });
+
+  await check('in the compact density the preview is as tight as a card and its buttons are 34 px; what the app sets still wins, and a touch screen keeps its room', async () => {
+    const URL_ = '/Preview?app=matmail&view=list&split=1&views=1&sel=insurance-policy';
+    const measure = page => page.evaluate(() => {
+      const el = s => document.querySelector(s), h = s => Math.round(el(s).getBoundingClientRect().height), pad = s => getComputedStyle(el(s)).padding;
+      return { head: h('.mat-split__head'), open: h('.mat-split__open'), close: h('.mat-split__pane [data-split-close]'), action: h('.mat-split__actions .mat-btn'), row: h('.mat-split__list tr[data-split-url]'), view: h('.mat-views__item'),
+        pads: ['.mat-split__head', '.mat-split__actions', '.mat-split__body', '.mat-split__side', '.mat-views__item'].map(pad), gap: getComputedStyle(el('.mat-split')).columnGap, title: getComputedStyle(el('.mat-split__title')).fontSize };
+    });
+    const compactly = page => page.evaluate(() => document.documentElement.setAttribute('data-density', 'compact'));
+    const mouse = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, URL_);
+    const normal = await measure(mouse.page);
+    await compactly(mouse.page);
+    const compact = await measure(mouse.page);
+    expect([compact.open, compact.close, compact.gap, compact.title, compact.pads], [34, 34, '12px', '16px', ['10px 12px 10px 16px', '8px 16px', '16px', '16px', '0px 12px']], 'the compact preview');
+    expect(['head', 'open', 'close', 'row', 'view'].filter(k => !(compact[k] < normal[k])), [], 'what is not tighter: ' + JSON.stringify({ normal, compact }));
+    expectTrue(compact.action >= 32, 'a button of the row of buttons is ' + compact.action + ' px high');
+    expect(await mouse.page.evaluate(() => { document.documentElement.style.setProperty('--mat-split-gap', '40px'); return getComputedStyle(document.querySelector('.mat-split')).columnGap; }), '40px', '--mat-split-gap of the app');
+    await mouse.ctx.close();
+    const touch = await open({ viewport: { width: 1366, height: 1024 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, URL_);
+    const before = await measure(touch.page);
+    await compactly(touch.page);
+    const after = await measure(touch.page);
+    expect([after.pads, after.gap, after.open >= 44, after.close >= 44], [before.pads, before.gap, true, true], 'on a touch screen');
+    await touch.ctx.close();
+  });
+
+  // ---------------------------------------------------------------------------------------------------- printing (SHELL-23)
+  console.log('\nPrint');
+  {
+    const { ctx, page } = await open({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' }, '/Preview?app=matmail&view=list&split=1&views=1&theme=dark&look=airy&scheme=contrast&q=a&sel=insurance-policy');
+    const seen = selectors => page.evaluate(list => list.filter(s => [...document.querySelectorAll(s)].some(e => e.getClientRects().length > 0)), selectors);
+    const FRAME = ['.mat-nav', '.mat-topbar', '.mat-footer', '.mat-toolbar', '.mat-chips', '.mat-pager', '.mat-actions', '.mat-btn', '.mat-views__tools', '.mat-split__pane', '.mat-table__cell-actions', 'dialog'];
+    const colours = () => page.evaluate(() => { const of = (s, p) => getComputedStyle(document.querySelector(s))[p]; return [of('body', 'backgroundColor'), of('.mat-table-wrap', 'backgroundColor'), of('.mat-table td', 'color')]; });
+
+    await check('the frame of the page is not printed, its title and its table are, in the light colours on white although the screen is dark', async () => {
+      const screen = await colours();
+      expectTrue(screen[0] !== 'rgb(255, 255, 255)' && (await seen(FRAME)).length > 9, 'the screen: ' + screen + ' ' + await seen(FRAME));
+      await page.emulateMedia({ media: 'print' });
+      expect(await seen(FRAME), [], 'printed');
+      expect(await seen(['h1', '.mat-table thead', '.mat-table tbody tr', '.mat-pill']), ['h1', '.mat-table thead', '.mat-table tbody tr', '.mat-pill'], 'the content');
+      const [body, wrap, text] = await colours();
+      expect([body, wrap], ['rgb(255, 255, 255)', 'rgb(255, 255, 255)'], 'the background');
+      expectTrue(contrastOf(text, body) > 12, 'the text is ' + text);
+      expect(await page.evaluate(() => [getComputedStyle(document.body).backgroundImage, getComputedStyle(document.querySelector('.mat-main')).overflowY]), ['none', 'visible'], 'the glow and the scrolling');
+      expect(await page.locator('.mat-views').innerText().then(t => t.replace(/\s+/g, ' ').trim()), 'All 12 changed', 'of the views only the current one');
+    });
+    await check('on paper as narrow as a phone a table is a table with every column and its head on every page', async () => {
+      await page.setViewportSize({ width: 680, height: 900 });
+      const state = await page.evaluate(() => {
+        const of = (s, p) => getComputedStyle(document.querySelector(s))[p];
+        return { table: of('.mat-table', 'display'), head: of('.mat-table thead', 'display'), row: of('.mat-table tbody tr', 'display'), torn: of('.mat-table tbody tr', 'breakInside'),
+          columns: [...document.querySelectorAll('.mat-table tbody tr:first-child td')].filter(c => c.getClientRects().length > 0).map(c => c.dataset.label) };
+      });
+      expect(state, { table: 'table', head: 'table-header-group', row: 'table-row', torn: 'avoid', columns: ['Name', 'Category', 'Status', 'Size', 'Date'] }, 'the table');
+      // a long list: the print has several pages
+      await page.evaluate(() => { const b = document.querySelector('.mat-table tbody'), rows = [...b.rows]; for (let i = 0; i < 9; i++) { rows.forEach(r => b.appendChild(r.cloneNode(true))); } });
+      const pdf = (await page.pdf({ format: 'A4' })).toString('latin1');
+      expectTrue((pdf.match(/\/Type\s*\/Page\b(?!s)/g) || []).length >= 3, 'the list is printed on ' + (pdf.match(/\/Type\s*\/Page\b(?!s)/g) || []).length + ' pages');
+      await page.setViewportSize({ width: 1440, height: 900 });
+    });
+    await check('data-print="#id" prints only that part, for as long as the browser prints; without an id it prints the page', async () => {
+      await page.emulateMedia({ media: 'screen' });
+      await page.evaluate(() => { window.printed = []; window.print = () => window.printed.push([document.documentElement.classList.contains('is-print-scope'), [...document.querySelectorAll('.mat-print-target')].map(e => e.id)]); });
+      await page.locator('.mat-split__pane [data-print]').click();
+      expect(await page.evaluate(() => window.printed), [[true, ['sample-preview']]], 'while it prints');
+      await page.emulateMedia({ media: 'print' });
+      expect(await seen(['h1', '.mat-table', '.mat-split__title', '.mat-split__body', '.mat-split__side', '.mat-btn']), ['.mat-split__title', '.mat-split__body', '.mat-split__side'], 'printed');
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+      expect(await page.evaluate(() => [document.documentElement.classList.contains('is-print-scope'), document.querySelectorAll('.mat-print-target').length]), [false, 0], 'after printing');
+      expect(await seen(['h1', '.mat-split__title']), ['h1'], 'the page is printed as before');
+      expect(await page.evaluate(() => { window.printed = []; return [MatUi.print(), MatUi.print('#nothing'), window.printed]; }), [true, false, [[false, []]]], 'MatUi.print');
+      await page.emulateMedia({ media: null });
+    });
+    await ctx.close();
+  }
+  await check('open tabs, a folded menu, the tree and the search of the menu and quiet actions are not printed, and the page has the whole width', async () => {
+    const { ctx, page } = await open({ viewport: { width: 1440, height: 900 } }, '/Preview?app=matmail&view=list&tabs=1&nav=rail');
+    const seen = selectors => page.evaluate(list => list.filter(s => [...document.querySelectorAll(s)].some(e => e.getClientRects().length > 0)), selectors);
+    const FRAME = ['.mat-nav', '.mat-topbar', '.mat-worktabs', '.mat-worktab', '.mat-topbar__fold', '.mat-topbar__tools'];
+    expect(await seen(FRAME), FRAME, 'on the screen');
+    await page.emulateMedia({ media: 'print' });
+    expect(await seen(FRAME), [], 'on paper');
+    for (const nav of ['rail', null]) {
+      await page.evaluate(v => { if (v) { document.documentElement.setAttribute('data-nav', v); } else { document.documentElement.removeAttribute('data-nav'); } }, nav);
+      const wide = await page.evaluate(() => ['.mat-main', '.mat-page', '.mat-table-wrap'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; }));
+      expect(wide, [[0, 1440], [0, 1440], [0, 1440]], 'left and width of the page with the menu ' + (nav || 'open'));
+    }
+    await ctx.close();
+    // the parts of the menu and the quiet actions stand on their own on the pages of the catalogue
+    for (const [url, list, stays] of [['/Components/navmenu', ['.doc-example__live .mat-nav__find', '.doc-example__live .mat-tree--nav'], 'h1'], ['/Components/All', ['.mat-table__actions--quiet', '.mat-worktabs'], '.mat-table__name > .mat-item__tile']]) {
+      const { ctx: c, page: p } = await open(desktopOptions, url);
+      const shown = () => p.evaluate(all => all.filter(s => [...document.querySelectorAll(s)].some(e => e.getClientRects().length > 0)), [...list, stays]);
+      expect(await shown(), [...list, stays], url + ' on the screen');
+      await p.emulateMedia({ media: 'print' });
+      expect(await shown(), [stays], url + ' on paper');
+      await c.close();
+    }
+  });
+  await check('mat-print-only is on paper only, mat-no-print on the screen only, and a chart is printed as it is shown', async () => {
+    const { ctx, page } = await open(desktopOptions, '/Utilities');
+    const lines = () => page.evaluate(() => ['.mat-no-print', '.mat-print-only'].map(s => document.querySelector('.doc-example__live ' + s).getClientRects().length > 0));
+    expect(await lines(), [true, false], 'on the screen');
+    await page.emulateMedia({ media: 'print' });
+    expect(await lines(), [false, true], 'on paper');
+    await page.goto(BASE + '/Preview?app=matmail&view=dashboard', { waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => ['.mat-chart__plot', '.mat-chart__toggle'].map(s => document.querySelector(s).getClientRects().length > 0)), [true, false], 'the drawing and the button of the chart');
+    // a wide chart is drawn for the paper while the browser prints, so its letters are not made small
+    await page.emulateMedia({ media: null });
+    const width = () => page.evaluate(() => Number(document.querySelector('.mat-chart__plot').getAttribute('viewBox').split(' ')[2]));
+    const wide = await width();
+    expectTrue(wide > 700, 'the chart is ' + wide + ' px wide on the screen');
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    expect(await width(), 640, 'while it prints');
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    expect(await width(), wide, 'after printing');
+    await ctx.close();
+  });
 
   // ---------------------------------------------------------------------------------------------------- dialogs on a phone
   console.log('\nDialogs on a phone');
@@ -6013,6 +6503,289 @@ function seenAt(page, selector) {
     await ctx.close();
   }
 
+  // ---------------------------------------------------------------------------------------------------- the chart (TABLE-06)
+  console.log('\nChart');
+  {
+    // what is drawn, read from the attributes of the SVG, and what the table says: `at` is the number of the example
+    const readChart = (page, at) => page.evaluate(n => {
+      const fig = document.querySelectorAll('.doc-example__live .mat-chart')[n], num = (el, a) => Number(el.getAttribute(a));
+      const zero = fig.querySelector('line.mat-chart__axis');
+      return {
+        values: [...fig.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('td')].map(td => Number(td.dataset.value))),
+        bars: [...fig.querySelectorAll('.mat-chart__bar')].map(b => ({ s: num(b, 'data-series'), x: num(b, 'x'), y: num(b, 'y'), w: num(b, 'width'), h: num(b, 'height'), partial: b.classList.contains('is-partial') })),
+        dots: [...fig.querySelectorAll('.mat-chart__dot')].map(d => ({ s: num(d, 'data-series'), x: num(d, 'cx'), y: num(d, 'cy') })),
+        grid: [...fig.querySelectorAll('.mat-chart__grid')].map(l => num(l, 'y1')),
+        zero: zero ? num(zero, 'y1') : null,
+        ticks: [...fig.querySelectorAll('text.mat-chart__axis[text-anchor="end"]')].map(t => t.textContent),
+        labels: [...fig.querySelectorAll('text.mat-chart__axis[text-anchor="middle"]')].map(t => { const r = t.getBoundingClientRect(); return { text: t.textContent, left: r.left, right: r.right }; }),
+        legend: [...fig.querySelectorAll('.mat-chart__legend li')].map(li => li.textContent),
+      };
+    }, at);
+    const near = (a, b, what, off = 1) => expectTrue(Math.abs(a - b) <= off, `${what}: ${a} and ${b}`);
+    const { ctx, page } = await open(desktopOptions, '/Components/chart');
+    const fig = n => page.locator('.doc-example__live .mat-chart').nth(n);
+    const readout = n => fig(n).locator('.mat-chart__readout').textContent();
+
+    await check('every chart is drawn from its table: the drawing has the name of the figure, the table is hidden from the eye only', async () => {
+      const all = await page.$$eval('.doc-example__live .mat-chart', list => list.map(f => {
+        const svg = f.querySelector('svg.mat-chart__plot'), table = f.querySelector('table');
+        return {
+          ready: f.classList.contains('is-ready'), one: f.querySelectorAll('svg.mat-chart__plot, .mat-chart__legend, .mat-chart__readout, .mat-chart__toggle').length,
+          named: document.getElementById(svg.getAttribute('aria-labelledby')) === f.querySelector('figcaption'), role: svg.getAttribute('role'), stop: svg.getAttribute('tabindex'),
+          drawn: svg.querySelectorAll('[data-series]').length > 0, table: getComputedStyle(table).display !== 'none' && table.getBoundingClientRect().width <= 1, style: f.querySelectorAll('[style]').length,
+        };
+      }));
+      expectTrue(all.length >= 4, all.length + ' charts');
+      all.forEach((c, i) => expect(c, { ready: true, one: 4, named: true, role: 'group', stop: '0', drawn: true, table: true, style: 0 }, 'chart ' + (i + 1)));
+    });
+    await check('a bar has the height of its value and stands on the zero line; the series stand side by side; the running month is drawn in the tint and named in the legend', async () => {
+      const c = await readChart(page, 0);
+      const of = (row, s) => c.bars.filter(b => b.s === s)[row];
+      expect(c.bars.length, 24, 'the bars');
+      const scale = of(0, 1).h / c.values[0][0];
+      [[2, 1], [9, 1], [11, 2]].forEach(([row, s]) => near(of(row, s).h, c.values[row][s - 1] * scale, `the height of bar ${row + 1} of series ${s}`));
+      c.bars.forEach(b => near(b.y + b.h, c.zero, 'the foot of a bar', .1));
+      expectTrue(of(0, 2).x >= of(0, 1).x + of(0, 1).w + 1.9 && of(1, 1).x > of(0, 2).x + of(0, 2).w, 'the bars of a group are not side by side with a gap');
+      expect(c.bars.map((b, i) => b.partial ? i : -1).filter(i => i >= 0), [22, 23], 'the bars of the running month');
+      expect(c.legend, ['2026', '2025', 'in progress'], 'the legend');
+      expectTrue(c.grid.length >= 3 && c.grid.length <= 5, c.grid.length + ' grid lines');
+      expect(c.ticks.map(t => t.toLowerCase()), ['0', '20k', '40k', '60k', '80k'].map(t => t + '\u00a0€'), 'the numbers of the axis');
+    });
+    await check('a value below zero goes down from the zero line, in the same scale', async () => {
+      const c = await readChart(page, 1), at = c.values.findIndex(v => v[0] < 0);
+      const down = c.bars[at], up = c.bars[0];
+      near(down.y, c.zero, 'the top of the negative bar', .1);
+      expectTrue(down.y + down.h > c.zero + 5, 'the negative bar is not below the zero line');
+      near(up.y + up.h, c.zero, 'the foot of a positive bar', .1);
+      near(down.h / up.h, -c.values[at][0] / c.values[0][0], 'the share of the two heights', .02);
+      expectTrue(c.ticks.some(t => /^[-\u2212]/.test(t)), 'the axis has no number below zero: ' + c.ticks.join());
+    });
+    await check('stacked bars: one column for each category, the end of the stack is the sum, the parts do not touch', async () => {
+      const c = await readChart(page, 2), rows = c.values.length;
+      expect(c.bars.length, rows * 3, 'the parts');
+      const column = r => c.bars.slice(r * 3, r * 3 + 3), sum = r => c.values[r].reduce((a, b) => a + b, 0), top = r => c.zero - Math.min(...column(r).map(b => b.y));
+      near(top(0) / top(4), sum(0) / sum(4), 'the share of two stacks', .02);
+      column(0).forEach((b, i, all) => { expect(b.x, all[0].x, 'the column'); if (i) { expectTrue(b.y + b.h <= all[i - 1].y - 1.5, 'the parts of a stack touch'); } });
+    });
+    await check('a line has a point at each value, in the scale of the axis; the third series is dashed, in the drawing and in the legend', async () => {
+      const c = await readChart(page, 3);
+      expect(c.dots.length, 24, 'the points');
+      const of = (row, s) => c.dots.filter(d => d.s === s)[row], scale = (c.zero - of(0, 1).y) / c.values[0][0];
+      [[7, 1], [3, 2], [5, 3]].forEach(([row, s]) => near(c.zero - of(row, s).y, c.values[row][s - 1] * scale, `point ${row + 1} of series ${s}`));
+      const third = await fig(3).evaluate(f => ({ line: getComputedStyle(f.querySelector('.mat-chart__line[data-series="3"]')).strokeDasharray, first: getComputedStyle(f.querySelector('.mat-chart__line[data-series="1"]')).strokeDasharray, key: getComputedStyle(f.querySelector('.mat-chart__key[data-series="3"]')).borderTopStyle }));
+      expectTrue(third.line !== 'none' && third.first === 'none', 'the dashes: ' + JSON.stringify(third));
+      expect(third.key, 'dashed', 'the key in the legend');
+    });
+    await check('data-area draws a flat tint below the line and data-chart-max is the end of the axis', async () => {
+      const c = await readChart(page, 4);
+      expect(c.ticks[c.ticks.length - 1], '100\u00a0%', 'the last number of the axis');
+      expect(await fig(4).locator('.mat-chart__area').count(), 1, 'the area');
+    });
+    await check('a ring: one segment for each row, the middle is the foot of the table, the legend beside it has the value and the share', async () => {
+      const r = await fig(5).evaluate(f => {
+        const plot = f.querySelector('.mat-chart__plot').getBoundingClientRect(), legend = f.querySelector('.mat-chart__legend').getBoundingClientRect();
+        return {
+          segments: f.querySelectorAll('.mat-chart__seg').length, rows: f.querySelectorAll('tbody tr').length, middle: f.querySelector('.mat-chart__total').textContent, foot: f.querySelector('tfoot td').textContent,
+          legend: [...f.querySelectorAll('.mat-chart__legend li')].map(li => [...li.querySelectorAll('span:not(.mat-chart__key)')].map(s => s.textContent)), beside: legend.left >= plot.right - 1 && legend.top < plot.bottom,
+        };
+      });
+      expect(r.segments, r.rows, 'the segments');
+      expect(r.middle, r.foot, 'the middle of the ring');
+      expect(r.legend[0], ['Turntables', '48,920.00 €', '37\u00a0%'], 'the first line of the legend');
+      expectTrue(r.beside, 'the legend is not beside the ring');
+    });
+    await check('the arrow keys choose a category: its values are in the line under the drawing, mat:chart-select says which, Home, End and Escape work, and nothing moves', async () => {
+      await page.evaluate(() => { window.__chEvents = []; document.addEventListener('mat:chart-select', e => window.__chEvents.push(e.detail)); });
+      const height = () => fig(0).evaluate(f => Math.round(f.getBoundingClientRect().height));
+      const before = await height();
+      await fig(0).locator('.mat-chart__plot').focus();
+      expect(await readout(0), '', 'the line before a choice');
+      await page.keyboard.press('ArrowRight');
+      expect(await readout(0), 'Jan · 2026: 41,250.00 € · 2025: 38,400.00 €', 'the first category');
+      await page.keyboard.press('ArrowRight');
+      expect(await readout(0), 'Feb · 2026: 38,900.00 € · 2025: 36,150.00 €', 'the second category');
+      expect(await fig(0).locator('.mat-chart__bar.is-current').count(), 2, 'the marked bars');
+      await page.keyboard.press('End');
+      expect(await readout(0), 'Dec · in progress · 2026: 31,480.00 € · 2025: 61,200.00 €', 'the running month');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowLeft');
+      expect(await readout(0), 'Jan · 2026: 41,250.00 € · 2025: 38,400.00 €', 'the first one again');
+      expect(await page.evaluate(() => window.__chEvents), [
+        { index: 0, label: 'Jan', values: [41250, 38400] }, { index: 1, label: 'Feb', values: [38900, 36150] }, { index: 11, label: 'Dec', values: [31480, 61200] }, { index: 0, label: 'Jan', values: [41250, 38400] },
+      ], 'the events');
+      expect(await height(), before, 'the height of the figure');
+      await page.keyboard.press('Escape');
+      expect(await readout(0), '', 'the line after Escape');
+      expect(await fig(0).locator('.is-current').count(), 0, 'marks after Escape');
+    });
+    await check('the pointer over a category shows its values, also between the bars, and leaving the drawing ends it', async () => {
+      const svg = fig(3).locator('.mat-chart__plot');
+      await svg.scrollIntoViewIfNeeded();
+      const box = await svg.boundingBox(), dot = (await readChart(page, 3)).dots[2];
+      await page.mouse.move(box.x + dot.x + 6, box.y + box.height - 40);
+      expect(await readout(3), 'Week 43 · Phone: 1,285 · Desktop: 1,060 · Tablet: 322', 'the values under the pointer');
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height + 80);
+      expect(await readout(3), '', 'the line after the pointer has gone');
+      const ring = fig(5).locator('.mat-chart__plot');
+      await ring.scrollIntoViewIfNeeded();
+      const r = await ring.boundingBox();
+      await page.mouse.move(r.x + r.width / 2 + 85, r.y + r.height / 2 - 20);
+      expect(await readout(5), 'Turntables · Value: 48,920.00 € · 37\u00a0%', 'the segment under the pointer');
+      expect(await fig(5).locator('.mat-chart__legend li.is-current').textContent().then(t => t.startsWith('Turntables')), true, 'its line in the legend');
+      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+      expect(await readout(5), '', 'the middle of the ring is no segment');
+    });
+    await check('the button shows the table in place of the drawing and takes it back; it says its state with aria-pressed and keeps its place', async () => {
+      const state = () => fig(0).evaluate(f => {
+        const on = el => el.getBoundingClientRect().width > 1 && getComputedStyle(el).display !== 'none', b = f.querySelector('.mat-chart__toggle');
+        return { table: on(f.querySelector('table')), plot: on(f.querySelector('.mat-chart__plot')), legend: on(f.querySelector('.mat-chart__legend')), pressed: b.getAttribute('aria-pressed'), name: b.getAttribute('aria-label'), tip: b.getAttribute('data-tip'), top: Math.round(b.getBoundingClientRect().top - f.getBoundingClientRect().top) };
+      });
+      const drawn = { table: false, plot: true, legend: true, pressed: 'false', name: 'Show as table', tip: 'Show as table', top: (await state()).top };
+      expect(await state(), drawn, 'with the drawing');
+      await fig(0).locator('.mat-chart__toggle').click();
+      expect(await state(), { ...drawn, table: true, plot: false, legend: false, pressed: 'true', tip: 'Show as chart' }, 'with the table');
+      expect(await fig(0).locator('tbody tr').last().locator('th').textContent(), 'Dec (in progress)', 'the running month in the table');
+      await fig(0).locator('.mat-chart__toggle').click();
+      expect(await state(), drawn, 'with the drawing again');
+      expect(await page.evaluate(() => { const f = document.querySelector('.mat-chart'); return [window.MatUi.chart.table(f, true), f.classList.contains('is-table'), window.MatUi.chart.table(f, false), f.classList.contains('is-table')]; }), [true, true, true, false], 'MatUi.chart.table');
+    });
+    await check('a screen reader meets one group with the name of the chart and, after it, a table with its rows and headings; nothing of the drawing is in the tree', async () => {
+      const cdp = await ctx.newCDPSession(page);
+      const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+      const byId = new Map(nodes.map(n => [n.nodeId, n])), role = n => n.role && n.role.value, name = n => (n.name && n.name.value) || '';
+      const below = n => (n.childIds || []).map(id => byId.get(id)).filter(Boolean).flatMap(c => [c, ...below(c)]);
+      const group = nodes.find(n => !n.ignored && role(n) === 'group' && name(n) === 'Net revenue');
+      expectTrue(group, 'no group with the name of the chart');
+      expect(below(group).filter(n => !n.ignored).length, 0, 'what the group has inside');
+      const table = nodes.find(n => !n.ignored && role(n) === 'table' && below(n).some(c => name(c).startsWith('Dec')));
+      expectTrue(table, 'the table of the chart is not in the tree');
+      const count = r => below(table).filter(n => !n.ignored && role(n) === r).length;
+      expect([count('row'), count('rowheader'), count('columnheader'), count('cell')], [13, 12, 3, 24], 'rows, row headings, column headings and cells');
+    });
+    await check('MatUi.chart.refresh draws a changed table; with a fifth series the table stays and the drawing goes, and comes back when the table can be drawn again', async () => {
+      const was = await readChart(page, 1);
+      const r = await page.evaluate(() => {
+        const f = document.querySelectorAll('.doc-example__live .mat-chart')[1], cell = f.querySelector('tbody td'), head = f.querySelector('thead tr'), rows = [...f.querySelectorAll('tbody tr')];
+        cell.setAttribute('data-value', '4100'); cell.textContent = '4,100.00 €';
+        const drawn = window.MatUi.chart.refresh(f);
+        const after = { h: Number(f.querySelector('.mat-chart__bar').getAttribute('height')), svgs: f.querySelectorAll('.mat-chart__plot').length };
+        for (let s = 2; s <= 5; s++) {
+          head.append(Object.assign(document.createElement('th'), { scope: 'col', textContent: 'S' + s, className: 'added' }));
+          rows.forEach(tr => { const td = Object.assign(document.createElement('td'), { textContent: '1', className: 'added' }); td.setAttribute('data-value', '1'); td.setAttribute('data-label', 'S' + s); tr.append(td); });
+        }
+        const five = window.MatUi.chart.refresh(f);
+        const left = { svgs: f.querySelectorAll('.mat-chart__plot, .mat-chart__toggle, .mat-chart__legend').length, table: f.classList.contains('is-table') && f.querySelector('table').getBoundingClientRect().width > 100 };
+        f.querySelectorAll('.added').forEach(e => e.remove());
+        const again = window.MatUi.chart.refresh(f);
+        return { drawn, after, five, left, again, bars: f.querySelectorAll('.mat-chart__bar').length, hidden: f.querySelector('table').classList.contains('mat-sr-only') };
+      });
+      near(r.after.h, was.bars[0].h / 2, 'the first bar after its value was halved', 1.5);
+      expect({ drawn: r.drawn, svgs: r.after.svgs, five: r.five, left: r.left, again: r.again, bars: r.bars, hidden: r.hidden }, { drawn: true, svgs: 1, five: false, left: { svgs: 0, table: true }, again: true, bars: 6, hidden: true }, 'the states');
+    });
+    await check('a chart that is added later is drawn by MatUi.refresh, in the language of the page; an empty value is a gap and not a zero; seven segments stay a table', async () => {
+      const r = await page.evaluate(() => {
+        const host = document.createElement('div'), was = document.documentElement.lang;
+        const row = (name, value, partial) => `<tr${partial ? ' data-partial' : ''}><th scope="row">${name}</th><td data-label="Umsatz" data-value="${value}">${value}</td></tr>`;
+        const chart = (kind, rows) => `<figure class="mat-chart" data-chart="${kind}"><figcaption class="mat-chart__title">Umsatz ${kind}</figcaption><table class="mat-table mat-chart__data"><thead><tr><th scope="col">Monat</th><th scope="col">Umsatz</th></tr></thead><tbody>${rows}</tbody></table></figure>`;
+        host.innerHTML = chart('line', row('Jan', 5) + row('Feb', 7) + row('Mrz', '') + row('Apr', 6) + row('Mai', 4, true)) + chart('ring', [1, 2, 3, 4, 5, 6, 7].map(v => row('G' + v, v)).join(''));
+        document.documentElement.lang = 'de';
+        document.querySelector('.mat-main').append(host);
+        window.MatUi.refresh(host);
+        const [line, ring] = host.children;
+        const out = {
+          name: line.querySelector('.mat-chart__toggle').getAttribute('aria-label'), legend: [...line.querySelectorAll('.mat-chart__legend li')].map(l => l.textContent), dots: line.querySelectorAll('.mat-chart__dot').length,
+          pieces: (line.querySelector('.mat-chart__line:not(.is-partial)').getAttribute('d').match(/M/g) || []).length, open: line.querySelectorAll('.mat-chart__line.is-partial').length, ring: ring.className + ' ' + ring.querySelectorAll('svg').length,
+        };
+        document.documentElement.lang = was;
+        host.remove();
+        return out;
+      });
+      expect(r, { name: 'Als Tabelle zeigen', legend: ['Umsatz', 'laufend'], dots: 4, pieces: 1, open: 1, ring: 'mat-chart is-table 0' }, 'the added charts');
+    });
+    // a text that is measured right after it was written makes the browser work out the page once more: the components page on a phone took six times as long for that. Counted, not timed
+    await check('the texts of all charts are written first and measured together: ten charts cost the browser a few layouts, not one for every text', async () => {
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Performance.enable');
+      const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === 'LayoutCount').value;
+      const before = await layouts();
+      const r = await page.evaluate(() => {
+        const host = document.createElement('div'), names = ['January', 'February', 'March', 'April', 'May', 'June'].map(m => m + ' and a name that has no room');
+        const chart = kind => '<figure class="mat-chart" data-chart="' + kind + '"><figcaption class="mat-chart__title">Sales</figcaption><table class="mat-table mat-chart__data"><thead><tr><th scope="col">Month</th><th scope="col">Sales</th></tr></thead><tbody>'
+          + names.map((n, i) => '<tr><th scope="row">' + n + '</th><td data-label="Sales" data-value="' + (i + 1) + '">' + (i + 1) + '</td></tr>').join('') + '</tbody><tfoot><tr><th scope="row">All of the months together</th><td data-label="Sales" data-value="21">21</td></tr></tfoot></table></figure>';
+        host.innerHTML = Array.from({ length: 10 }, (_, i) => chart(['bar', 'line', 'ring'][i % 3])).join('');
+        host.style.width = '300px';
+        document.querySelector('.mat-main').append(host);
+        window.MatUi.chart.init(host);
+        const texts = [...host.querySelectorAll('.mat-chart__plot text')];
+        return { drawn: host.querySelectorAll('.mat-chart.is-ready .mat-chart__plot > g').length, texts: texts.length, cut: texts.filter(t => t.textContent.endsWith('\u2026') && t.textContent.length > 2).length, alone: texts.filter(t => t.textContent === '\u2026').length };
+      });
+      const used = await layouts() - before;
+      await page.evaluate(() => document.querySelector('.mat-main').lastElementChild.remove());
+      await cdp.detach();
+      expect([r.drawn, r.alone], [10, 0], 'the drawings, and an ellipsis that was left over');
+      expectTrue(r.texts > 40 && r.cut >= 10, 'texts: ' + r.texts + ', cut: ' + r.cut);
+      expectTrue(used <= 8, 'ten charts took ' + used + ' layouts');
+    });
+    await check('the drawing follows its frame: at 390 px it is drawn anew, some months are left out but never the first and the last, and no two touch', async () => {
+      const wide = await readChart(page, 0);
+      expect(wide.labels.length, 12, 'the months on a wide page');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForFunction(() => { const s = document.querySelector('.mat-chart__plot'); return Math.abs(s.viewBox.baseVal.width - s.getBoundingClientRect().width) < 1 && s.getBoundingClientRect().width < 390; });
+      const c = await readChart(page, 0), texts = c.labels.map(l => l.text);
+      expectTrue(texts.length < 12 && texts.length >= 4 && texts[0] === 'Jan' && texts[texts.length - 1] === 'Dec', 'the months: ' + texts.join());
+      c.labels.forEach((l, i, all) => { if (i) { expectTrue(l.left >= all[i - 1].right + 4, `${all[i - 1].text} and ${l.text} touch`); } });
+      await page.setViewportSize(desktopOptions.viewport);
+      await page.waitForFunction(() => document.querySelectorAll('.doc-example__live .mat-chart')[0].querySelectorAll('text.mat-chart__axis[text-anchor="middle"]').length === 12);
+    });
+    await ctx.close();
+
+    const { ctx: small, page: phone } = await open(phoneOptions, '/Components/chart');
+    await check('on a phone nothing of a chart runs out sideways, drawn or as a table, and the legend of the ring is below it', async () => {
+      const out = () => phone.evaluate(() => {
+        const wide = document.documentElement.scrollWidth > innerWidth ? ['the page'] : [];
+        // the drawing itself has 4 px of room for its ring of focus on both sides; nothing is drawn there
+        const off = e => e.matches('.mat-chart__plot') ? 4.5 : 1;
+        document.querySelectorAll('.doc-example__live .mat-chart').forEach((f, i) => {
+          const box = f.getBoundingClientRect();
+          f.querySelectorAll('svg.mat-chart__plot, svg.mat-chart__plot text, svg.mat-chart__plot rect, .mat-chart__legend li, .mat-chart__toggle, table:not(.mat-sr-only), table:not(.mat-sr-only) :is(th, td)').forEach(e => {
+            const r = e.getBoundingClientRect();
+            if (r.width && !e.closest('thead') && (r.left < box.left - off(e) || r.right > box.right + off(e))) { wide.push(`chart ${i + 1}: ${e.tagName} ${e.textContent.slice(0, 20)}`); }
+          });
+        });
+        return wide;
+      });
+      expect(await out(), [], 'what runs out');
+      expectTrue(await phone.evaluate(() => { const f = document.querySelectorAll('.doc-example__live .mat-chart')[5]; return f.querySelector('.mat-chart__legend').getBoundingClientRect().top >= f.querySelector('.mat-chart__plot').getBoundingClientRect().bottom; }), 'the legend is not below the ring');
+      await phone.evaluate(() => document.querySelectorAll('.doc-example__live .mat-chart').forEach(f => window.MatUi.chart.table(f, true)));
+      expect(await out(), [], 'what runs out as a table');
+      await phone.evaluate(() => document.querySelectorAll('.doc-example__live .mat-chart').forEach(f => window.MatUi.chart.table(f, false)));
+    });
+    await check('a tap chooses a category and its values stay; a tap beside the columns ends it', async () => {
+      const svg = phone.locator('.doc-example__live .mat-chart').first().locator('.mat-chart__plot'), line = phone.locator('.mat-chart__readout').first();
+      await svg.scrollIntoViewIfNeeded();
+      const box = await svg.boundingBox(), bar = (await readChart(phone, 0)).bars[4];
+      await phone.touchscreen.tap(box.x + bar.x + bar.w, box.y + 60);
+      expect(await line.textContent(), 'Mar · 2026: 46,300.00 € · 2025: 40,980.00 €', 'the values after a tap');
+      await phone.touchscreen.tap(box.x + 6, box.y + 60);
+      expect(await line.textContent(), '', 'the line after a tap on the numbers of the axis');
+    });
+    await small.close();
+  }
+  await check('without JavaScript, and when the script does not come, the table is what the page shows', async () => {
+    for (const scripts of [false, true]) {
+      const ctx = await browser.newContext({ ...desktopOptions, javaScriptEnabled: scripts });
+      const page = await ctx.newPage();
+      if (scripts) { await page.route(/\/matui\.js(\?|$)/, r => r.abort()); }
+      await page.goto(BASE + '/Components/chart', { waitUntil: 'load' });
+      const table = page.locator('.doc-example__live .mat-chart table').first();
+      await table.waitFor({ state: 'visible', timeout: 4000 });
+      const t = await table.evaluate(e => ({ seen: getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().width > 300 && e.getBoundingClientRect().height > 300, svgs: e.closest('figure').querySelectorAll('svg').length, waits: getComputedStyle(e.closest('figure')).maxHeight }));
+      expect(t, { seen: true, svgs: 0, waits: 'none' }, scripts ? 'the script is missing' : 'no JavaScript');
+      await ctx.close();
+    }
+  });
+
   // ---------------------------------------------------------------------------------------------------- coloured marks (COLOR-10)
   console.log('\nColoured marks');
   {
@@ -7211,7 +7984,7 @@ function seenAt(page, selector) {
       const { ctx, page } = await open(options, '/Components/All');
       await check(`component properties, ${name}: every property set to its documented default gives the computed styles of none set`, async () => {
         const props = await page.evaluate(async () => (await (await fetch('/api/properties')).json()));
-        expectTrue(props.length >= 40 && props.length <= 75, 'the number of properties: ' + props.length);
+        expectTrue(props.length >= 40 && props.length <= 80, 'the number of properties: ' + props.length);
         const unset = await dumpSample(page);
         expectTrue(Object.keys(unset).length > 150, 'the sample has elements: ' + Object.keys(unset).length);
         // used with another default in one place (the small button, the card on a phone, the menu items that are buttons): left out of this comparison
@@ -8611,8 +9384,8 @@ function seenAt(page, selector) {
         expect(await page.locator('main h1').count(), 1, 'h1');
         expect(await page.locator('a.mat-tab.is-active[href="/Studio/Brand/Components"]').count(), 1, 'the tab');
         expect(await page.locator('a.mat-nav__item.is-active[href="/Studio/Brand"]').count(), 1, 'the menu item');
-        expect(await page.locator('[data-prop-row]').count(), 71, 'rows');
-        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 17, 'previews');
+        expect(await page.locator('[data-prop-row]').count(), 80, 'rows');
+        expect(await page.locator('[data-brand-preview][data-prop-group]').count(), 21, 'previews');
         expect(await page.locator('form [data-brand-preview]').count(), 0, 'a preview is not in the form');
         expect(await page.locator('[data-prop-group="btn"] .mat-btn').count() > 0, true, 'the real buttons of the documentation');
         expect(await page.locator('[data-prop-group="dialog"] dialog.mat-dialog:visible').count(), 1, 'the dialog is drawn');
@@ -8731,7 +9504,7 @@ function seenAt(page, selector) {
         await page.waitForURL('**/Studio/Apps');
         await page.goto(BASE + '/Studio/Apps/Edit?id=' + appId, { waitUntil: 'networkidle' });
         expect(await page.locator('#overrides-title').count(), 1, 'the section');
-        expect(await page.locator(`[data-brand-preview][data-prop-group][data-app="${appId}"]`).count(), 17, 'previews of the app');
+        expect(await page.locator(`[data-brand-preview][data-prop-group][data-app="${appId}"]`).count(), 21, 'previews of the app');
         expect(await page.locator('[name="light:--mat-bg"]').count(), 0, 'no colours');
         await page.evaluate(() => document.querySelectorAll('.doc-overrides details').forEach(d => { d.open = true; }));
         await page.fill('#property-mat-card-radius', '0');
@@ -9654,14 +10427,19 @@ function seenAt(page, selector) {
       const filled = await page.evaluate((n) => { const r = document.querySelector('.mat-rating.is-wrapped:has(input[name="' + n + '"])'); return getComputedStyle(r).getPropertyValue('--mat-rating-bottom').trim(); }, tapped.name);
       expectTrue(filled.length > 0, 'the filled part of the second row is not computed');
     });
+    await check('the button of a chart that shows its table is a target of 44 px, though it is drawn small', async () => {
+      await holds('.mat-chart__toggle', 6);
+    });
     await check('the buttons of a wizard (the ones that show) are targets of 44 px', async () => {
       await holds('.mat-wizard__actions > .mat-btn', 8);
     });
-    await check('the remove buttons of chips and tags, the pager, the tabs, the segmented control, the carousel dots and the sort links are targets of 44 px', async () => {
+    await check('the remove buttons of chips and tags, the pager, the tabs, the saved views and their tools, the segmented control, the carousel dots and the sort links are targets of 44 px', async () => {
       await holds('.mat-chip__x', 5);
       await holds('.mat-tagfield:not(.mat-tagfield--sm) .mat-chip__x', 3);
       await holds('.mat-pager__btn', 8);
       await holds('.mat-tab', 14);
+      await holds('.mat-views__item', 5);
+      await holds('.mat-views__tools .mat-btn', 3);
       await holds('.mat-seg__btn', 8);
       await holds('.mat-carousel__dot', 6);
       await holds('.mat-alert__close', 1);
@@ -9790,6 +10568,71 @@ function seenAt(page, selector) {
       expect(sizes, { check: '32px', sw: '32px', pager: 32, chipX: 'none', swatch: 'none', rating: 0 }, 'the sizes with a mouse');
     });
     await desktop.ctx.close();
+  }
+
+  // ---------------------------------------------------------------------------------------------------- the compact density (docs/ADOPTING.md 2b)
+  console.log('\nDensity compact: tighter with a mouse, the same on a touch screen, and what an app or a variant sets still wins');
+  {
+    // the size of the first visible element of each kind on the page with every component
+    const measure = page => page.evaluate(() => {
+      const kinds = {
+        control: '.mat-btn:not(.mat-btn--sm):not(.mat-btn--lg)', field: 'input.mat-input:not(.mat-input--sm):not(.mat-input--lg)', tags: '.mat-tagfield', title: 'h1', cardHead: '.mat-card__head',
+        cardBody: '.mat-card__body', toolbar: '.mat-toolbar', alert: '.mat-alert', emptyIcon: '.mat-empty__icon', tile: '.mat-item__tile', row: 'a.mat-item__main',
+        tree: '.mat-tree:not(.mat-tree--compact) .mat-tree__row', day: '.mat-cal__day', stat: '.mat-stats > .mat-stat', switcher: '.mat-switcher', group: '.mat-listgroup__item', summary: '.mat-accordion__item > summary',
+        choice: '.mat-choice', setting: '.mat-setting', actions: '.mat-table td.mat-table__cell-actions', rowAvatar: '.mat-item__lead > .mat-avatar', sm: '.mat-avatar--sm', lg: '.mat-avatar--lg', xl: '.mat-avatar--xl',
+      };
+      const sizes = {};
+      for (const [name, selector] of Object.entries(kinds)) {
+        const element = [...document.querySelectorAll('main ' + selector)].find(e => e.getBoundingClientRect().height > 0);
+        if (!element) { throw new Error('not on the page: ' + selector); }
+        const style = getComputedStyle(element);
+        sizes[name] = { h: Math.round(element.getBoundingClientRect().height), pad: style.padding, gap: style.gap };
+      }
+      return sizes;
+    });
+    const density = (page, value) => page.evaluate(v => { if (v) { document.documentElement.setAttribute('data-density', v); } else { document.documentElement.removeAttribute('data-density'); } }, value);
+
+    const mouse = await open({ ...desktopOptions, reducedMotion: 'reduce' }, '/Components/All');
+    await check('with a mouse every component is tighter, no control is under 32 px, and the sizes of an avatar stay', async () => {
+      const normal = await measure(mouse.page);
+      await density(mouse.page, 'compact');
+      const compact = await measure(mouse.page);
+      const same = ['sm', 'lg', 'xl'];
+      expect(same.map(k => compact[k].h), [26, 56, 88], 'mat-avatar--sm, --lg and --xl');
+      expect(Object.keys(normal).filter(k => !same.includes(k) && !(compact[k].h < normal[k].h)), [], 'components that are not tighter');
+      expect(['control', 'field', 'tags'].map(k => compact[k].h), [34, 34, 34], 'a button, a field and a field of chips are one height');
+      expect(['control', 'field', 'tags', 'row', 'tree', 'day', 'switcher', 'group', 'summary'].filter(k => compact[k].h < 32), [], 'controls under 32 px');
+    });
+    await check('the properties that an app sets and the compact list apply in the compact density too', async () => {
+      const set = await mouse.page.evaluate(() => {
+        const root = document.documentElement;
+        root.style.setProperty('--mat-card-pad', '30px');
+        root.style.setProperty('--mat-table-pad-y', '11px');
+        const read = s => getComputedStyle(document.querySelector('main ' + s)).padding;
+        const values = [read('.mat-card__body'), getComputedStyle(document.querySelector('main .mat-table td.mat-table__cell-actions')).paddingTop];
+        root.removeAttribute('style');
+        const list = document.querySelector('main .mat-itemlist:not(.mat-itemlist--compact)');
+        const rows = () => getComputedStyle(list.querySelector('.mat-item__main')).minHeight;
+        values.push(rows());
+        list.classList.add('mat-itemlist--compact');
+        values.push(rows());
+        list.classList.remove('mat-itemlist--compact');
+        return values;
+      });
+      expect(set, ['30px', '11px', '38px', '34px'], '--mat-card-pad, --mat-table-pad-y, a row, a row of mat-itemlist--compact');
+    });
+    await mouse.ctx.close();
+
+    const touch = await open({ ...phoneOptions, reducedMotion: 'reduce' }, '/Components/All');
+    await check('on a touch screen the components keep their spacing and their targets', async () => {
+      const only = sizes => Object.fromEntries(Object.entries(sizes).filter(([k]) => k !== 'switcher').map(([k, v]) => [k, v.pad + ' ' + v.gap]));
+      const normal = await measure(touch.page);
+      await density(touch.page, 'compact');
+      const compact = await measure(touch.page);
+      expect(only(compact), only(normal), 'padding and gap');
+      expect(['control', 'field', 'tree', 'day', 'row', 'group', 'summary', 'switcher'].filter(k => compact[k].h < 44), [], 'targets under 44 px');
+    });
+    await touch.ctx.close();
   }
 
   // ---------------------------------------------------------------------------------------------------- the pages of the components (LIST-18)
@@ -11238,7 +12081,7 @@ function seenAt(page, selector) {
     const shellHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Shell</title></head><body><iframe id="f" src="/e2e-app-menu-frame"></iframe>'
       + '<script src="/e2e-app-menu-shell.js"></script></body></html>';
     const shellJs = "window.menus = []; var f = document.getElementById('f');"
-      + "window.addEventListener('message', function (e) { if (e.source === f.contentWindow && e.data && e.data.type === 'mat-app-menu') { window.menus.push(e.data.menus); } });"
+      + "window.loading = 0; window.addEventListener('message', function (e) { if (e.source === f.contentWindow && e.data && e.data.type === 'mat-app-loading') { window.loading++; } if (e.source === f.contentWindow && e.data && e.data.type === 'mat-app-menu') { window.menus.push(e.data.menus); } });"
       + "f.addEventListener('load', function () { f.contentWindow.postMessage({ type: 'mat-shell-hello', version: 1 }, location.origin); });";
     await page.route('**/e2e-app-menu-frame', route => route.fulfill({ status: 200, contentType: 'text/html', body: frameHtml }));
     await page.route('**/e2e-app-menu-frame.js', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: frameJs }));
@@ -11265,11 +12108,156 @@ function seenAt(page, selector) {
       await frame.waitForFunction(() => window.heard.length >= 2, null, { timeout: 5000 });
       expect(await frame.evaluate(() => window.heard), ['save', 'clicked save'], 'what the page heard');
     });
+    await check('a page in a frame tells its shell that it leaves for the next page', async () => {
+      expect(await page.evaluate(() => window.loading), 0, 'before');
+      await frame.evaluate(() => { location.reload(); });
+      await page.waitForFunction(() => window.loading === 1, null, { timeout: 5000 });
+    });
     await check('MatUi.appMenu.item changes an item and sends the menus again', async () => {
       const before = await page.evaluate(() => window.menus.length);
       await frame.evaluate(() => window.MatUi.appMenu.item('grid', { checked: false }));
       await page.waitForFunction(n => window.menus.length > n, before, { timeout: 5000 });
       expect(await page.evaluate(() => window.menus[window.menus.length - 1][1].items[0].checked), false, 'Grid after the change');
+    });
+    await ctx.close();
+  }
+
+  // ------------------------------------------------------------------------------------------- a work area (SHELL-21, SHELL-22)
+  console.log('\nA work area: tabs in the header bar, the menu as a rail (SHELL-21, SHELL-22)');
+  {
+    const { ctx, page } = await open(desktopOptions, '/Components/worktabs');
+    const strip = '[data-worktabs][aria-label="Open connections"]';
+    const state = () => page.evaluate(sel => ({
+      front: [...document.querySelectorAll(sel + ' .mat-worktab.is-active .mat-worktab__title')].map(e => e.textContent),
+      selected: [...document.querySelectorAll(sel + ' [role=tab][aria-selected=true]')].map(e => e.id),
+      stop: [...document.querySelectorAll(sel + ' .mat-worktab__main')].filter(e => e.tabIndex === 0).map(e => e.id),
+      panels: ['start', 'web', 'office', 'backup'].filter(n => { const p = document.getElementById('wt-' + n + '-panel'); return p && !p.hidden; }),
+      focus: document.activeElement.id,
+    }), strip);
+    await check('one tab is in front, with its panel and the one tab stop', async () => {
+      expect(await state(), { front: ['web-server'], selected: ['wt-web'], stop: ['wt-web'], panels: ['web'], focus: '' }, 'at the start');
+    });
+    await check('a click brings a tab to the front', async () => {
+      await page.click('#wt-office');
+      expect(await state(), { front: ['Office PC'], selected: ['wt-office'], stop: ['wt-office'], panels: ['office'], focus: 'wt-office' }, 'after the click');
+    });
+    await check('the arrow keys walk along the strip and open nothing; Enter opens', async () => {
+      await page.keyboard.press('ArrowRight');
+      let s = await state();
+      expect([s.focus, s.front[0]], ['wt-backup', 'Office PC'], 'after Right');
+      await page.keyboard.press('ArrowRight');
+      expect((await state()).focus, 'wt-start', 'Right on the last goes to the first');
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      s = await state();
+      expect([s.focus, s.front[0], s.panels], ['wt-backup', 'backup-store', ['backup']], 'after End and Enter');
+    });
+    await check('Delete closes the tab: its neighbour comes to the front and has the focus; the start page has no X and stays', async () => {
+      await page.keyboard.press('Delete');
+      expect(await state(), { front: ['Office PC'], selected: ['wt-office'], stop: ['wt-office'], panels: ['office'], focus: 'wt-office' }, 'after Delete');
+      expect(await page.locator('#wt-backup-panel').count(), 0, 'the panel of the closed tab');
+      await page.focus('#wt-start');
+      await page.keyboard.press('Delete');
+      expect(await page.locator('#wt-start').count(), 1, 'the start page');
+    });
+    await check('a page can keep a tab open (mat:worktab-close is cancelable); a middle click and the X close it', async () => {
+      await page.evaluate(() => { window.asked = []; window.keep = e => { window.asked.push(e.detail.tab.querySelector('.mat-worktab__title').textContent); e.preventDefault(); }; document.addEventListener('mat:worktab-close', window.keep); });
+      await page.click(strip + ' .mat-worktab:has(#wt-office) .mat-worktab__close');
+      expect([await page.evaluate(() => window.asked), await page.locator('#wt-office').count()], [['Office PC'], 1], 'asked and kept');
+      await page.evaluate(() => document.removeEventListener('mat:worktab-close', window.keep));
+      await page.click('#wt-office', { button: 'middle' });
+      expect(await page.locator('#wt-office').count(), 0, 'after the middle click');
+      await page.click(strip + ' .mat-worktab:has(#wt-web) .mat-worktab__close');
+      const s = await state();
+      expect([s.front, s.panels], [['Start'], ['start']], 'the last one that is left');
+    });
+    await check('a tab the page adds works after MatUi.refresh()', async () => {
+      await page.evaluate(sel => {
+        const t = document.querySelector(sel + ' .mat-worktab').cloneNode(true), m = t.querySelector('.mat-worktab__main');
+        t.className = 'mat-worktab'; m.id = 'wt-added'; m.removeAttribute('aria-controls'); m.querySelector('.mat-worktab__title').textContent = 'Added';
+        document.querySelector(sel).appendChild(t); window.MatUi.refresh(); window.MatUi.worktabs.select(t);
+      }, strip);
+      expect((await state()).front, ['Added'], 'in front');
+    });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open({ viewport: { width: 1000, height: 800 } }, '/Preview?app=matmail&view=list&tabs=1');
+    await check('many tabs shrink, then the strip scrolls: the plus stays beside it, the wheel moves it, the tab in front is in view', async () => {
+      const m = await page.evaluate(() => {
+        const s = document.querySelector('[data-worktabs]'), one = s.querySelector('.mat-worktab:not(.mat-worktab--fixed)');
+        for (let i = 0; i < 12; i++) { s.appendChild(one.cloneNode(true)); }
+        window.MatUi.refresh();
+        window.MatUi.worktabs.select(s.lastElementChild);
+        const r = s.getBoundingClientRect(), last = s.lastElementChild.getBoundingClientRect(), plus = s.nextElementSibling.getBoundingClientRect(), bar = s.parentElement.getBoundingClientRect();
+        return { scrolls: s.scrollWidth > s.clientWidth, seen: last.right <= r.right + 1, beside: Math.abs(plus.left - r.right) < 12, inBar: plus.right <= bar.right, least: Math.round(last.width), page: document.documentElement.scrollWidth <= innerWidth };
+      });
+      expect(m, { scrolls: true, seen: true, beside: true, inBar: true, least: 132, page: true }, 'the strip');
+      const before = await page.evaluate(() => document.querySelector('[data-worktabs]').scrollLeft);
+      await page.hover('[data-worktabs] .mat-worktab:last-child');
+      await page.mouse.wheel(0, -300);
+      await page.waitForFunction(b => document.querySelector('[data-worktabs]').scrollLeft < b, before, { timeout: 3000 });
+      // tools that come into the bar make the strip narrower: the tab in front does not slide out of it
+      await page.evaluate(() => { const w = document.createElement('div'); w.className = 'mat-topbar__tools'; for (let i = 0; i < 6; i++) { w.innerHTML += '<button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="Tool"></button>'; } document.querySelector('.mat-topbar').appendChild(w); });
+      await page.waitForFunction(() => { const s = document.querySelector('[data-worktabs]').getBoundingClientRect(), t = document.querySelector('.mat-worktab.is-active').getBoundingClientRect(); return t.left >= s.left - 1 && t.right <= s.right + 1; }, null, { timeout: 3000 });
+    });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(desktopOptions, '/Preview?app=matmail&view=list');
+    const nav = () => page.evaluate(() => Math.round(document.querySelector('.mat-nav').getBoundingClientRect().width));
+    await check('the button folds the menu to its icons, says so and keeps the names', async () => {
+      expect(await nav(), 264, 'the open menu');
+      await page.click('[data-nav-fold]');
+      expect([await nav(), await page.getAttribute('[data-nav-fold]', 'aria-expanded')], [60, 'false'], 'the rail');
+      expect(await page.getAttribute('.mat-nav__item[href*="dashboard"]', 'title'), 'Dashboard', 'the tooltip');
+      expect(await page.locator('.mat-nav').getByRole('link', { name: 'Dashboard' }).count(), 1, 'the name for screen readers');
+      expectTrue(await page.evaluate(() => { const n = document.querySelector('.mat-nav'); return n.scrollWidth <= n.clientWidth && [...n.querySelectorAll('.mat-nav__item, .mat-user, .mat-theme')].filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= 60; }); }), 'everything fits into the rail');
+    });
+    await check('it is folded from the first frame of the next page, and only in this app', async () => {
+      await page.addInitScript(() => { new MutationObserver((_, o) => { if (document.body) { window.atFirst = document.documentElement.getAttribute('data-nav'); o.disconnect(); } }).observe(document, { childList: true, subtree: true }); });
+      await page.goto(BASE + '/Preview?app=matmail&view=gallery');
+      expect([await page.evaluate(() => window.atFirst), await nav()], ['rail', 60], 'the next page');
+      await page.goto(BASE + '/Preview?app=matpaper&view=list');
+      expect(await nav(), 264, 'another app');
+      await page.goto(BASE + '/Preview?app=matmail&view=list');
+    });
+    await check('a parent in the rail unfolds the menu and opens its children', async () => {
+      await page.click('.mat-nav__parent');
+      expect([await nav(), await page.getAttribute('.mat-nav__parent', 'aria-expanded'), await page.getAttribute('.mat-nav__item[href*="dashboard"]', 'title')], [264, 'true', null], 'the open menu');
+    });
+    await check('MatUi.nav.fold and the event mat:nav-fold', async () => {
+      expect(await page.evaluate(() => { const heard = []; document.documentElement.addEventListener('mat:nav-fold', e => heard.push(e.detail.folded)); window.MatUi.nav.fold(true); window.MatUi.nav.fold(true); window.MatUi.nav.fold(false); return [heard, window.MatUi.nav.folded()]; }), [[true, false], false], 'heard');
+    });
+    await check('what the user chose wins over the start of the page', async () => {
+      await page.goto(BASE + '/Preview?app=matmail&view=list&nav=rail');
+      expect(await nav(), 264, 'left open by the user');
+    });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(phoneOptions, '/Preview?app=matmail&view=list&tabs=1&nav=rail');
+    await check('on a phone the menu is the drawer with its words, the burger stands for the fold button, and the X of a tab is 44 px', async () => {
+      await page.click('.mat-burger');
+      await page.waitForFunction(() => document.querySelector('.mat-nav').getBoundingClientRect().left >= 0);
+      expect(await page.evaluate(() => [document.querySelector('.mat-nav').offsetWidth > 250, document.querySelector('.mat-nav__item[href*="dashboard"] > span').offsetWidth > 40, getComputedStyle(document.querySelector('.mat-topbar__fold')).display]), [true, true, 'none'], 'the drawer');
+      const x = await page.evaluate(() => { const r = document.querySelector('.mat-worktab__close').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+      expect(x, [44, 44], 'the X');
+    });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(desktopOptions, '/Components/table');
+    await check('quiet row actions show on the row of the mouse and of the focus, and nothing moves (LIST-09)', async () => {
+      const opacity = n => page.evaluate(i => getComputedStyle(document.querySelectorAll('.mat-table__actions--quiet')[i]).opacity, n);
+      const seen = (n, v) => page.waitForFunction(([i, o]) => getComputedStyle(document.querySelectorAll('.mat-table__actions--quiet')[i]).opacity === o, [n, v], { timeout: 3000 });
+      expect([await opacity(0), await opacity(1)], ['0', '0'], 'at rest');
+      const before = await page.evaluate(() => document.querySelector('.mat-table__actions--quiet').getBoundingClientRect().width);
+      await page.locator('tr:has(.mat-table__actions--quiet)').first().hover();
+      await seen(0, '1');
+      expect([await opacity(1), await page.evaluate(() => document.querySelector('.mat-table__actions--quiet').getBoundingClientRect().width)], ['0', before], 'the other row, the room');
+      await page.locator('tr:has(.mat-table__actions--quiet) a').nth(1).focus();
+      await seen(1, '1');
     });
     await ctx.close();
   }

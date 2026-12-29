@@ -11,6 +11,9 @@ namespace MatDesign.Web.Services;
 /// </summary>
 public sealed record UserMenuItem(string Title, string Href, string Icon, bool Danger = false, bool SeparatorBefore = false, bool Post = false);
 
+/// <summary>An open thing in the header bar of a sample app (SHELL-21): its state is a tone of the dot (ok, warn, error, busy) and the words for it. A <see cref="Fixed"/> one, the start page, has no X.</summary>
+public sealed record WorkTab(string Title, string Icon, bool Active = false, bool Fixed = false, string? Tone = null, string? State = null);
+
 /// <summary>
 /// Where the menu switcher is drawn (SHELL-15): under the logo, at the foot of the menu directly above the user, at both places, or at the end of the menu
 /// (after the panels, above the foot) for an app whose menu starts with a main action (SHELL-19).
@@ -113,6 +116,12 @@ public sealed class ShellModel
     /// <summary>The menu that is shown: the one that has the current page, otherwise the first.</summary>
     public NavSet CurrentMenu(string? active) => Menus.FirstOrDefault(m => m.Contains(active)) ?? Menus[0];
 
+    /// <summary>The open things as tabs in the header bar, in the place of the breadcrumb (SHELL-21); empty in an app that shows one page at a time.</summary>
+    public IReadOnlyList<WorkTab> WorkTabs { get; init; } = [];
+
+    /// <summary>The menu starts folded to its icons (SHELL-22) until the user chooses.</summary>
+    public bool Folded { get; init; }
+
     public required string UserName { get; init; }
 
     public required string UserRole { get; init; }
@@ -154,6 +163,11 @@ public sealed class ShellModel
             if (Theme is "light" or "dark")
             {
                 sb.Append(" data-theme=\"").Append(Theme).Append('"');
+            }
+
+            if (Folded)
+            {
+                sb.Append(" data-nav=\"rail\"");
             }
 
             if (ColorSchemes.Normalize(Scheme) is { } scheme)

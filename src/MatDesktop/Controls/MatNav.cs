@@ -1,18 +1,25 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace MatDesktop;
 
 /// <summary>
 /// An item of the menu (DESK-04): an icon of the sprite and a label; the current one is a tint of the accent behind the whole item with the icon in the accent colour, never a bar
-/// (COLOR-08). In a folded menu only the icon shows and the tooltip names it. The look is the control theme in <c>Themes/Controls.axaml</c>.
+/// (COLOR-08). In a folded menu only the icon shows and the tooltip names it. A count (<see cref="Badge"/>) stands at the right end, on the rail it is a dot at the icon (DESK-13); the main
+/// action has none (SHELL-19). The look is the control theme in <c>Themes/Controls.axaml</c>.
 /// </summary>
-[PseudoClasses(":current", ":folded")]
+[PseudoClasses(":current", ":folded", ":counted", ":warning", ":danger", ":primary")]
 public sealed class MatNavItem : Button
 {
     /// <summary>The name of the icon in the sprite.</summary>
@@ -30,8 +37,29 @@ public sealed class MatNavItem : Button
     /// <summary>True while the menu is folded to a rail.</summary>
     public static readonly StyledProperty<bool> IsFoldedProperty = AvaloniaProperty.Register<MatNavItem, bool>(nameof(IsFolded));
 
+    /// <summary>The count at the right end of the item (null or 0 shows none).</summary>
+    public static readonly StyledProperty<int?> BadgeProperty = AvaloniaProperty.Register<MatNavItem, int?>(nameof(Badge));
+
+    /// <summary>The tone of the count.</summary>
+    public static readonly StyledProperty<MatTone> BadgeToneProperty = AvaloniaProperty.Register<MatNavItem, MatTone>(nameof(BadgeTone));
+
+    /// <summary>The count in words, for a screen reader and the tooltip of the rail.</summary>
+    public static readonly StyledProperty<string?> BadgeNameProperty = AvaloniaProperty.Register<MatNavItem, string?>(nameof(BadgeName));
+
+    /// <summary>True for the main action of the program.</summary>
+    public static readonly StyledProperty<bool> IsPrimaryActionProperty = AvaloniaProperty.Register<MatNavItem, bool>(nameof(IsPrimaryAction));
+
+    /// <summary>The count as it is drawn.</summary>
+    public static readonly DirectProperty<MatNavItem, string?> BadgeTextProperty = AvaloniaProperty.RegisterDirect<MatNavItem, string?>(nameof(BadgeText), item => item.BadgeText);
+
+    private string? _badgeText;
+
     static MatNavItem()
     {
+        BadgeProperty.Changed.AddClassHandler<MatNavItem>((item, _) => item.Refresh());
+        BadgeToneProperty.Changed.AddClassHandler<MatNavItem>((item, _) => item.Refresh());
+        BadgeNameProperty.Changed.AddClassHandler<MatNavItem>((item, _) => item.Refresh());
+        IsPrimaryActionProperty.Changed.AddClassHandler<MatNavItem>((item, _) => item.Refresh());
         IsCurrentProperty.Changed.AddClassHandler<MatNavItem>((item, _) => item.Refresh());
         IsFoldedProperty.Changed.AddClassHandler<MatNavItem>((item, _) => item.Refresh());
         LabelProperty.Changed.AddClassHandler<MatNavItem>((item, _) => item.Refresh());
@@ -52,6 +80,9 @@ public sealed class MatNavItem : Button
         Shortcut = shortcut;
         Refresh();
     }
+
+    /// <summary>The key of the entry the item was drawn from (<see cref="MatNav.Model"/>), or null.</summary>
+    public string? Key { get; init; }
 
     /// <summary>The name of the icon in the sprite.</summary>
     public string? Icon
@@ -88,15 +119,106 @@ public sealed class MatNavItem : Button
         set => SetValue(IsFoldedProperty, value);
     }
 
+    /// <summary>The count at the right end of the item, on the rail a dot at the icon; null or 0 shows none, and the main action never shows one (SHELL-19).</summary>
+    public int? Badge
+    {
+        get => GetValue(BadgeProperty);
+        set => SetValue(BadgeProperty, value);
+    }
+
+    /// <summary>The tone of the count: <see cref="MatTone.Warning"/> and <see cref="MatTone.Danger"/> are tinted, every other is grey.</summary>
+    public MatTone BadgeTone
+    {
+        get => GetValue(BadgeToneProperty);
+        set => SetValue(BadgeToneProperty, value);
+    }
+
+    /// <summary>The count in words (<c>3 overdue</c>): the item is read as "Invoices, 3 overdue". Null reads the number.</summary>
+    public string? BadgeName
+    {
+        get => GetValue(BadgeNameProperty);
+        set => SetValue(BadgeNameProperty, value);
+    }
+
+    /// <summary>True fills the item with the accent: the main action of the program, the first item of its menu (SHELL-19).</summary>
+    public bool IsPrimaryAction
+    {
+        get => GetValue(IsPrimaryActionProperty);
+        set => SetValue(IsPrimaryActionProperty, value);
+    }
+
+    /// <summary>The count as it is drawn, above 99 <c>99+</c> (SHELL-14), or null when there is none. The name and the tooltip say the whole number.</summary>
+    public string? BadgeText
+    {
+        get => _badgeText;
+        private set => SetAndRaise(BadgeTextProperty, ref _badgeText, value);
+    }
+
     /// <inheritdoc />
     protected override Type StyleKeyOverride => typeof(MatNavItem);
 
     private void Refresh()
     {
+        BadgeText = Badge switch
+        {
+            _ when IsPrimaryAction => null, // SHELL-19: it carries no badge, and a tint could not be read on the accent
+            null or <= 0 => null,
+            > 99 => "99+", // as in the menu of the web (SHELL-14)
+            _ => Badge.Value.ToString(CultureInfo.InvariantCulture),
+        };
         PseudoClasses.Set(":current", IsCurrent);
         PseudoClasses.Set(":folded", IsFolded);
-        AutomationProperties.SetName(this, Label);
-        ToolTip.SetTip(this, string.IsNullOrEmpty(Shortcut) ? (IsFolded ? Label : null) : $"{Label} ({Shortcut})");
+        PseudoClasses.Set(":counted", BadgeText is not null);
+        PseudoClasses.Set(":warning", BadgeText is not null && BadgeTone == MatTone.Warning);
+        PseudoClasses.Set(":danger", BadgeText is not null && BadgeTone == MatTone.Danger);
+        PseudoClasses.Set(":primary", IsPrimaryAction);
+
+        // a dot says nothing on its own (COLOR-04): the name and the tooltip of the rail have the count in words
+        var name = BadgeText is null ? Label : $"{Label}, {(string.IsNullOrWhiteSpace(BadgeName) ? MatText.Number(Badge ?? 0) : BadgeName)}";
+        AutomationProperties.SetName(this, name);
+        var tip = IsFolded ? name : Label;
+        ToolTip.SetTip(this, string.IsNullOrEmpty(Shortcut) ? (IsFolded ? tip : null) : $"{tip} ({Shortcut})");
+    }
+}
+
+/// <summary>A group of the menu of a <see cref="MatNavModel"/>: its title and its items. On the rail the title is a line. A screen reader hears the title when it comes into the group.</summary>
+internal sealed class MatNavGroup : StackPanel
+{
+    private readonly TextBlock _title = new TextBlock().Themed("MatNav.GroupTitle");
+    private readonly Border _line = new Border { Height = 1, Margin = new Thickness(12, 8), IsVisible = false }.Use(Border.BackgroundProperty, "Mat.Border");
+
+    public MatNavGroup(string? title)
+    {
+        Spacing = 2;
+        Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim();
+        if (Title is not null)
+        {
+            _title.Text = Title;
+            AutomationProperties.SetName(this, Title);
+            AutomationProperties.SetAccessibilityView(_title, AccessibilityView.Raw); // the group is named by it: not read a second time
+            Children.Add(new Panel { Children = { _title, _line } });
+        }
+    }
+
+    /// <summary>The title, or null for the entries above the first group.</summary>
+    public string? Title { get; }
+
+    /// <summary>True while the title is a line.</summary>
+    public bool IsFolded
+    {
+        get => _line.IsVisible;
+        set
+        {
+            _title.IsVisible = !value;
+            _line.IsVisible = value;
+        }
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new GroupPeer(this);
+
+    private sealed class GroupPeer(MatNavGroup owner) : ControlAutomationPeer(owner)
+    {
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
     }
 }
 
@@ -105,6 +227,8 @@ public sealed class MatNavItem : Button
 /// (<c>Version 1.4.2 · release</c>, SETUP-07) as a link that opens About (<see cref="AboutRequested"/>) and the button that folds the menu to a rail of 68 px and back
 /// (<see cref="IsFolded"/>, <see cref="FoldChanged"/>: the program remembers it; <see cref="FoldShortcut"/> names its key). Above the version the program's own <see cref="Foot"/> and, while an update waits,
 /// a link to it (<see cref="UpdateVersion"/>). The open menu is 248 px wide, 210 px in a window narrower than 900 px.
+/// <para>A program with many pages gives the menu as data (<see cref="Model"/>, DESK-13): groups with a title and counts (<see cref="SetBadge"/>), and its entries below the line. The groups scroll
+/// when the window is low, the entries below the line stay. Then <see cref="EntryInvoked"/> says which entry was chosen, and <see cref="Items"/> and <see cref="Settings"/> are not shown.</para>
 /// </summary>
 public sealed class MatNav : Border
 {
@@ -141,6 +265,9 @@ public sealed class MatNav : Border
     /// <summary>The shortcut that folds and opens the menu (<c>Ctrl+B</c>), named in the tooltip of the fold button (DESK-07), or null.</summary>
     public static readonly StyledProperty<string?> FoldShortcutProperty = AvaloniaProperty.Register<MatNav, string?>(nameof(FoldShortcut));
 
+    /// <summary>The menu as data, or null for a menu of <see cref="Items"/> and <see cref="Settings"/>.</summary>
+    public static readonly StyledProperty<MatNavModel?> ModelProperty = AvaloniaProperty.Register<MatNav, MatNavModel?>(nameof(Model));
+
     private readonly StackPanel _items = new() { Spacing = 2 };
     private readonly Border _line = new() { Height = 1, Margin = new Thickness(12, 8, 12, 8) };
     private readonly ContentControl _settingsHost = new();
@@ -151,6 +278,15 @@ public sealed class MatNav : Border
     private readonly Button _update = new() { HorizontalAlignment = HorizontalAlignment.Left, IsVisible = false, Margin = new Thickness(0, 0, 0, 6) };
     private readonly Button _fold = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly Grid _foot = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto"), RowDefinitions = new RowDefinitions("Auto,Auto") };
+    private readonly StackPanel _top;
+    private readonly StackPanel _groups = new() { Spacing = 2 };
+    private readonly ScrollViewer _groupsHost;
+    private readonly StackPanel _bottom = new() { Spacing = 2 };
+    private readonly StackPanel _bottomHost;
+    private readonly List<MatNavItem> _entries = [];
+    private readonly Action _handFocusOnLater;
+    private string? _currentKey;
+    private string? _focusedKey; // the entry that has the focus, or had it when the focus left the menu; null for another button of the menu
     private TopLevel? _topLevel;
     private MatNavItem? _settings;
     private double _windowWidth = 1180;
@@ -164,6 +300,7 @@ public sealed class MatNav : Border
         UpdateVersionProperty.Changed.AddClassHandler<MatNav>((nav, _) => nav.Refresh());
         FoldShortcutProperty.Changed.AddClassHandler<MatNav>((nav, _) => nav.Refresh());
         FootProperty.Changed.AddClassHandler<MatNav>((nav, e) => nav._footHost.Content = e.NewValue);
+        ModelProperty.Changed.AddClassHandler<MatNav>((nav, _) => nav.RebuildModel());
     }
 
     /// <summary>An empty menu: add <see cref="Items"/> and <see cref="Settings"/>.</summary>
@@ -190,20 +327,40 @@ public sealed class MatNav : Border
         _foot.Children.Add(_version);
         _foot.Children.Add(_fold);
 
-        var top = new StackPanel { Children = { _items, _line, _settingsHost } };
-        var bottom = new StackPanel { Children = { _footHost, _update, _foot } };
+        _top = new StackPanel { Children = { _items, _line, _settingsHost } };
+
+        // the menu of a model: its groups scroll (the bar in the margin of the menu, beside the items), its entries below the line stay above the foot
+        _groupsHost = new ScrollViewer
+        {
+            Content = _groups,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Margin = new Thickness(0, 0, -10, 0),
+            Padding = new Thickness(0, 0, 10, 0),
+            IsVisible = false,
+        };
+        _bottomHost = new StackPanel { Children = { Line(), _bottom, Line() }, IsVisible = false };
+
+        var bottom = new StackPanel { Children = { _bottomHost, _footHost, _update, _foot } };
         var dock = new DockPanel { Margin = new Thickness(12, 16, 12, 12) };
         DockPanel.SetDock(bottom, Dock.Bottom);
         dock.Children.Add(bottom);
-        dock.Children.Add(top);
+        dock.Children.Add(new Panel { Children = { _top, _groupsHost } });
         Child = dock;
 
         Items.CollectionChanged += (_, _) => RebuildItems();
+        AddHandler(GotFocusEvent, (_, e) => _focusedKey = (e.Source as MatNavItem)?.Key, RoutingStrategies.Bubble, handledEventsToo: true);
+        _handFocusOnLater = this.HandFocusOnLater(FocusEntry);
         Refresh();
     }
 
-    /// <summary>An item was chosen (by click, Enter or Space); it is the current one now.</summary>
+    /// <summary>An item of <see cref="Items"/> or <see cref="Settings"/> was chosen (by click, Enter or Space); it is the current one now.</summary>
     public event EventHandler<MatNavItem>? ItemInvoked;
+
+    /// <summary>
+    /// An entry of the <see cref="Model"/> was chosen (by click, Enter or Space): its key. It is the current one now; a program that did not go there (a form with changes, a page in the browser)
+    /// sets <see cref="CurrentKey"/> back.
+    /// </summary>
+    public event EventHandler<string>? EntryInvoked;
 
     /// <summary>The version at the foot was chosen: open About (a page of the main window).</summary>
     public event EventHandler? AboutRequested;
@@ -267,6 +424,38 @@ public sealed class MatNav : Border
         }
     }
 
+    /// <summary>
+    /// The menu as data (DESK-13): the groups with their entries and counts, and the entries below the line. Setting it draws the menu again; the current entry stays the current one by its key
+    /// (<see cref="CurrentKey"/>), the focus stays on its entry, and every count is the one of the new model. While it is set, <see cref="Items"/> and <see cref="Settings"/> are not shown; null shows them again.
+    /// </summary>
+    public MatNavModel? Model
+    {
+        get => GetValue(ModelProperty);
+        set => SetValue(ModelProperty, value);
+    }
+
+    /// <summary>
+    /// The key of the current entry of the <see cref="Model"/>, or null. A key that the model does not have marks no entry and is kept: a model set later that has it shows it as the current one.
+    /// Setting it raises no event; in a low window the groups scroll to the entry.
+    /// </summary>
+    public string? CurrentKey
+    {
+        get => _currentKey;
+        set
+        {
+            var isAnother = _currentKey != value;
+            _currentKey = value;
+            MarkCurrentEntry();
+            if (isAnother)
+            {
+                Reveal(Find(value));
+            }
+        }
+    }
+
+    /// <summary>The items drawn from the <see cref="Model"/>, in the order of the menu (for tests).</summary>
+    public IReadOnlyList<MatNavItem> Entries => _entries;
+
     /// <summary>The title bar whose brand follows the width of the menu (its middle stands over the page) and shows only the logo while the menu is folded.</summary>
     public MatTitleBar? TitleBar { get; set; }
 
@@ -311,15 +500,43 @@ public sealed class MatNav : Border
     public string VersionText => MatVersion.Format(Version, Channel);
 
     /// <summary>The current item, or null.</summary>
-    public MatNavItem? Current => Items.Append(_settings).FirstOrDefault(i => i?.IsCurrent == true);
+    public MatNavItem? Current => Shown.FirstOrDefault(i => i.IsCurrent);
+
+    /// <summary>The items the menu shows now: the entries of the model, or the items and Settings.</summary>
+    private IEnumerable<MatNavItem> Shown => Model is null ? Items.Append(_settings).OfType<MatNavItem>() : _entries;
 
     /// <summary>Makes <paramref name="item"/> the current item (the others are not).</summary>
     public void Select(MatNavItem? item)
     {
-        foreach (var each in Items.Append(_settings).OfType<MatNavItem>())
+        if (Model is not null)
+        {
+            _currentKey = item?.Key;
+        }
+
+        foreach (var each in Shown)
         {
             each.IsCurrent = each == item;
         }
+    }
+
+    /// <summary>The item drawn from the entry of a key of the <see cref="Model"/>, or null.</summary>
+    public MatNavItem? Find(string? key) => key is null ? null : _entries.FirstOrDefault(i => string.Equals(i.Key, key, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Changes the count of an entry of the <see cref="Model"/> without drawing the menu again: the number (null or 0 takes it away), its tone and the count in words (<c>3 overdue</c>,
+    /// <see cref="MatNavEntry.BadgeName"/>; null reads the number). False when the menu has no entry of this key: a count may come late, for a module that is gone.
+    /// </summary>
+    public bool SetBadge(string key, int? count, MatTone tone = MatTone.Muted, string? name = null)
+    {
+        if (Find(key) is not { } item)
+        {
+            return false;
+        }
+
+        item.Badge = count;
+        item.BadgeTone = tone;
+        item.BadgeName = name;
+        return true;
     }
 
     /// <summary>The width of the menu for a window of <paramref name="windowWidth"/>: the rail when folded, 210 in a narrow window, 248 otherwise.</summary>
@@ -347,6 +564,8 @@ public sealed class MatNav : Border
             _topLevel.SizeChanged += OnTopLevelSizeChanged;
             ApplyWindowWidth(_topLevel.ClientSize.Width > 0 ? _topLevel.ClientSize.Width : _windowWidth);
         }
+
+        Reveal(Find(_currentKey));
     }
 
     /// <inheritdoc />
@@ -390,7 +609,121 @@ public sealed class MatNav : Border
         _line.IsVisible = _settings is not null && Items.Count > 0;
     }
 
-    private void OnItemClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void RebuildModel()
+    {
+        var focus = _entries.FirstOrDefault(i => i.IsFocused)?.FocusWithin();
+        foreach (var item in _entries)
+        {
+            item.Click -= OnEntryClick;
+            item.KeyDown -= OnEntryKeyDown;
+        }
+
+        _entries.Clear();
+        _groups.Children.Clear();
+        _bottom.Children.Clear();
+        var model = Model;
+        _top.IsVisible = model is null;
+        _groupsHost.IsVisible = model is not null;
+        _bottomHost.IsVisible = model is { Bottom.Count: > 0 };
+        foreach (var section in model?.Sections.Where(s => s.Items.Count > 0) ?? [])
+        {
+            var group = new MatNavGroup(section.Title) { IsFolded = IsFolded };
+            group.Children.AddRange(section.Items.Select(ItemOf));
+            _groups.Children.Add(group);
+        }
+
+        _bottom.Children.AddRange((model?.Bottom ?? []).Select(ItemOf));
+        MarkCurrentEntry();
+
+        if (focus is { } method)
+        {
+            FocusEntry(method);
+        }
+        else
+        {
+            _handFocusOnLater();
+            Reveal(Find(_currentKey));
+        }
+    }
+
+    /// <summary>Gives the focus to the entry that had it, in a menu that was drawn again; when a module took it along, to the current one or the first (A11Y-09).</summary>
+    private void FocusEntry(NavigationMethod method)
+    {
+        if (_focusedKey is not null && (Find(_focusedKey) ?? Current ?? Shown.FirstOrDefault()) is { } next)
+        {
+            next.Focus(method);
+            Reveal(next);
+        }
+    }
+
+    /// <summary>Scrolls the groups of a low window to an entry, once it is laid out.</summary>
+    private static void Reveal(MatNavItem? item)
+    {
+        if (item is not null)
+        {
+            Dispatcher.UIThread.Post(item.BringIntoView, DispatcherPriority.Loaded);
+        }
+    }
+
+    private MatNavItem ItemOf(MatNavEntry entry)
+    {
+        var item = new MatNavItem(entry.Icon, entry.Label, entry.Shortcut)
+        {
+            Key = entry.Key,
+            Badge = entry.Badge,
+            BadgeTone = entry.BadgeTone,
+            BadgeName = entry.BadgeName,
+            IsPrimaryAction = entry.IsPrimaryAction,
+            IsFolded = IsFolded,
+        };
+        item.Click += OnEntryClick;
+        item.KeyDown += OnEntryKeyDown;
+        _entries.Add(item);
+        return item;
+    }
+
+    private void MarkCurrentEntry()
+    {
+        var current = Find(_currentKey);
+        foreach (var item in _entries)
+        {
+            item.IsCurrent = item == current;
+        }
+    }
+
+    private void OnEntryClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MatNavItem { Key: { } key } item)
+        {
+            Select(item);
+            EntryInvoked?.Invoke(this, key);
+        }
+    }
+
+    /// <summary>The arrow keys walk the entries across the groups and the line, Home and End jump to the first and the last (DESK-07); Enter and Space choose, as on every button.</summary>
+    private void OnEntryKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None || sender is not MatNavItem item || e.Key is not (Key.Up or Key.Down or Key.Home or Key.End))
+        {
+            return;
+        }
+
+        var reachable = _entries.Where(i => i.IsEffectivelyVisible && i.IsEffectivelyEnabled).ToList();
+        var at = reachable.IndexOf(item);
+        var target = e.Key switch
+        {
+            Key.Up => at - 1,
+            Key.Down => at + 1,
+            Key.Home => 0,
+            _ => reachable.Count - 1,
+        };
+        e.Handled = true; // at the ends too: the key belongs to the menu, not to what lies around it
+        reachable.ElementAtOrDefault(target)?.Focus(NavigationMethod.Directional);
+    }
+
+    private static Border Line() => new Border { Height = 1, Margin = new Thickness(12, 8) }.Use(Border.BackgroundProperty, "Mat.Border");
+
+    private void OnItemClick(object? sender, RoutedEventArgs e)
     {
         if (sender is MatNavItem item)
         {
@@ -403,9 +736,14 @@ public sealed class MatNav : Border
     private void Refresh()
     {
         var folded = IsFolded;
-        foreach (var item in Items.Append(_settings).OfType<MatNavItem>())
+        foreach (var item in Items.Append(_settings).OfType<MatNavItem>().Concat(_entries))
         {
             item.IsFolded = folded;
+        }
+
+        foreach (var group in _groups.Children.OfType<MatNavGroup>())
+        {
+            group.IsFolded = folded;
         }
 
         // the version: a long one (local-20261115 · local) is trimmed with an ellipsis, and the tooltip always has all of it

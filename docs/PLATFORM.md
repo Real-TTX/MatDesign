@@ -248,12 +248,13 @@ parameters a consumer may pass, the **values** of a binding (and whether each is
 | `notify` | MatOS (the broker) | a token to hand notifications to the broker's notification center | `MATOS_NOTIFY_URL`, `MATOS_NOTIFY_TOKEN` |
 | `web.route` | Matcad | a route to the app, with a certificate | `MAT_PUBLIC_URL` |
 | `office.edit` | MatOffice | a key for the host that opens its files in MatOffice (MatDrive) | `MAT_OFFICE_EDIT_URL`, `_INTERNAL_URL`, `_KEY` |
+| `image.edit` | MatPixel | a key for the app that opens its photos in MatPixel and gets a copy back (MatPhoto) | `MAT_IMAGE_EDIT_URL`, `_INTERNAL_URL`, `_KEY` |
 | `people.scim` | MatIdentity | a key that reads the people of the consumer through SCIM 2.0 (see "People, permissions and quotas") | `MAT_PEOPLE_SCIM_URL`, `_INTERNAL_URL`, `_KEY` |
 | `cms.cloud` | MatCMS Cloud | a key for a MatCMS site, which joins the cloud with it (`POST /api/provides/cms.cloud/register`, see below) | `MAT_CMS_CLOUD_URL`, `_INTERNAL_URL`, `_KEY` |
 
 - **A key capability** is one that is not in this table with values of its own: a binding is the address of the provider and a key made for the consumer, as
   `MAT_<CAPABILITY>_URL` (public, for a browser), `_INTERNAL_URL` (on the shared network, for a server) and `_KEY` (dots become `_`, capitals). So a new capability between
-  two apps needs no new variable names. `office.edit`, `people.scim` and `ai.tools` are three.
+  two apps needs no new variable names. `office.edit`, `image.edit`, `people.scim` and `ai.tools` are four.
 - The engines' capabilities (`identity.oidc`, `mail.smtp`, `ai.openai`, `shell.embed`, `web.route`, `notify`) are set with their variables only, never typed into the Connections area.
   Since 2.1 Mattiverse binds `identity.oidc`, `mail.smtp`, `web.route` and `shell.embed` like any other capability (their sections below); MatAi provides `ai.openai`
   since 2026-11-28 (MatPlatform 2.4.0), which a broker binds the same way.
@@ -277,6 +278,18 @@ MatOffice edits the office files of a host (MatDrive). A key capability: the hos
   host, and a token for that address that names the file, the person and their right; the answer is the address of the editor for the person's browser.
 
 The same endpoints answer under `/api/v1/host/` for hosts that were connected before version 2. The host's own address for the callbacks is `MAT_INTERNAL_URL` when a broker set it.
+
+### `image.edit` (version 1)
+
+MatPixel changes the pixels of a picture of another app (MatPhoto) and gives a finished copy back. Unlike `office.edit` it never writes the original. A key capability: the consumer gets `MAT_IMAGE_EDIT_URL`
+(where a browser opens the editor), `MAT_IMAGE_EDIT_INTERNAL_URL` (where the consumer's server calls MatPixel) and `MAT_IMAGE_EDIT_KEY`. The endpoints, with the key as a bearer token:
+
+- `GET /api/provides/image.edit/formats`: what MatPixel opens and writes; also the check of address and key.
+- `POST /api/provides/image.edit/sessions`: opens a picture. The consumer hands over its name, the name and the place of the copy (only shown), where MatPixel reads the picture (`contentUrl`, `GET`) and gives the
+  copy back (`saveUrl`, `PUT` with a JPG or PNG as the body), and a token for both that names the photo, the person and their right; the answer is the address of the editor for the person's browser, good for seven days.
+
+The browser never talks to the consumer: MatPixel's server fetches and returns. Every word of it, and the same thing between two programs on one computer (an order file), is in MatPixel's
+[docs/EDIT.md](https://github.com/Real-TTX/MatPixel/blob/main/docs/EDIT.md). The consumer's own address for the callbacks is `MAT_INTERNAL_URL` when a broker set it.
 
 ### `mail.smtp` (version 1)
 
@@ -512,6 +525,16 @@ left. The labels go into the shell's bar as text (`textContent`), never as marku
 - In .NET apps **MatPlatform** (2.5.0, `MatAppMenuTagHelper`) writes `data-app-shell` from `MAT_FRAME_ANCESTORS` on every `<template data-app-menu>` (with `@addTagHelper *, <the app's assembly>`);
   an app without it writes the attribute itself, or it answers only a shell of its own origin.
 
+### A page that loads (`mat-app-loading`)
+
+A shell sees that a page of its own origin in a window leaves for the next one; of a frame of another origin the browser tells it nothing until the new page is there. So the page says
+it itself: on `beforeunload` it sends `{"type": "mat-app-loading", "version": 1}` to `window.parent`, to the origin that said `mat-shell-hello` before (never with the target `*`,
+nothing without a hello, nothing for a download or a `mailto:` link). `matui.js` does it; an app has nothing to do.
+
+- **The shell** takes it only from the frame of that window and its expected origin, shows its loading bar and ends it with the `load` event of the frame. An answer that is a
+  download leaves the page where it is: after ten seconds without a `load` the bar just goes.
+- The message says only *that* a page loads, never which.
+
 ## The Connections area
 
 Every app has the same admin page: what it **uses** (each capability it consumes: what for, connected to what, set by the variables / entered here / not connected, and, when no
@@ -554,11 +577,13 @@ Optional for every app, on as soon as the environment names MatIdentity:
 - **The person:** matched by the claim `sub`; the first sign-in creates the local user (name, e-mail from the claims). The app keeps its own table of users (for its foreign keys and
   its own data). **Linking an existing account needs proof of both identities:** MatIdentity proves the person (its e-mail is set by its administrators), but the address of a local
   account proves nothing (a user may type any address into their own profile, or register with it as a user name), so an account whose e-mail (or, without an e-mail column, user
-  name) matches is **never linked by the address alone** and no second account is made beside it. The app keeps a short-lived pending link (10 minutes, a protected cookie of the
+  name) matches is **never linked by the address alone** and no second account is made beside it. **An account is found by its address only when MatIdentity confirmed the
+  address** (`email_verified: true`); without that, nothing is linked, not even after the password, and the person is asked to confirm the address at MatIdentity first. With a
+  confirmed address an app may link the account at once and remember the `sub` (MatPlatform 2.6.0, `IMatIdentityAccountLinks`); otherwise the app keeps a short-lived pending link (10 minutes, a protected cookie of the
   app) and shows its local sign-in (`?local=1&link=1`: an account with this address exists here; sign in once with its password to connect it, or cancel); only when exactly
   that account signs in there (with its second factor, if the app has one) does it get the `sub`, and the app writes it to its activity log. Another account signing in links
   nothing; several matches or a match linked to another `sub` are refused; no match creates the user. In .NET apps MatPlatform does this (`MatIdentitySignInResult.LinkRequired`,
-  `MatIdentityPendingLink`).
+  `MatIdentityPendingLink`, `MatIdentityPerson.EmailVerified`).
 - **Who may come in:** MatIdentity decides before the app sees anyone. An app is open only to the people and groups an administrator gave it to (and to the
   administrators of MatIdentity), unless it is opened to everyone. Someone else never reaches the app; taking the app away ends their sign-in at the next renewal.
 - **The role:** per app the administrator chooses *Admin* (MatIdentity gives each person or group one of the app's `roles`; the claim `role` carries it and the
@@ -684,6 +709,63 @@ and it delivers it (directly or through a smarthost). Optional for every app tha
 - In .NET apps **MatPlatform** reads them (`MatSmtpSettings.From(configuration)`: `IsConfigured`, `Host`, `Port`, `Username`, `Password`, `FromAddress`, `Tls` with
   `UseStartTls` / `UseTls`) and describes the fixed state (`Describe(language)` for the sentence, `Fix(field, language)` for a field of `/api/configure`).
 
+## Connected to MatCloud (`MatCloudConnection`, 2.7.0)
+
+A Mat app connects to **one account of MatCloud** (the account of the company that runs it) and then sends mail through it and keeps backups there ([CLOUD.md](CLOUD.md)
+section 4, MatCloud `docs/CONTRACT.md` "Sign-in", "Mail", "Backups"). It signs in like a Thix app, as a device of its own app id (`matbill`, `matpaper`: one line in MatCloud's
+`CloudApps`, contract 1.30.0), with the platform `server`:
+
+- **Connect:** in the app's Connections area (or its settings page, while the app is not on the platform) the button **"Mit MatCloud verbinden"** asks for the address
+  (default `https://matcloud.info`), shows the code of `POST /api/v1/devices/link` and opens MatCloud's confirm page. The app asks `POST /api/v1/devices/link/poll` in the
+  background until it was confirmed, refused or expired. The token is kept in the data folder (`matplatform/matcloud.json`, protected with ASP.NET Core Data Protection, never
+  shown or logged). **Trennen** signs the device out (`/devices/logout`) and forgets it.
+- **Lost:** MatCloud answers `401` when the device was removed there: the connection becomes *Lost* with a sentence, the app offers to connect again.
+- **Mail:** `GET /api/v1/mail` before the app offers "über MatCloud", `POST /api/v1/mail/send` from the cloud's sender address with the company as sender name and its address as
+  Reply-To. The order of the ways is CLOUD.md section 3 (MatSMTP, own SMTP, MatCloud); the app always says where a mail goes.
+- **Backups:** the app hands a stream of its backup (the database and the files, encrypted by the app when it has a password) to `PUT /api/v1/backups/{name}`, lists, downloads
+  and deletes them; MatCloud keeps the last 10 per app and device.
+
+In .NET apps **MatPlatform** has it: `services.AddMatCloudConnection(o => { o.App = "matbill"; o.AppName = "MatBill"; o.AppVersion = …; o.DataDirectory = "/data"; o.PublicUrl = … })`,
+then `MatCloudConnection` (`GetStatusAsync`, `ConnectAsync`, `PollAsync`, `CancelConnect`, `DisconnectAsync`, `CheckAsync`, `GetMailStatusAsync`, `SendMailAsync`, `ListBackupsAsync`,
+`UploadBackupAsync`, `DownloadBackupAsync`, `DeleteBackupAsync`; a refusal is a `MatCloudException` with MatCloud's German message, its status and its field). It needs nothing else of
+MatPlatform and no copy of MatCloud's contract. The capability `cloud.account` names it for a broker; today nobody binds it (the app connects itself).
+
+### Reachable through MatCloud (`MatCloudBridge`, 2.9.0)
+
+An app at home or in an office becomes reachable at `https://<name>.<bridge domain>` through the MatCloud it is connected to; nothing is opened in the router. How it works, what guards it and
+what MatCloud does is [BRIDGE.md](BRIDGE.md). In .NET apps: `services.AddMatCloudBridge(o => o.Problem = …)` beside `AddMatCloudConnection`, then `MatCloudBridge` (`GetStateAsync`, `Current`,
+`OpenAsync(name)`, `CloseAsync`, `Address`). An app that uses it:
+
+- names in `Problem` what must be done first: **without an account the first visitor would become the administrator**;
+- uses `Address` as its public address when none was set by hand or by `MAT_PUBLIC_URL`;
+- takes the forwarded headers from loopback, where the visitors arrive, and gives loopback no rights of its own.
+
+## Devices: signing in a program (`MatDeviceSignIn`, 2.8.0)
+
+A phone or a desktop program signs in **in the browser**, never with a password typed into it: it shows a code and opens a page of the app, the person signs in there as always
+(a password, a second factor, MatIdentity), compares the code and allows the device; the program then has a key of its own. The same in every app
+([Matthix.Apps, LOGIN.md](https://github.com/Real-TTX/Matthix.Apps/blob/main/docs/LOGIN.md), "Geräte als gemeinsames Teil"); MatKit's `DeviceSignIn` (iOS) and MatDesktop's `MatDeviceClient`
+(`DESK-14`, [DESKTOP.md](DESKTOP.md)) speak it.
+
+| Request | Answer |
+|---|---|
+| `POST /api/apps/v1/device/start` `{client, deviceName}` | `{deviceCode, userCode, verificationUrl, interval, expiresIn}`: the secret to poll with, the code to show (`WXYZ-1234`), the page to open; ten minutes |
+| `POST /api/apps/v1/device/poll` `{deviceCode}` | `202 {code: "authorization_pending"}`, then once `200 {token, accountName, email}`; `403 {code: "access_denied", message}`, `410 {code: "expired_token", message}` (the words of RFC 8628); `429`: ask less often |
+| `POST /api/apps/v1/device/logout` | the program signs out: `204`, its key is worth nothing afterwards |
+
+- `start` and `poll` are anonymous and limited per address (`429`; an IPv6 network of 64 bits counts as one address), and a body is at most 4 KB. What waits is kept **in
+  memory**: a start by anybody writes nothing into the database, and after a restart of the app a program starts again.
+- The key (`Authorization: Bearer mdk_…`) works **only** at the endpoints that name its scheme – not at the pages, not at the API of the pages, and it cannot allow another device.
+- It acts as the person with the rights they have **at that request**; a person who is switched off or deleted ends it at once. It has no end of its own: the person disconnects it
+  on the page of the app, which shows when it was used last. An app that ends the sessions of a person (a new password, switched off here or at
+  MatIdentity) ends their devices too, the sessions first.
+- Two devices of the same name are two devices (every iPhone calls itself "iPhone"); a person has at most 20.
+- The question says who asks, from which address, and to allow only what one started oneself: a code that came by mail or chat is somebody else's device. No other site can show
+  the page in a frame.
+
+In .NET apps **MatPlatform** has it (its README, "Devices"): `AddMatDeviceSignIn<TStore>`, `MapMatDeviceSignIn()`, the page `<mat-devices />` and the scheme `MatDeviceSignIn.Scheme`.
+The app keeps the devices in its own table (`IMatDeviceStore`). The first app is MatFile.
+
 ## Shown inside another app: `MAT_FRAME_ANCESTORS`
 
 Mattiverse opens apps in the window of its home screen, which is a frame. An app that guards itself against being framed (`X-Frame-Options`, `frame-ancestors 'none'`,
@@ -722,7 +804,7 @@ or the `SAMEORIGIN` that ASP.NET Core's anti-forgery tokens add) cannot be shown
    `people.scim`.
 
 **Shared code.** For .NET apps the endpoints, the key check, the checks of the settings, the validation of the definition and the OIDC wiring come as one package,
-**MatPlatform** ([src/MatPlatform](../src/MatPlatform/README.md), version 2.5.0), so that an app only describes its pages and supplies its values:
+**MatPlatform** ([src/MatPlatform](../src/MatPlatform/README.md), version 2.6.0), so that an app only describes its pages and supplies its values:
 `builder.AddMatPlatform<AppPlatform>(AppPlatform.Describe)` (a description with `o.App(...)`, `o.Page(...)`, `o.Tile(...)`, `o.Field(...)`, `o.LinkAction(...)` / `o.PostAction(...)`,
 `o.Role(...)`), the values from the interfaces `IMatPlatformState`, `IMatPlatformConfiguration`, `IMatPlatformActions` and `IMatPlatformHealth`, `.AddMatIdentitySignIn<AppUsers>(...)` with
 `IMatIdentityUsers` for the local user (and `IMatIdentitySessions` for the back-channel logout), and `app.MapMatPlatform()`. Contract 2 (2.0.0) adds `o.Provides(...)` and

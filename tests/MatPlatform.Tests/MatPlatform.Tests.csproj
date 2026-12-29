@@ -22,6 +22,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- The client of the desktop programs (only System) signs in at the server side of MatPlatform: both speak the same words. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\MatDesktop\Client\MatDeviceClient.cs" Link="MatDeviceClient.cs" />
+  </ItemGroup>
+
   <!-- The tests read the sprite of MatUi and the project file of MatPlatform from the source tree. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\MatPlatform\MatPlatform.csproj" />

@@ -31,11 +31,8 @@ public sealed record ToolkitManifest(string Name, string Version, string Build, 
 /// </summary>
 public sealed partial class ToolkitFiles
 {
-    /// <summary>The CSS parts in the order they are bundled.</summary>
-    public static readonly IReadOnlyList<string> CssParts =
-    [
-        "matui.tokens.css", "matui.base.css", "matui.shell.css", "matui.controls.css", "matui.forms.css", "matui.pickers.css", "matui.lists.css", "matui.dialogs.css", "matui.layout.css", "matui.apps.css",
-    ];
+    /// <summary>The CSS parts in the order they are bundled: the toolkit's own list (<see cref="MatUi.Razor.UiAssets.CssParts"/>), which an app that takes the package links in the same order.</summary>
+    public static readonly IReadOnlyList<string> CssParts = MatUi.Razor.UiAssets.CssParts;
 
     private const string AppsPart = "matui.apps.css";
 

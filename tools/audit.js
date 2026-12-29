@@ -37,7 +37,7 @@ const apps = {
   matmon: { dir: 'Matmon/src/Matmon.Host' },
   matstat: { dir: 'Matstat/src/Matstat.Web' },
   msbi: { dir: 'msBi/src/msBi.Web' },
-  matbiz: { dir: 'Matbiz/src/Matbiz.Web' },
+  matbiz: { dir: 'MatBiz/src/MatBiz', extra: ['MatBiz/src/MatBiz.Web', 'MatDesign/src/MatUi'] }, // MatUi is a NuGet package there, so its styles and scripts are read here
   schulio: { dir: 'Schulio/src/Schulio.Web', layoutFiles: ['Pages/Shared/_AdminLayout.cshtml', 'Pages/Shared/_Layout.cshtml'] },
   matsplit: { dir: 'MatSplit/src/MatSplit.Web' },
   mattrakr: { dir: 'MatTrakr/src/MatTrakr' },

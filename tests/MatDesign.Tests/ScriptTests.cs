@@ -66,6 +66,8 @@ public partial class ScriptTests
     [InlineData("theme")]
     [InlineData("scheme")]
     [InlineData("accent")]
+    [InlineData("chart")]
+    [InlineData("views")]
     [InlineData("refresh")]
     public void The_public_api_has_its_documented_members(string member)
     {

@@ -33,13 +33,15 @@ public static class PatternCatalog
             "list",
             [
                 new("Breadcrumb and page head", "Where the page is, then an icon, the title and one line.", "SHELL-08"),
+                new("Saved views", "Optional: a row of links above the toolbar, one per saved view with its count. A button in the toolbar chooses the columns.", "LIST-19"),
                 new("Toolbar", "Filter and Sort are buttons that open a dialog, the search is a button or a field in the bar. The count is on the right.", "LIST-03"),
                 new("Tools in effect", "A highlighted button and a chip with an X for every search and filter that is on.", "LIST-04"),
                 new("Table", "A name column, pills for states, numbers right-aligned in mono; one icon button per row to edit.", "TABLE-03"),
+                new("Preview", "Optional, from 1200 px: a click on a row shows the item beside the list, read only. The row stays a link to its page, and on a narrow window it opens it.", "LIST-20"),
                 new("Pagination", "Directly under the table, nothing in between.", "LIST-06"),
                 new("Actions", "Below the pagination, left-aligned: the primary action first (New item).", "LIST-07"),
             ],
-            ["LIST-01", "LIST-02", "LIST-03", "LIST-04", "LIST-05", "LIST-06", "LIST-07", "LIST-09", "LIST-11", "LIST-12", "TABLE-02", "MOBILE-03"]),
+            ["LIST-01", "LIST-02", "LIST-03", "LIST-04", "LIST-05", "LIST-06", "LIST-07", "LIST-09", "LIST-11", "LIST-12", "LIST-19", "LIST-20", "TABLE-02", "MOBILE-03"]),
 
         new("gallery", "Gallery", "Lists", "grid",
             "The same items as tiles, with the same toolbar above.",
@@ -81,10 +83,11 @@ public static class PatternCatalog
             [
                 new("Numbers", "A grid of cards with a label, a number and one line of context. Four per row on a desktop.", "SPACE-01"),
                 new("Meter", "A bar for a share, with a name and a value for screen readers.", "A11Y-03"),
+                new("Chart", "How a number went over the last months, drawn from its table: bars or a line, at most four series, a running month in the tint.", "TABLE-06"),
                 new("States", "A pill with text per service: green, amber, red, grey. Never colour alone.", "COLOR-04"),
                 new("Hint", "An alert with a lead word.", "COLOR-03"),
             ],
-            ["COLOR-03", "COLOR-04", "TABLE-03", "A11Y-03", "SPACE-01"]),
+            ["COLOR-03", "COLOR-04", "TABLE-03", "TABLE-06", "A11Y-03", "SPACE-01"]),
 
         new("sign-in", "Sign-in page", "Account", "login",
             "No menu: a centred card on the plain page background, the logo above the title.",

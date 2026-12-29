@@ -25,7 +25,8 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 
 - **Copy, do not reference** (`CODE-03`). `node tools/matdesktop-copy.js <folder of the program's project>` writes the files into `<folder>/MatDesktop/`, each with the line
   `// MatDesktop <version> – a copy from MatDesign, do not edit here` (an XML comment in `.axaml`), a manifest `matdesktop.version` with the SHA-256 of each file, and removes the files of an
-  older copy. The version is `MatDesktopVersion` (0.5.1; its README lists what each version brought).
+  older copy. The version is `MatDesktopVersion` (0.9.5; its README lists what each version brought). **A program of two projects**, a core without a user interface and the program that references it, runs it
+  twice: `<App>.Core --client` (the sign-in, the store of the key and a form as data) and `<App> --no-client` (everything else), so that no type is in both.
 - **Generated from MatUi, never by hand.** `node tools/desktop.js` writes `Tokens/MatTokens.g.cs` from `matui.tokens.css` (the colours of light and dark, the sizes, the type, the motion and
   the rules by which the accent tokens are derived) and `Themes/MatIcons.axaml` from the sprite (every symbol as a geometry `MatIcon.<name>`), and the same icons as plain segments for WinForms (`Tokens/MatIconPaths.g.cs`: MoveTo, LineTo, CubicTo, Close; a test holds them to the geometries). CI runs it and fails on a difference.
   **A desktop window is used with a mouse, so the sizes are those of MatUi's compact density with a fine pointer**: controls 34 px, body type 14 px, the radii and the spacing of the tokens.
@@ -37,10 +38,45 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   or `MatCardRow` (chosen: a tint with the accent line all around, `COLOR-08`). `MatThemeOptions.Icon` is the icon of every window. `MatTheme.SetAppearance` is System, Light or Dark.
   A window derives from `MatWindow` and uses `{DynamicResource Mat.Surface}`, never a literal colour.
 - **The chrome and the controls**: `MatTitleBar` (`DESK-03`: logo and name, a slot in the middle, the caption buttons of Windows 11 drawn by the program, on
-  macOS the traffic lights of the system moved into the middle of the bar by `MatWindow.UseOwnTitleBar`, drag and double click), `MatAppMenu` (the menu under the name of the program in the
+  macOS the traffic lights of the system moved into the middle of the bar by `MatWindow.UseOwnTitleBar`, drag and double click; on Linux the window then has no frame of the window manager, but a line and edges to drag of its own), `MatAppMenu` (the menu under the name of the program in the
   menu bar of macOS: About, the settings, hide and quit in the language of the program, never Avalonia's "About Avalonia"), `MatNav` and `MatNavItem` (`DESK-04`: the current item a tint, Settings below a line, the version at the foot that opens About, the fold to a rail of
   68 px; a place of the program's own at its foot, a link while an update waits, the fold shortcut in the tooltip), `MatIcon` (`DESK-09`, `IsFilled` for a chosen star), `MatStateDot` (a dot and a word), `MatSettingRow`, `MatFormField`, `MatFacts`, `MatCopyField`, `MatVersion` (`SETUP-07`), `MatText` (every text of the library
   in English and German, `DESK-08`), `MatSingleInstance` (`DESK-05`).
+- **A long menu** (`DESK-13`): `MatNav.Model` takes the menu as data (`MatNavModel`, plain C#): groups with a title, entries with a count and its tone, the entries below the line. `EntryInvoked` names the key
+  of the entry, `SetBadge` changes a count, `Problems()` is what a test of the program holds empty.
+- **The pages** (`DESK-12`): `MatPage` is the frame (title, sentence, `MatInfoBar` as the message line, toolbar, content, `MatActionBar` at the left, `MatPager` at the right). A list is `MatListToolbar`, `MatTable<T>` and
+  `MatPager`, or the three as one `MatEntryList<T>` when it lies in memory; its cells are `MatTable.TextCell`, `TwoLineCell`, `NumberCell` and `MatStatePill`. A form is `MatPage.FormBody`, `MatFormFields` (the error of the
+  business layer at its field, on the tab that opens for it; `takeFocus: false` when it comes late, from a server) and `MatPage.FormActions`. Edit and Delete act on `MatEntryList.ChosenKey`, always the row
+  chosen on screen. `MatStatTile` is a figure of a start page, `MatEmptyState` a list that has nothing yet, `MatIconLabel` the content of a button, `MatSpinner` something that works. The README has the
+  code.
+- **What changes something that is being edited**: `MatFormView` draws a `MatForm` (plain C#, so a page or a server can describe it) and says every change at once; `MatColorButton` with its wheel and gradients, `MatPickList`
+  for a long list with a search, `MatOptions` for the parts of a row of options. The keys stay with what is being edited: only a field one types in takes them, and gives them back with Enter, Escape or a click elsewhere.
+- **A list with its details** (`DESK-15`): `MatMasterDetail` puts the page of the list and a `MatDetailPane` beside each other, when there is room for both and the person wants to see them:
+
+  ```csharp
+  var pane = new MatDetailPane();
+  pane.OpenRequested += (_, _) => Open(list.Table.SelectedItem);
+  list.Table.SelectionChanged += (_, _) => ShowDetails(list.Table.SelectedItem);          // Kind, Title, ClearSections, AddSection
+  var content = new MatMasterDetail { Master = page, Detail = pane, IsDetailOpen = settings.ShowsDetails };
+  content.DetailOpenChanged += (_, _) => settings.ShowsDetails = content.IsDetailOpen;
+  ```
+- **Signing in to a server** (`DESK-14`): `MatDeviceClient` goes the whole way (the server gives a code and a page, the browser opens, the program polls until the person has decided) and `MatTokenStore` keeps the key
+  of this computer (DPAPI, the keychain; on Linux `IsProtected` is false and the program says so). Both need nothing but System, name no program and have no words of their own: every end is an `Outcome`,
+  and the program has the sentence. The server has the two addresses `device/start` and `device/poll` under its API path (`BasePath`); an error is read from `code` (problem details) or from `error`.
+  A .NET server has them from MatPlatform (`MatDeviceSignIn`, [PLATFORM.md](PLATFORM.md) "Devices").
+
+  ```csharp
+  using var client = new MatDeviceClient(new MatDeviceClientOptions(serverUrl, "example-desktop", MatDeviceClient.DefaultDeviceName("Example")));
+  var result = await client.SignInAsync(progress: new Progress<MatDeviceStart>(start => page.ShowCode(start.UserCode, start.VerificationUrl)), cancellationToken: cancel.Token);
+  if (result.Outcome != MatDeviceOutcome.SignedIn)
+  {
+      page.Message.Show(SentenceFor(result.Outcome), MatInfoSeverity.Error);                // the log gets result.Detail: no key is in it
+      return;
+  }
+
+  var store = new MatTokenStore("com.example.desktop.server");
+  settings.Key = store.Save(connectionId, result.Token!);                                   // later: store.Read(connectionId, settings.Key), store.Delete(connectionId)
+  ```
 - **Document programs** (`DESK-11`, section 2a): `MatRibbon` draws a `MatRibbonDefinition` (tabs, groups and items as plain C#, free of any user interface, so that a web app can draw
   the same definition), `MatBackstage` is the view behind the file tab, `MatStatusBar` the bar under the document with the zoom, `MatQuickAccess` the small buttons of the title bar.
 - **The tray**: `MatTrayMenu` builds the menu of `TRAY-01` in its order whatever order a program adds its items in (and has no Uninstall), `MatTray` shows it with Avalonia's tray icon and
@@ -67,8 +103,21 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   (`Version 1.4.2 · release`, `SETUP-07`), which opens About, and the button that folds the menu to a **rail of 68 px** (remembered; the open menu is 248 px, 210 px in a window narrower than 900 px).
   Settings and About are pages of the main window. Settings are rows of a title, a sentence and a control at the right, grouped in tabs when there are many (ThixClip: General, Recording,
   Cloud, Updates, Advanced).
+- **A long menu has groups and counts** (`DESK-13`, Should), as the menu of the web has: the entries of no group first (Today, Tasks), then groups with a quiet title in sentence case, below the line
+  connections and Settings. A count is grey while it only informs and tinted when something waits; above 99 it reads `99+` (`SHELL-14`). On the rail the title is a line and the count a dot, and the tooltip
+  says it in words ("Invoices, 3 overdue"), as a screen reader does. In a low window the groups scroll and the entries below the line stay.
+- **The pages of the web** (`DESK-12`, Should). Every page has the same frame, 32/24/32/20 around it: the title (26 px) with its buttons at the right, a sentence, the message line, the toolbar, the content, and in one
+  line below it the actions (New, Edit, a gap of 32, Delete) at the left and the pager at the right. In a window the filters and the order may be choices in the toolbar: they act at once, and there is no link
+  to share (`LIST-03` keeps them in dialogs on the web). A row is chosen with the tint and the line of the accent (`COLOR-08`) and opened by a double click or Enter. An error of a form stands at its field,
+  opens the tab the field is on and puts the focus into the field (`FORM-24`); an error without a field, or whose field is hidden, stands in the message line.
+- **A list may have details beside it** (`DESK-15`, May), the preview of the web (`LIST-20`) in a window: 420 px at the right, on the second surface behind a line, from 1100 px that list and details have together (the menu
+  is not counted: with the open menu of 248 px a window of 1348). They only show; `Open` leads to the page, and so do a double click and Enter in the list, at every width. F6 goes to and fro, Escape closes them.
+  A button of the page opens them again (the icon `sidebar`), and the program remembers the choice.
+- **Sign in in the browser** (`DESK-14`, Should). The page Connections asks for the address of the server, then the browser does the rest: no password and no key in the program. While it waits the page shows the code, a button
+  that opens the page again and Cancel. The key goes into the store of the user and nowhere else; an agent without a person in front of it is paired with a code instead (`AGENT-02`, `AGENT-03`).
 - **One instance** (`DESK-05`). A named mutex and a named pipe per user (ThixClip: `ThixClip.ShowWindow.<user>`); the second process writes to the pipe (show the window) and ends. On
-  macOS and Linux a lock file in the data folder and a Unix socket do the same.
+  macOS and Linux a lock file and a Unix socket do the same, in a folder of the user; on Linux not the named mutex of .NET, which knows only the starts of its own session of the kernel (a terminal, the menu and the
+  autostart are three). Somebody signed in at two desktops has the program once on each.
 - **Close hides, Quit ends** (`DESK-06`). `ShutdownMode.OnExplicitShutdown`. Close, Escape in the main window and Alt+F4 hide the window. Only **Quit / Beenden** in the tray menu (and the app
   menu of macOS, ⌘Q) ends the program. Started by autostart (`--autostart`, `--tray`) the program starts hidden in the tray.
   The main window starts where it was (`MatWindow.RestorePlacement`, the rule of `MatWindowPlacement`): wholly on the screens connected now it keeps its place, size and state; wholly or partly
@@ -76,7 +125,9 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 - **The keyboard** (`DESK-07`). Tab order, arrows in lists, Enter for the default action, Escape to close or go back, a visible focus ring in the accent. A shortcut is in the tooltip:
   `Anheften (Strg+P)` / `Pin (Ctrl+P)`, on macOS `⌘P`. A list may name its keys in a line at its foot (ThixClip: ↵ Einfügen, ↑↓ Auswählen, Strg D Favorit ...). Icon-only buttons have
   `AutomationProperties.Name` and a tooltip with the same words.
-- **German and English** (`DESK-08`, Should). Resources in both languages, chosen by `CultureInfo.CurrentUICulture` (German for `de-*`, English otherwise); a setting may override it.
+- **German and English** (`DESK-08`, Should). Every text in both languages, as a pair where it is used (`T("Speichern", "Save")`, `{mat:T Speichern, Save}`), chosen by the system (German for
+  `de-*`, English otherwise) or by the setting Language (`MatLanguageRow`), which takes effect at the next start (`MatRestart`). `MatLanguage.Apply` sets the cultures of the process, so MatDesktop,
+  the core library and a domain package follow one choice. The concept, the checklist for a program and the checks: [LANGUAGES.md](LANGUAGES.md).
 - **Icons from the sprite** (`DESK-09`). MatDesktop carries every symbol of `matui-icons.svg` as a geometry (`MatIcon.search`, `MatIcon.pin` ..., generated by `tools/desktop.js`), which the
   control `MatIcon` strokes like the web does (2 units on the grid of 24, round caps). No Segoe Fluent Icons, no Font Awesome, no emoji. An icon the sprite lacks is added to MatDesign first.
   The app icon, the tray icon and the logo are drawn from the same mark (`tools/render-icons.js`).
@@ -220,6 +271,21 @@ first install and keeps what an installed program has. An unknown option, a wron
 checks the SHA-256, runs nothing that differs, starts the new version, which has to confirm its start (a file or a call) within a set time; otherwise the old version is put back and
 the version is marked failed, so that it is not tried again and again (the agents keep `pending.json` and `last-update.json` for it). Users and the policy `DisableUpdates` can switch automatic updates off.
 
+**A Mac ends what a program leaves behind.** A program started at sign-in is the job of a LaunchAgent, and launchd kills the rest of its process group when it ends; after a program of the Dock
+that was opened by hand, the login window sends SIGTERM about a second later. The script that replaces the bundle therefore starts with `MatDetached.Start("/bin/sh", script)` (its own process
+group, SIGTERM ignored), and the program itself starts again with `open` (`MatRestart`), never as a plain child. Try an update from the autostart too, not only from Finder:
+`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist`.
+
+**A Mac whose display sleeps** starts no window: Avalonia ends the program with "not able to start the RenderTimer", -6661. A program that runs is not disturbed, so an automatic update
+must not replace it then: `MatDisplay.PostponeUntilOn(…)` is the first line of the check that installs updates on its own, and `MatDisplay.WaitUntilOn(args)` stands right before the start of
+Avalonia for every other start (autostart, a restart by the system). Try it on a Mac: `pmset displaysleepnow`, then `open -n <App>.app`; `caffeinate -u -t 5` wakes the display.
+
+**Installed by MatLauncher** (`SETUP-06a`, MatLauncher `docs/MANAGED-APPS.md`). A program MatLauncher installed does not update itself: MatLauncher keeps a file per app in
+`%LOCALAPPDATA%\Thix\MatLauncher\managed` (macOS `~/Library/Application Support/Thix/MatLauncher/managed`) that names the app's program and the launcher. Every
+desktop program carries `LauncherLink` in its Core (a copy of MatLauncher `tools/app-side/LauncherLink.cs`; a new program: `node tools/managed-rollout.mjs <repo>`
+there): while `LauncherLink.IsManaged`, `UpdateService.CanUpdate` is false and Settings › Updates shows the card "Updates kommen über den MatLauncher" with "Im MatLauncher
+öffnen" (`--show-app <id>`). The launcher never updates a program while it is open – it waits until it is closed or asks. Without the launcher the program updates itself.
+
 **The version** (`SETUP-07`) reads `Version 1.4.2 · release` (`Version nightly-212-20261115 · nightly`, `Version local-20261115 · local`) at the foot of the menu, in About, in the footer of
 the setup, in Info, and in Installed apps; the first line of the tray menu is the name and the number. A local build says that it gets no updates.
 
@@ -290,6 +356,7 @@ dark mode:
   `dotnet test tests/MatDesktop.Tests --filter GalleryTests` writes `matdesktop-{info,setup-welcome,setup-connect,setup-options,setup-progress,setup-finish,setup-uninstall,main-open,main-folded,notification}-{light,dark}.png`
   and the tray icons `matdesktop-tray[-macos]-{running,waiting,stopped,notsetup}.png`; the window of a document program is a sample word processor in German ("Writer",
   `Quartalsbericht.docx`): `matdesktop-{ribbon,ribbon-narrow,ribbon-keytips,ribbon-insert,ribbon-collapsed,backstage}-{light,dark}.png`.
+  The pages and the long menu are a made-up program "Example": `matdesktop-{pages-list,pages-form,pages-today,pages-narrow,pages-form-narrow,master-detail,master-detail-narrow,nav-groups,nav-rail}-{light,dark}.png`.
 
 On this site the pictures are data: `src/MatDesign.Web/Services/DesktopFigures.cs` (page, file, alt text, caption, size, rules, the dark twin) and the files in
 `src/MatDesign.Web/wwwroot/img/desktop` (named `app-*` for the desktop program, `agent-*` for the agent, `matdesktop-*` for MatDesktop). A new picture is a line there and its files; `DesktopPagesTests` holds the list, the

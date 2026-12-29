@@ -127,6 +127,7 @@ The first set is what exists today, put into the model:
 | `dns.record` | Matddns | a record for the name of the route | none |
 | `shell.embed` | Mattiverse | the right to show the consumer in its window | `MAT_FRAME_ANCESTORS` |
 | `office.edit` | MatOffice | a key for the consumer (MatDrive) | `MAT_OFFICE_EDIT_URL`, `_INTERNAL_URL`, `_KEY` |
+| `image.edit` | MatPixel | a key for the consumer (MatPhoto) | `MAT_IMAGE_EDIT_URL`, `_INTERNAL_URL`, `_KEY` |
 
 - **Bound without being asked:** the broker binds `web.route`, `dns.record` and `shell.embed` for every app that has a UI, without the app naming them.
 - **More than one provider:** a capability may have several. A hosted `dns.record` for people without their own domain (the backlog idea `<name>.user.mattiverse.de`) would be one more provider of

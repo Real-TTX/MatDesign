@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Web;
 using MatDesign.Core;
 using MatDesign.Web.Services;
+using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace MatDesign.Web.Pages;
@@ -9,15 +10,21 @@ namespace MatDesign.Web.Pages;
 /// <summary>
 /// A sample app of the family, drawn with the real shell and the real controls: it is what the preview frames of the site show.
 /// <c>?app=matmail&amp;theme=dark&amp;accent=%23ff6600&amp;view=list</c>. The search, filter and sort dialogs of the list work.
+/// <c>&amp;views=1</c> adds the saved views and the choice of the columns to the list (LIST-19), <c>&amp;split=1</c> the preview beside it (LIST-20; <c>&amp;sel=</c> is the item it shows);
 /// <c>&amp;action=1</c> adds a main action to the menu (SHELL-19) and <c>&amp;switcher=end</c> puts the switcher at the end of the menu (SHELL-15), <c>&amp;tenants=1</c> adds the tenants as choices to its popup.
+/// <c>&amp;tabs=1</c> shows open documents as tabs in the header bar (SHELL-21) and <c>&amp;nav=rail</c> starts with the menu folded to its icons (SHELL-22).
 /// </summary>
 public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
 {
     private const int PageSize = 8;
 
-    public sealed record Sample(string Name, string Detail, string Status, string Tone, DateOnly Date, int Size);
+    public sealed record Sample(string Name, string Detail, string Status, string Tone, DateOnly Date, int Size)
+    {
+        /// <summary>What names the item in an address: <c>quarterly-report</c>.</summary>
+        public string Key { get; } = Name.ToLowerInvariant().Replace(' ', '-');
+    }
 
-    private static readonly IReadOnlyList<Sample> Samples =
+    public static readonly IReadOnlyList<Sample> Samples =
     [
         new("Quarterly report", "Finance", "Done", "ok", new(2026, 9, 28), 412),
         new("Insurance policy", "Contracts", "Review", "warn", new(2026, 9, 21), 188),
@@ -43,6 +50,49 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
 
     public PagerModel? Pager { get; private set; }
 
+    /// <summary>The columns of the table of the list, by key.</summary>
+    public static readonly IReadOnlyDictionary<string, string> ColumnNames = new Dictionary<string, string> { ["name"] = "Name", ["category"] = "Category", ["status"] = "Status", ["size"] = "Size", ["date"] = "Date" };
+
+    private static readonly string[] AllColumns = ["name", "category", "status", "size", "date"];
+
+    /// <summary>The columns shown, in their order: all of them unless <c>?views=1</c> and <c>&amp;cols=</c> choose.</summary>
+    public IReadOnlyList<string> Columns { get; private set; } = AllColumns;
+
+    /// <summary><c>?views=1</c>: the row of saved views above the toolbar; <c>&amp;saved=</c> is the one that is shown.</summary>
+    public MatUi.Razor.SavedViewsModel? SavedViews { get; private set; }
+
+    /// <summary><c>?views=1</c>: the dialog that chooses the columns.</summary>
+    public MatUi.Razor.ColumnsModel? ColumnChoices { get; private set; }
+
+    /// <summary><c>?split=1</c>: the preview beside the list (LIST-20).</summary>
+    public bool Split { get; private set; }
+
+    /// <summary><c>&amp;sel=</c>: the item whose preview the server draws.</summary>
+    public Sample? Selected { get; private set; }
+
+    /// <summary>The list beside a preview is narrow: the columns that are in the preview, too, go first (TABLE-02).</summary>
+    public string? HideSm => Split ? " mat-hide-sm" : null;
+
+    /// <summary>The classes of the head of a column, or null.</summary>
+    public string? HeadClass(string column)
+        => $"{(column == "size" ? "mat-num" : null)}{(column is "category" or "size" ? HideSm : null)}".Trim() is { Length: > 0 } names ? names : null;
+
+    /// <summary>What a row says about its preview: the address of the piece of HTML, the key and whether it is the one that is shown.</summary>
+    public IHtmlContent RowAttributes(Sample item)
+        => new HtmlString(Split ? $" data-split-key=\"{item.Key}\" data-split-url=\"/api/demo/preview?item={item.Key}&amp;{HttpUtility.HtmlAttributeEncode(Base())}\"{(item == Selected ? " class=\"is-selected\" aria-current=\"true\"" : null)}" : string.Empty);
+
+    /// <summary>A saved view of the sample: a filter by status or category; <see cref="Own"/> views are the ones a person saved.</summary>
+    private sealed record SampleView(string Key, string Label, string? Status = null, string? Category = null, string? Tone = null, bool Own = true, bool Shared = false, bool IsDefault = false);
+
+    private static readonly SampleView[] SampleViews =
+    [
+        new("all", "All", Own: false),
+        new("review", "Needs review", Status: "Review", Tone: "warn", IsDefault: true),
+        new("failed", "Failed", Status: "Failed", Tone: "error", Shared: true),
+        new("finance", "Finance", Category: "Finance"),
+        new("family", "Family", Category: "Family"),
+    ];
+
     public MatApp App { get; private set; } = null!;
 
     /// <summary>The address of a page of the sample app. An <paramref name="area"/> tells two menu items apart that show the same kind of page.</summary>
@@ -61,6 +111,12 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
         ["audit"] = ("Audit log", "clock", ["Administration"]),
     };
 
+    /// <summary>The chart of the overview: what was added in each month of this year and of the year before; the last month is still running.</summary>
+    public IReadOnlyList<(string Month, int Items, int Before)> NewItems { get; } =
+    [
+        ("Jan", 9, 7), ("Feb", 12, 8), ("Mar", 10, 11), ("Apr", 14, 9), ("May", 11, 10), ("Jun", 16, 12), ("Jul", 8, 6), ("Aug", 7, 9), ("Sep", 13, 10), ("Oct", 15, 11), ("Nov", 12, 13), ("Dec", 6, 14),
+    ];
+
     public string? Area { get; private set; }
 
     /// <summary>
@@ -77,6 +133,12 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
 
     /// <summary><c>?tenants=1</c>: the switcher offers the tenants as choices between the menus and the administration (SHELL-15).</summary>
     private bool Tenants => Request.Query["tenants"].ToString() == "1";
+
+    /// <summary><c>?tabs=1</c>: the header bar carries open documents as tabs (SHELL-21).</summary>
+    private bool WorkTabs => Request.Query["tabs"].ToString() == "1";
+
+    /// <summary><c>?nav=rail</c>: the menu starts folded to its icons (SHELL-22).</summary>
+    private bool Folded => Request.Query["nav"].ToString() == "rail";
 
     /// <summary>The page of an area (a menu item that is not one of the basic views), or null.</summary>
     public (string Title, string Icon, IReadOnlyList<(string Text, string? Url)> Crumbs)? AreaPage
@@ -125,6 +187,16 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
         if (GroupAction)
         {
             parts.Add("groupaction=1");
+        }
+
+        if (WorkTabs)
+        {
+            parts.Add("tabs=1");
+        }
+
+        if (Folded)
+        {
+            parts.Add("nav=rail");
         }
 
         return string.Join("&", parts);
@@ -192,6 +264,16 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
             PreviewQuery = Base(),
             ActiveHref = active,
             SwitcherPlace = Place,
+            Folded = Folded,
+            WorkTabs = WorkTabs
+                ?
+                [
+                    new("Items", "list", Active: true, Fixed: true),
+                    new("Quarterly report", "file-text", Tone: "warn", State: "not saved"),
+                    new("Insurance policy", "file-text"),
+                    new("Router backup", "archive", Tone: "busy", State: "loading"),
+                ]
+                : [],
             Choices = Tenants
                 ? [new SwitcherChoices("Tenants", "store", [new("Muster GmbH", "/Preview", true), new("Beispiel AG", "/Preview"), new("Dritte KG", "/Preview")])]
                 : [],
@@ -277,8 +359,26 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
             ["menus"] = Tree ? "tree" : null,
             ["tenants"] = Tenants ? "1" : null,
             ["groupaction"] = GroupAction ? "1" : null,
+            ["tabs"] = WorkTabs ? "1" : null,
+            ["nav"] = Folded ? "rail" : null,
             ["view"] = View,
         };
+        var withViews = View == "list" && Request.Query["views"].ToString() == "1";
+        Split = View == "list" && Request.Query["split"].ToString() == "1";
+        if (Split)
+        {
+            Selected = Items.FirstOrDefault(s => s.Key == Request.Query["sel"].ToString());
+            keep["split"] = "1";
+        }
+
+        var saved = SampleViews.FirstOrDefault(v => v.Key == Request.Query["saved"].ToString()) ?? SampleViews[0];
+        if (withViews)
+        {
+            Columns = MatUi.Razor.ListQuery.Columns(Request, AllColumns, AllColumns, "name");
+            keep["views"] = "1";
+            keep["saved"] = saved.Key;
+            keep["cols"] = Columns.SequenceEqual(AllColumns) ? null : string.Join(',', Columns);
+        }
 
         Toolbar = new ToolbarModel
         {
@@ -300,8 +400,54 @@ public class PreviewModel(MatDesign.Web.Studio.DesignData design) : PageModel
                 new("status", "Status", [new("Done", "Done"), new("Review", "Review"), new("Failed", "Failed")], status),
             ],
             Keep = keep,
+            ColumnsDialogId = withViews ? "sample-columns" : null,
         };
         Pager = new PagerModel { Page = page, PageSize = PageSize, Total = matching.Count, Url = Toolbar.UrlWithPage };
+        if (withViews)
+        {
+            // the list starts with the newest first: only another order is a change
+            var sorted = sort != "date" || !descending;
+            var changed = q is not null || category != saved.Category || status != saved.Status || sorted || keep["cols"] is not null;
+            BuildViews(saved, changed, keep, new() { ["q"] = q, ["category"] = category, ["status"] = status, ["sort"] = sorted ? sort : null, ["dir"] = sorted ? (descending ? "desc" : "asc") : null });
+        }
+    }
+
+    /// <summary>The saved views of the list and the dialog of its columns (LIST-19): every view is an address of this page, and the state of the list goes along with every form.</summary>
+    private void BuildViews(SampleView current, bool changed, Dictionary<string, string?> keep, Dictionary<string, string?> tools)
+    {
+        static string Url(string path, IEnumerable<KeyValuePair<string, string?>> values)
+            => path + "?" + string.Join("&", values.Where(p => !string.IsNullOrEmpty(p.Value)).Select(p => $"{p.Key}={HttpUtility.UrlEncode(p.Value)}"));
+        var state = keep.Concat(tools).ToDictionary(p => p.Key, p => p.Value);
+        var action = Url("/api/demo/views", state);
+        SavedViews = new()
+        {
+            Id = "sample",
+            Label = "Views",
+            Items = SampleViews.Select(v => new MatUi.Razor.SavedView(
+                v.Key,
+                v.Label,
+                Url("/Preview", new Dictionary<string, string?>(keep) { ["saved"] = v.Key, ["cols"] = null, ["category"] = v.Category, ["status"] = v.Status }),
+                Samples.Count(s => (v.Status is null || s.Status == v.Status) && (v.Category is null || s.Detail == v.Category)),
+                v.Tone,
+                Active: v == current,
+                Changed: v == current && changed,
+                Fixed: !v.Own,
+                Shared: v.Shared,
+                IsDefault: v.IsDefault)).ToList(),
+            SaveAction = action,
+            CreateAction = action,
+            ManageAction = action,
+            CanShare = true,
+            Keep = state,
+        };
+        ColumnChoices = new()
+        {
+            Id = "sample",
+            Action = "/Preview",
+            Columns = [.. Columns.Concat(AllColumns.Except(Columns)).Select(c => new MatUi.Razor.ColumnChoice(c, ColumnNames[c], Columns.Contains(c), c == "name"))],
+            ResetUrl = Url("/Preview", state.Where(p => p.Key != "cols")),
+            Keep = state,
+        };
     }
 
     public static string Size(int kb) => kb >= 1024 ? $"{kb / 1024.0:0.#} MB" : $"{kb.ToString(CultureInfo.InvariantCulture)} KB";

@@ -79,7 +79,7 @@ public sealed partial class StudioBrandStage12Tests : IClassFixture<WebApplicati
 
         Assert.Equal(1, html.Split("<h1").Length - 1);
         Assert.DoesNotMatch(StyleAttribute(), html);
-        Assert.Contains("71 properties in 17 components", html);
+        Assert.Contains("80 properties in 21 components", html);
         foreach (var property in Toolkit.EditableProperties)
         {
             Assert.Contains($"data-prop=\"{property.Name}\"", html);
@@ -87,7 +87,7 @@ public sealed partial class StudioBrandStage12Tests : IClassFixture<WebApplicati
             Assert.Contains($"id=\"component-{property.Key}\"", html);
         }
 
-        Assert.Equal(17, Regex.Matches(html, "data-prop-group=\"").Count);
+        Assert.Equal(21, Regex.Matches(html, "data-prop-group=\"").Count);
         Assert.Equal(6, Regex.Matches(html, "data-touch=\"true\"").Count);
         // the controls of the preview cannot submit the editor, and the inputs belong to the form by its id
         Assert.Contains("form=\"pv-none\"", html);
@@ -104,6 +104,20 @@ public sealed partial class StudioBrandStage12Tests : IClassFixture<WebApplicati
         var brand = await _studio.Get("/Studio/Brand");
         Assert.Contains("<a class=\"mat-tab is-active\" href=\"/Studio/Brand\" aria-current=\"page\">", brand);
         Assert.Contains("href=\"/Studio/Brand/Components\"", brand);
+    }
+
+    [Fact]
+    public async Task The_form_of_an_app_holds_its_buttons_whatever_the_previews_in_it_show()
+    {
+        await _studio.SignIn();
+        var html = await _studio.Get("/Studio/Apps/Edit");
+        var formStart = html.IndexOf("<form class=\"mat-form\" method=\"post\" action=\"/Studio/Apps/Edit\"", StringComparison.Ordinal);
+        Assert.True(formStart >= 0, "the form of the app is not there");
+        var form = html[formStart..html.IndexOf("</form>", formStart, StringComparison.Ordinal)];
+        // every preview stands in the form, and so do the buttons after them: a browser ends the form at the first end tag
+        Assert.Equal(Regex.Matches(html, "data-prop-group=\"").Count, Regex.Matches(form, "data-prop-group=\"").Count);
+        Assert.Single(Regex.Matches(form, "<form\\b"));
+        Assert.Contains("mat-btn mat-btn--primary", form[form.LastIndexOf("mat-btn-row", StringComparison.Ordinal)..]);
     }
 
     [Fact]
@@ -421,7 +435,7 @@ public sealed partial class StudioBrandStage12Tests : IClassFixture<WebApplicati
             Assert.Contains($"name=\"property:{property.Name}\"", html);
         }
 
-        Assert.Equal(17, Regex.Matches(html, "data-app=\"matx\"").Count(m => m.Index > 0) - Regex.Matches(html, "<html[^>]*data-app=\"matx\"").Count);
+        Assert.Equal(21, Regex.Matches(html, "data-app=\"matx\"").Count(m => m.Index > 0) - Regex.Matches(html, "<html[^>]*data-app=\"matx\"").Count);
         Assert.Contains("/js/brand.js", html);
         Assert.DoesNotMatch(StyleAttribute(), html);
         // a new app has no id to scope a preview to

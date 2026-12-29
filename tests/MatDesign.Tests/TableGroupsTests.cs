@@ -134,7 +134,7 @@ public partial class TableGroupsTests
     [Fact]
     public void On_a_phone_the_line_is_gone_and_the_heading_is_a_bar_over_the_cards()
     {
-        var phone = Css[Css.IndexOf("@media (max-width: 720px) {\n  /* A row is a card here: no line", StringComparison.Ordinal)..];
+        var phone = Css[Css.IndexOf("@media screen and (max-width: 720px) {\n  /* A row is a card here: no line", StringComparison.Ordinal)..];
         phone = phone[..phone.IndexOf("/* ---- Pagination", StringComparison.Ordinal)];
         // the pseudo element of the line is the label of the cell again (TABLE-02)
         Assert.Contains("{ position: static; border: 0; content: none; }", phone);

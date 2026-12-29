@@ -5,7 +5,7 @@ namespace MatDesktop;
 
 /// <summary>
 /// Every text that MatDesktop shows, in English and German (DESK-08): German when the language of the user interface is German, English for every other. <see cref="Language"/> overrides the
-/// choice (a setting of the program). Texts with a <c>{0}</c> take the name of the program or a value. A test holds both languages to the same keys and every key the code asks for.
+/// choice (<see cref="MatLanguage.Apply"/> sets it from the setting of the program). Texts with a <c>{0}</c> take the name of the program or a value. A test holds both languages to the same keys and every key the code asks for.
 /// </summary>
 public static class MatText
 {
@@ -105,6 +105,8 @@ public static class MatText
         ["copy"] = "Copy",
         ["copy.named"] = "Copy {0}",
         ["copied"] = "Copied",
+        ["month.previous"] = "Previous month",
+        ["month.next"] = "Next month",
 
         // the ribbon, the backstage and the status bar of a document program
         ["ribbon.name"] = "Ribbon",
@@ -127,6 +129,42 @@ public static class MatText
         ["status.zoom"] = "Zoom",
         ["status.zoomLevel"] = "Zoom level",
         ["status.percent"] = "{0}%",
+
+        // the pages of a program: the search and the empty table of a list, the pager under it (DESK-12)
+        ["list.search"] = "Search",
+        ["list.empty"] = "No entries",
+        ["pager.range"] = "{0}–{1} of {2}",
+        ["pager.position"] = "Page {0} of {1}",
+        ["pager.previous"] = "Previous page",
+        ["pager.next"] = "Next page",
+
+        // the details beside a list (DESK-15)
+        ["detail.open"] = "Open",
+        ["detail.close"] = "Close details",
+        ["detail.keys"] = "F6 goes between the list and the details",
+
+        // the setting of the language (DESK-08, MatLanguageRow)
+        ["language.title"] = "Language",
+        ["language.description"] = "The language of the program.",
+        ["language.system"] = "Like the system ({0})",
+        ["language.restart"] = "Takes effect after a restart.",
+        ["language.restartNow"] = "Restart now",
+        // fields and colours (Forms/)
+        ["form.color"] = "Colour",
+        ["form.gradient"] = "Gradient",
+        ["form.fill"] = "Fill",
+        ["form.wheel"] = "Hue and saturation",
+        ["form.light"] = "Brightness",
+        ["form.hex"] = "Colour in digits",
+        ["form.take"] = "Take from the screen",
+        ["form.stops"] = "Colours of the gradient",
+        ["form.stop"] = "Chosen colour",
+        ["form.stopPlace"] = "Position",
+        ["form.stopRemove"] = "Remove colour",
+        ["form.angle"] = "Direction",
+        ["form.gradientHint"] = "Click the bar to add a colour.",
+        ["form.ready"] = "Templates",
+        ["form.nothing"] = "Nothing found.",
     };
 
     private static readonly Dictionary<string, string> De = new(StringComparer.Ordinal)
@@ -216,6 +254,8 @@ public static class MatText
         ["copy"] = "Kopieren",
         ["copy.named"] = "{0} kopieren",
         ["copied"] = "Kopiert",
+        ["month.previous"] = "Voriger Monat",
+        ["month.next"] = "Nächster Monat",
 
         ["ribbon.name"] = "Menüband",
         ["ribbon.tabs"] = "Registerkarten des Menübands",
@@ -237,6 +277,39 @@ public static class MatText
         ["status.zoom"] = "Zoom",
         ["status.zoomLevel"] = "Zoomfaktor",
         ["status.percent"] = "{0} %",
+
+        ["list.search"] = "Suchen",
+        ["list.empty"] = "Keine Einträge",
+        ["pager.range"] = "{0}–{1} von {2}",
+        ["pager.position"] = "Seite {0} von {1}",
+        ["pager.previous"] = "Vorherige Seite",
+        ["pager.next"] = "Nächste Seite",
+
+        ["detail.open"] = "Öffnen",
+        ["detail.close"] = "Details schließen",
+        ["detail.keys"] = "F6 wechselt zwischen Liste und Details",
+
+        ["language.title"] = "Sprache",
+        ["language.description"] = "Die Sprache des Programms.",
+        ["language.system"] = "Wie das System ({0})",
+        ["language.restart"] = "Gilt nach einem Neustart.",
+        ["language.restartNow"] = "Jetzt neu starten",
+        // fields and colours (Forms/)
+        ["form.color"] = "Farbe",
+        ["form.gradient"] = "Verlauf",
+        ["form.fill"] = "Füllung",
+        ["form.wheel"] = "Farbton und Sättigung",
+        ["form.light"] = "Helligkeit",
+        ["form.hex"] = "Farbe in Ziffern",
+        ["form.take"] = "Vom Bildschirm aufnehmen",
+        ["form.stops"] = "Farben des Verlaufs",
+        ["form.stop"] = "Gewählte Farbe",
+        ["form.stopPlace"] = "Position",
+        ["form.stopRemove"] = "Farbe entfernen",
+        ["form.angle"] = "Richtung",
+        ["form.gradientHint"] = "Klick auf den Balken fügt eine Farbe hinzu.",
+        ["form.ready"] = "Vorlagen",
+        ["form.nothing"] = "Nichts gefunden.",
     };
 
     /// <summary>The texts in English, by key.</summary>
@@ -249,7 +322,7 @@ public static class MatText
     public static string? Language { get; set; }
 
     /// <summary>True when the texts are German.</summary>
-    public static bool IsGerman => ChoosesGerman(Language, CultureInfo.CurrentUICulture);
+    public static bool IsGerman => ChoosesGerman(Language, CultureInfo.DefaultThreadCurrentUICulture ?? CultureInfo.CurrentUICulture);
 
     /// <summary>The choice: the language of the setting when there is one, else German for a German user interface (<c>de</c>, <c>de-AT</c> ...) and English for every other.</summary>
     public static bool ChoosesGerman(string? language, CultureInfo culture)
@@ -263,4 +336,15 @@ public static class MatText
 
     /// <summary>The text of a key with its values filled in (numbers in the invariant culture).</summary>
     public static string Format(string key, params object?[] values) => string.Format(CultureInfo.InvariantCulture, Get(key), values);
+
+    /// <summary>
+    /// A whole number as the program writes it (<c>1.204</c> in German, <c>1,204</c> in English): in the formats of the program (<see cref="MatLanguage.Culture"/>) while they are of the language of
+    /// the texts, else in those of that language, so that a sentence never mixes the two.
+    /// </summary>
+    public static string Number(long value)
+    {
+        var culture = MatLanguage.Culture;
+        var isGerman = culture.TwoLetterISOLanguageName.Equals("de", StringComparison.OrdinalIgnoreCase);
+        return value.ToString("N0", isGerman == IsGerman ? culture : CultureInfo.GetCultureInfo(IsGerman ? "de-DE" : "en-US"));
+    }
 }

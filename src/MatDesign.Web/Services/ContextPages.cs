@@ -60,17 +60,21 @@ public static class ContextPages
             "The toolbar above, the table, the pagination directly under it and the actions below. Search, Filter and Sort work in this page.",
             [
                 new("toolbar", ".mat-toolbar"),
+                new("views", ".mat-views", "list&views=1"),
+                new("columns", "dialog.mat-dialog[open]", "list&views=1", "[data-dialog-open=\"sample-columns\"]"),
                 new("table", ".mat-table-wrap"),
+                new("split", ".mat-split", "list&split=1&sel=insurance-policy"),
                 new("pager", ".mat-pager"),
                 new("gallery", ".mat-gallery", "gallery"),
             ]),
 
         new("Content", "dashboard", "The overview page",
-            "Cards with facts, a meter for the storage and pills for the state of each part.",
+            "Cards with facts, a meter for the storage, a chart of the last months and pills for the state of each part.",
             [
                 new("cards", ".mat-card"),
                 new("pills", ".mat-pill"),
                 new("meter", ".mat-meter"),
+                new("chart", ".mat-chart"),
                 new("empty", ".mat-empty", "list&q=nothing-matches-this"),
             ]),
 

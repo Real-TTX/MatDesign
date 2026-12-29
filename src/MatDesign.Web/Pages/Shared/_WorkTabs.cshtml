@@ -1,0 +1,23 @@
+@model IReadOnlyList<WorkTab>
+@* The open things of a sample app as tabs in the header bar (SHELL-21), the button for one more and the tools of the one in front. *@
+<div class="mat-worktabs" role="tablist" aria-label="Open documents" data-worktabs>
+    @foreach (var tab in Model)
+    {
+        <div class="mat-worktab @(tab.Fixed ? "mat-worktab--fixed" : "") @(tab.Active ? "is-active" : "")" role="presentation">
+            <button type="button" class="mat-worktab__main" role="tab" aria-selected="@(tab.Active ? "true" : "false")">
+                @Ui.Icon(tab.Icon)<span class="mat-worktab__title">@tab.Title</span>@if (tab.Tone is not null) {<span class="mat-worktab__state mat-worktab__state--@tab.Tone"><span class="mat-sr-only">, @tab.State</span></span>}
+            </button>
+            @if (!tab.Fixed)
+            {
+                <button type="button" class="mat-worktab__close" tabindex="-1" aria-label="Close @tab.Title">@Ui.Icon("x")</button>
+            }
+        </div>
+    }
+</div>
+<button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="New document" data-tip="New document">@Ui.Icon("plus")</button>
+<div class="mat-topbar__tools mat-hide-sm" role="toolbar" aria-label="Tools of the tab in front">
+    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="Copy" data-tip="Copy">@Ui.Icon("copy")</button>
+    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="Upload" data-tip="Upload">@Ui.Icon("upload")</button>
+    <span class="mat-topbar__sep" aria-hidden="true"></span>
+    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" aria-label="Print" data-tip="Print">@Ui.Icon("print")</button>
+</div>

@@ -205,5 +205,5 @@ public sealed class PendingLinkTests : IAsyncLifetime
         => SetCookieHeaderValue.ParseList(http.Response.Headers.SetCookie.Select(c => c ?? string.Empty).ToList()).Single(c => c.Name.Value == MatIdentityPendingLink.CookieName);
 
     private static MatIdentityPerson Person()
-        => new("sub-anna", "anna@example.com", "Anna", "anna", "admin", "the.id.token", new ClaimsPrincipal());
+        => new("sub-anna", "anna@example.com", "Anna", "anna", "admin", "the.id.token", new ClaimsPrincipal()) { EmailVerified = true };
 }

@@ -45,13 +45,17 @@ public static partial class ComponentProperties
         new("pill", "Status pill", ["pills"]),
         new("badge", "Badge", ["pills"]),
         new("tabs", "Tabs", ["tabs"]),
+        new("views", "Saved views", ["views"]),
         new("table", "Table", ["table"]),
+        new("split", "List with a preview", ["split"]),
         new("alert", "Alert", ["alerts"]),
         new("toast", "Toast", ["toasts"]),
         new("switch", "Switch", ["choices"]),
         new("check", "Checkbox and radio button", ["choices", "checks"]),
         new("nav", "Menu item", ["navmenu"]),
+        new("chart", "Chart", ["chart"]),
         new("topbar", "Header bar", ["topbar"]),
+        new("worktabs", "Open things as tabs", ["worktabs"]),
         new("search", "Search field", ["search", "topbar"]),
     ];
 

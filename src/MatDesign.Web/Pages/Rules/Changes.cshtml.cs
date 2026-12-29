@@ -13,8 +13,8 @@ public sealed record ChangeRow(RuleChange Change, string? Title, string? AreaNam
     public bool Exists => Title is not null;
 }
 
-/// <summary>The lines of one month, under one heading (LIST-16).</summary>
-public sealed record MonthGroup(string Key, string Title, IReadOnlyList<ChangeRow> Rows);
+/// <summary>The lines under one heading (LIST-16): of one month, or of one area or kind when the list is sorted by the rule or the kind.</summary>
+public sealed record ChangeGroup(string Key, string Title, IReadOnlyList<ChangeRow> Rows);
 
 /// <summary>
 /// What changed in the rulebook: the changelog of the rulebook (<see cref="RuleChanges"/>), newest first, grouped by month, as a list with a toolbar like every list of the site. A rule that was
@@ -28,7 +28,15 @@ public class ChangesModel(DesignData design) : PageModel
 
     public PagerModel Pager { get; private set; } = null!;
 
-    public IReadOnlyList<MonthGroup> Groups { get; private set; } = [];
+    public IReadOnlyList<ChangeGroup> Groups { get; private set; } = [];
+
+    /// <summary>The heading a line stands under: what the list is sorted by, so that the groups never break its order.</summary>
+    private static (string Key, string Title) HeadOf(ChangeRow row, string sort) => sort switch
+    {
+        "id" when row.Change.RuleId.Split('-')[0] is var area => (area, row.AreaName ?? area),
+        "kind" => (row.Change.Kind.ToString(), KindLabel(row.Change.Kind)),
+        _ => (row.Change.Date.ToString("yyyy-MM", CultureInfo.InvariantCulture), row.Change.Date.ToString("MMMM yyyy", CultureInfo.InvariantCulture)),
+    };
 
     /// <summary>The lines that are shown on this page (before they are grouped).</summary>
     public int Shown => Groups.Sum(g => g.Rows.Count);
@@ -116,8 +124,9 @@ public class ChangesModel(DesignData design) : PageModel
         var page = Math.Min(ListQuery.Page(Request), Math.Max(1, (int)Math.Ceiling(ordering.Count / (double)PageSize)));
         var pageRows = ListQuery.Slice(ordering, page, PageSize).ToList();
         Groups = pageRows
-            .GroupBy(r => r.Change.Date.ToString("yyyy-MM", CultureInfo.InvariantCulture))
-            .Select(g => new MonthGroup(g.Key, g.First().Change.Date.ToString("MMMM yyyy", CultureInfo.InvariantCulture), g.ToList()))
+            .Select(r => (Row: r, Head: HeadOf(r, sort)))
+            .GroupBy(r => r.Head)
+            .Select(g => new ChangeGroup(g.Key.Key, g.Key.Title, g.Select(r => r.Row).ToList()))
             .ToList();
 
         Toolbar = new ToolbarModel

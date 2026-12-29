@@ -189,7 +189,7 @@ public sealed partial class StudioCapabilityDeclarationTests(WebApplicationFacto
             .ToList();
 
         // the demo endpoints of the documentation keep nothing and need no Studio (they say so in Program.cs)
-        var withoutDeclaration = changing.Where(c => c.Declared is null && c.Path != "/api/demo/create").Select(c => c.Path).ToList();
+        var withoutDeclaration = changing.Where(c => c.Declared is null && c.Path is not ("/api/demo/create" or "/api/demo/views")).Select(c => c.Path).ToList();
 
         Assert.Contains(changing, c => c.Path == "/Studio/Releases/WhiteLabel/rename" && c.Declared?.Capability == Capability.ManageWhiteLabel);
         Assert.True(withoutDeclaration.Count == 0, "endpoints that change something and declare no capability: " + string.Join(", ", withoutDeclaration));

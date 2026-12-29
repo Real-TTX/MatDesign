@@ -12,6 +12,82 @@ The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) with two 
 A change that an app can see is written down under **Unreleased** in the pull request that makes it. `node tools/bump.js <patch|minor|major>` turns Unreleased into the next version.
 
 ## [Unreleased]
+### Added
+
+- **Icons** `pipette` (a colour taken from the screen) and `droplet` (a colour).
+
+### Changed
+
+- **MatBiz is turquoise with dark text**: `[data-app="matbiz"]` is `#17b0a7`, text on it `#0b1020`, links `#0a7570` (it was the blue `#1b6ec2` of an earlier MatBiz). MatBiz can take out its own line for it; nothing to do for any other app.
+
+## [0.22.0] - 2026-12-24
+### Added
+
+- **Razor helpers:** a toolbar without a search (`LIST-03`, docs/RAZOR.md): `ToolbarModel.ShowSearch = false` is for a list that only filters, sorts or says how many there are. `_MatToolbar` then draws no field: the buttons stand at the left and the count at the right end, as in the catalogue's toolbar without a field, and a count without any button stands alone. `Search` counts for nothing (not in `AnyActive`, not in the addresses). Nothing to do for an app that does not use it: the default draws what the toolbar drew.
+
+### Fixed
+
+- **A title that is too long for the breadcrumb ends in dots** (`SHELL-08`) instead of being cut off, and so does a crumb that is no link. Where the bar has no room the longest names give way first, so a long title no longer squeezes the links before it (on a phone they ran into the slash). An app that has rules of its own for `.mat-crumbs li` because of this can take them out.
+- **Razor helpers: an attribute that is empty counts as not given** (docs/RAZOR.md). Razor hands the null of `save="@(may ? "Speichern" : null)"` on as an empty text, and the helpers took that for a value. `<mat-buttons>`: an empty `save` drew a button without a name, `back` one without an address, with an empty `delete-confirm` **Delete went ahead without asking**, and an empty `save-icon` ended the page with an error. `<mat-tab>`: so did an empty `icon`. `<mat-field>`: an empty `pattern` refused every entry, `swatches` took the swatches away, `id` cut the label off its field, `label` and `hint` drew an empty element, `msg-required` and the `placeholder` of a select lost their default. Each of them now does what the missing attribute does. An empty `show-value` (while the other field is empty) and an empty `href` of a tab (this page) are values and stay. Nothing to do for an app.
+- **Razor helpers:** `<mat-table>`, `<mat-tabs>` and `<mat-tab>` keep the `class` the page gives them beside the toolkit's; it was lost.
+
+## [0.21.0] - 2026-12-24
+### Added
+
+- **A page that loads, in the window of a shell** (docs/PLATFORM.md "A page that loads"): a page in the frame of a shell (MatOS) tells it when it leaves for the next page (`mat-app-loading`, only to the shell that said `mat-shell-hello`), so its window shows the loading bar also for an app of another origin. Nothing to do for an app; outside a frame nothing happens.
+
+## [0.20.0] - 2026-12-23
+### Added
+
+- **Charts** (`TABLE-06`, docs/ADOPTING.md section 4): `<figure class="mat-chart" data-chart="bar|line|ring">` with a title and one `table.mat-chart__data` is drawn as bars (side by side or `data-stacked`, values below zero downwards), lines (`data-area`) or a ring with its sum in the middle. The table is the only source and stays in the page: a screen reader reads it, a button shows it in place of the drawing, and without the script it is what there is. A running period (`data-partial` on its row) is drawn in the tint; `data-unit` and `data-chart-max` are for the axis. The pointer, a tap or the arrow keys choose a category, its values stand in a line under the drawing. New: `MatUi.chart.init / refresh / table`, the event `mat:chart-select`, the texts `data-ch-<name>` on `<html>`, the component properties `--mat-chart-height` and `--mat-chart-bar-gap`. Nothing changes for an app that has no `mat-chart`.
+- **Saved views and columns of a list** (`LIST-19`, docs/ADOPTING.md section 4): `<nav class="mat-views" data-views>` is a row above the toolbar with a link per saved view (`mat-views__item`, `is-active`, `is-changed`, a count as a badge) and the buttons Save view, New view and Views at its end; the dialogs are the ones the toolkit has (`mat-dialog` with a `mat-itemlist` that is reordered by its handles). The row scrolls in itself, up to 600 px its buttons are icons. The app keeps the views, the script stores nothing. New: `MatUi.views.init`, the component property `--mat-views-gap`; `mat-list` puts the row first (`LIST-05`). A handle that is the first child of a `mat-item__row` stands in front of the name.
+- **Razor helpers:** the partials `_MatViews` (`SavedViewsModel`, `SavedView`) and `_MatColumns` (`ColumnsModel`, `ColumnChoice`), `ToolbarModel.ColumnsDialogId` (the button Columns; null, the default, draws what the toolbar drew) and `ListQuery.Columns`; the texts `Views.*` and `Columns.*` of `UiTexts`. Nothing to do for an app that does not use them.
+- **A preview beside a list** (`LIST-20`, docs/ADOPTING.md section 4): `<div class="mat-split" data-split>` holds the list (`mat-split__list`) and an `aside.mat-split__pane`. From 1200 px a click on a row loads its `data-split-url` (a piece of HTML of the same origin) into the preview, marks the row and writes `?sel=<data-split-key>` into the address; the arrow keys choose the next row, Enter opens the page of the item, Escape gives the list the whole width. Every row stays a link, and under 1200 px it is nothing else. API `MatUi.split` (`init`, `open`, `close`, `current`), events `mat:split-select` (cancelable), `mat:split-loaded` and `mat:split-close`, texts `data-sp-<name>`, properties `--mat-split-pane` and `--mat-split-gap`. In the compact density the preview is as tight as a card and a dialog. Nothing to do for an app that does not use it.
+- **Printing** (`SHELL-23`, docs/ADOPTING.md section 4d): a printed page is its content in the light colours on white, without the menu (open or folded), the header bar with its open tabs, the toolbar, the pagination, buttons and the footer; tables keep their columns and repeat their head on every page. `mat-no-print` and `mat-print-only` for the rest, `data-print` and `data-print="#id"` on a button, `MatUi.print(target)`. An app can delete its own print styles for the frame.
+
+### Changed
+
+- **Paper no longer gets the layout of a phone:** the tables that become cards, the columns with `mat-hide-sm` and the table of a chart changed under 720 px on every medium, so an A4 page got cards. These blocks now say `@media screen and (max-width: 720px)`. On a screen nothing changes.
+
+## [0.19.0] - 2026-12-22
+### Added
+
+- **Open things as tabs in the header bar** (`SHELL-21`): `mat-worktabs` with `data-worktabs`, for connections, documents and terminals that stay open. A tab (`mat-worktab`) has an icon, a name, a dot for its state (`mat-worktab__state--ok`, `--warn`, `--error`, `--busy`, with the words for screen readers inside) and an X; the start page is `mat-worktab--fixed`. One tab stop, the arrow keys walk, Enter opens, Delete and a middle click close; the tabs shrink, then the strip scrolls and the tab in front stays in view. The bar is a `mat-topbar--tabs`; `mat-topbar__tools` (with `mat-topbar__sep`) holds what the thing in front can do. Events `mat:worktab-select` and `mat:worktab-close` (both cancelable), API `MatUi.worktabs.select / close`, properties `--mat-worktabs-*`.
+- **The menu folded to its icons** (`SHELL-22`): a button `mat-topbar__fold` with `data-nav-fold` in the header bar, `data-nav="rail"` on `<html>`, remembered per app and set by `matui.boot.js` before the page is drawn. Items keep their name for screen readers and get it as a tooltip, a count that asks for attention becomes a dot, a parent unfolds the menu. Only from 901 px on. Event `mat:nav-fold`, API `MatUi.nav.fold(true | false)` and `.folded()`, property `--mat-nav-rail-width`. An app that wants it copies the new `matui.boot.js` as well.
+- **A search field and a tree in the menu** (`LIST-17`): `mat-nav__find` and `mat-tree--nav`, for folders the user made (servers, notebooks): a tree view in the rows of the menu.
+- **A tile and quiet actions in a table** (`LIST-09`): `mat-item__tile` works at the start of a `mat-table__name`, `data-colour` tints a tile with a colour of its own (`COLOR-10`), and `mat-table__actions--quiet` shows the actions on the row of the mouse or the focus (a touch screen always shows them).
+- **A divider with a word** ("or", between two ways to sign in): `mat-divider mat-divider--text` around a `span`.
+
+### Changed
+
+- **The compact density (`data-density="compact"`) is complete again** (docs/ADOPTING.md 2b). Since 0.11.0 it only knew the menu, the top bar, the controls and the table; everything that came with or after it kept the air of the default look. With a **mouse** now also: the headings (page title 22 px instead of 26, or 28 in the looks), the gaps of a page, a section and a list, cards (16 px, head 10 px), the toolbar (48 px high), table rows with buttons (no higher than their text), tabs, lists of rows (lead 32 px, rows from 38 px), list groups, trees (32 px), forms, settings and choices, alerts, empty lists, key figures, accordions, dialogs, the options of a picker, the calendar (days of 32 px), the time columns and the menu switcher. A field of chips (tags) is as high as the fields beside it. A touch screen, and an app without the attribute, look as before; the properties `--mat-*` an app sets and the variants (`--sm`, `--lg`, `--compact`) still win. An app with `data-density="compact"` gets it by copying the files.
+
+### Fixed
+
+- In the compact density `mat-avatar--sm`, `--lg` and `--xl` were all 28 px, and so was the avatar at the start of a row (`mat-item__lead`): the rule for the avatar in the menu had more weight than the sizes. They are 26, 56, 88 and 32 px now.
+- The chevron of an open parent in the menu stood right after its label when its children carry badges (the hidden sum took its place at the end of the row). It stands at the end again.
+
+## [0.18.1] - 2026-12-12
+### Fixed
+
+- **Razor helpers:** `Choice` has its constructor `Choice(value, label, hint)` and its `Deconstruct` with three values again, beside the new ones with `Colour`. 0.18.0 had changed their binary signature, so a library compiled against 0.16 or 0.17 (MatCloud's modules from their products) failed with a `MissingMethodException` on a page with choices. Nothing to do for an app.
+
+## [0.18.0] - 2026-12-12
+### Added
+
+- **The Razor helpers speak German and English** (docs/RAZOR.md, "Languages"): every text of the helpers, the partials, the defaults of the models, the dates, the numbers and the sizes comes from `UiTexts`, chosen by the request's UI culture; a host without a culture (or with a language that has no texts) gets the fallback language, German, so what an app drew stays byte for byte as it was. An app overrides a text or adds a language without a copy of the toolkit (`services.AddMatUiTexts(t => t.Set("en", "Toolbar.Filter", "Filters"))`, `UiTexts.Add`) or fixes the language (`t.Language`). `UiHtml.Text(key, args)` writes a text into a page. Nothing to do for an app that stays German.
+- New kinds of `<mat-field>`: `picker` (the select picker with a search: `multiple`, `select-all`, `clearable`, `create-url`, `suggest-url`), `tags` (a field of chips with its options as suggestions: `max`, `strict`), `colour` (`swatches`), `date-picker` and `time-picker` (the toolkit's pickers instead of the browser's fields, FORM-15: an optional one can be cleared; `min`, `max`, `step`), `otp` (a code of `length` digits, FORM-19) and `tel`; `min`, `max`, `step` and `pattern` on an input; `picker="…"` for more options of a toolkit picker as data attributes; `Choice` takes a `Colour` (the dot of a colour a user chose, COLOR-10). The kinds `date`, `time` and `select` draw what they drew.
+
+## [0.17.0] - 2026-12-12
+### Added
+
+- **Razor helpers** (docs/RAZOR.md): `<mat-tabs label>` with `<mat-tab href active icon>`, the tab bar of an item whose tabs are pages (a `nav` named by its label, `mat-tab is-active` with `aria-current="page"` on the current one), as MatCloud's pages drew it; `UiHtml.Bytes` (a size in German: `1,4 MB`, the unit held by a no-break space); and `UiAssets`, the addresses of the package's own files under `/_content/MatUi/` (the CSS parts in the order of the bundle, then `matui-razor.css`, the script, the boot script, the sprite), so an app that takes the package links them instead of keeping a copy of the toolkit (without Studio data the parts in this order are what `matui.css` joins). Nothing to do for an app that copies the toolkit.
+
+## [0.16.0] - 2026-12-12
+### Added
+
+- **The Razor helpers for the .NET apps** (docs/RAZOR.md), namespace `MatUi.Razor`, and `src/MatUi` as the NuGet package **`MatUi`** (GitHub Packages, the version of the toolkit): the tag helpers `<mat-field>` (every kind of field with its label, hint and the error of the server), `<mat-buttons>` (the row under a form: save, back, own buttons, gap, delete) and `<mat-table>` (wrapper and caption), the partials `_MatToolbar`, `_MatPager`, `_MatEmpty` and `_MatFormSummary` with their models (`ToolbarModel`, `FilterField`, `SortOption`, `ViewOption`, `PagerModel`, `EmptyStateModel`, `Choice`, `ListQuery`), `UiHtml` (`Icon`, `Initials`, `Number`), `UiDates` and the page base `UiPageModel` (Flash, Back, AddError). They draw the markup of the catalogue, as MatCloud's pages drew it; MatCloud's modules from their products take them instead of a copy. Nothing to do for an app that copies the toolkit.
+- `css/matui-razor.css`: the few styles of the helpers' markup that `matui.css` does not have, served with the package at `/_content/MatUi/css/matui-razor.css` (not part of the bundle): `mat-btn-row--form` and `mat-btn--collapse` (on a phone the back and delete buttons of a form row show their icon only, a row of five or more the first one too) and `mat-toolbar__views` (the views switch at the end of a toolbar). An app that uses the helpers links it after its `matui.css`.
 
 ## [0.15.1] - 2026-12-12
 ### Changed

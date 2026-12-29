@@ -33,6 +33,9 @@ public static partial class MatCapabilities
     public const string WebRoute = "web.route";
     public const string OfficeEdit = "office.edit";
 
+    /// <summary>An account of MatCloud (docs/CLOUD.md section 4): optional; today the app connects itself (<see cref="MatCloudConnection"/>), later a broker may bind it.</summary>
+    public const string CloudAccount = "cloud.account";
+
     /// <summary>The notifications of the broker (MatOS): the app hands them to its notification center (docs/PLATFORM.md "notify").</summary>
     public const string Notify = "notify";
 

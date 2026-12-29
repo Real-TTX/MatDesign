@@ -51,6 +51,9 @@ public sealed class ToolbarModel
     /// <summary>The views a list can be shown in (list and gallery); empty for a list that has only one.</summary>
     public IReadOnlyList<ViewOption> Views { get; init; } = [];
 
+    /// <summary>The id of the dialog "Columns" (<c>_Columns</c>): the toolbar has a button that opens it (LIST-19).</summary>
+    public string? ColumnsDialogId { get; init; }
+
     public string? View { get; init; }
 
     /// <summary>Query values that are neither search, filter nor sort (for example the id of an app) and must survive an "Apply".</summary>

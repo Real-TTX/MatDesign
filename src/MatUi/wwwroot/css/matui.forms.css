@@ -9,6 +9,11 @@
    so the layout does not jump when it appears. */
 .mat-form { display: flex; flex-direction: column; gap: var(--mat-space-4); }
 .mat-form__grid { display: grid; gap: var(--mat-space-4) var(--mat-space-5); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+/* Density compact with a mouse: less air between the fields */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-form { gap: var(--mat-space-3); }
+  :where(:root[data-density="compact"]) .mat-form__grid { gap: var(--mat-space-3) var(--mat-space-4); }
+}
 .mat-form__grid > .mat-field--full, .mat-form__grid > .mat-btn-row, .mat-form__grid > .mat-alert, .mat-form__grid > h2, .mat-form__grid > h3 { grid-column: 1 / -1; }
 @media (max-width: 700px) { .mat-form__grid { grid-template-columns: minmax(0, 1fr); } }
 
@@ -286,6 +291,10 @@ input[type="file"].mat-input { padding: 6px; }
   cursor: pointer;
   transition: border-color var(--mat-dur-fast) var(--mat-ease), background var(--mat-dur-fast) var(--mat-ease);
 }
+/* Density compact with a mouse: a choice with the padding of a card */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-choice { gap: 10px; padding: var(--mat-space-3); }
+}
 .mat-choice input { flex: none; width: var(--mat-check-size, 18px); height: var(--mat-check-size, 18px); margin: 2px 0 0; accent-color: var(--mat-accent); cursor: pointer; }
 .mat-choice:hover { border-color: color-mix(in srgb, var(--mat-accent) 40%, var(--mat-border-strong)); }
 .mat-choice:has(input:checked) { border-color: var(--mat-accent); background: var(--mat-accent-soft); }
@@ -470,6 +479,10 @@ input[type="file"].mat-input { padding: 6px; }
 .mat-form--inline > .mat-field { flex: 1 1 9rem; }
 .mat-form--inline > .mat-field--auto { flex: 0 0 auto; }
 .mat-form__section { display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); gap: var(--mat-space-6); padding: var(--mat-space-6) 0; border-top: 1px solid var(--mat-border); }
+/* Density compact with a mouse: sections closer */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-form__section { gap: var(--mat-space-5); padding: var(--mat-space-4) 0; }
+}
 .mat-form__section:first-child { border-top: 0; padding-top: 0; }
 .mat-form__section-head { display: flex; flex-direction: column; gap: var(--mat-space-1); }
 .mat-form__section-head p { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
@@ -477,6 +490,10 @@ input[type="file"].mat-input { padding: 6px; }
 
 /* ---- A setting: what it is and what it does on the left, the switch on the right ---- */
 .mat-setting { display: flex; align-items: center; justify-content: space-between; gap: var(--mat-space-4); padding: var(--mat-space-3) 0; border-bottom: 1px solid var(--mat-border); }
+/* Density compact with a mouse: a setting closer to the next one */
+@media (pointer: fine) {
+  :where(:root[data-density="compact"]) .mat-setting { padding: var(--mat-space-2) 0; }
+}
 .mat-setting:last-child { border-bottom: 0; }
 .mat-setting__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
 .mat-setting__text small { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }

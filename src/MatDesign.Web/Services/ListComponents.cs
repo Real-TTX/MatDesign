@@ -8,6 +8,9 @@ internal static class ListComponents
 {
     private static string I(string name, string? extraClass = null) => ComponentCatalog.Icon(name, extraClass);
 
+    /// <summary>A piece of markup that stands deeper in the code of an example.</summary>
+    private static string Indent(string html, int spaces) => string.Join("\n", html.Split('\n').Select(l => new string(' ', spaces) + l.TrimEnd('\r')));
+
     /// <summary>The arrow of a row that opens something.</summary>
     private static string Chev => I("chevron-right", "mat-item__chevron");
 
@@ -682,6 +685,300 @@ internal static class ListComponents
                 "A handle works with the pointer (the row follows it and the others make room), and with the keyboard: Space or Enter picks up and drops, the arrow keys, Home and End move, Escape cancels, Tab drops. A live region says what happens: \"Morning picked up, position 1 of 5\".",
                 "`mat:reorder` is sent on the row when it is dropped in another place: `detail.order` is the keys of all rows in their new order (`data-item-key`, else the id, else the title), `detail.from` and `detail.to` the positions. Nothing is sent when the order has not changed.",
                 "With reduced motion the rows do not slide into place and the transitions of the sliding row stop (A11Y-05). Touch: the handle and the options are at least as high as the row, which is 48 px or more (MOBILE-04); the handle does not scroll the page, the rest of the row does.",
+            ]),
+
+        new("views", "Saved views", "Lists and data", "filter",
+            "A row above the toolbar with a link for every saved view of the list and the number of its items, and two dialogs: save the list as a new view, and order, rename or delete the views.",
+            ["LIST-19", "LIST-05", "LIST-15", "DIALOG-02", "DIALOG-04", "FORM-11", "COLOR-04", "MOBILE-04", "A11Y-02"],
+            [
+                new("Views with their counts, and the two dialogs", $"""
+                    <div class="mat-list">
+                      <nav class="mat-views" id="sv-views" aria-label="Views of the invoices" data-views>
+                        <div class="mat-views__list">
+                          <a class="mat-views__item" href="#"><span>All</span> <span class="mat-badge mat-badge--soft">433</span></a>
+                          <a class="mat-views__item is-active" href="#" aria-current="page"><span>Open</span> <span class="mat-badge mat-badge--soft">13</span></a>
+                          <a class="mat-views__item" href="#"><span>Overdue</span> <span class="mat-badge mat-badge--error">3</span></a>
+                          <a class="mat-views__item" href="#"><span>Drafts</span> <span class="mat-badge mat-badge--warn">2</span></a>
+                          <a class="mat-views__item" href="#"><span>Paid</span></a>
+                        </div>
+                        <div class="mat-views__tools">
+                          <button type="button" class="mat-btn mat-btn--ghost mat-views__add" data-dialog-open="sv-new" aria-haspopup="dialog">{I("plus")}<span>New view</span></button>
+                          <button type="button" class="mat-btn mat-btn--ghost mat-views__manage" data-dialog-open="sv-manage" aria-haspopup="dialog">{I("settings")}<span>Views</span></button>
+                        </div>
+                      </nav>
+                      <div class="mat-toolbar" role="toolbar" aria-label="Invoices tools">
+                        <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn is-active">{I("sliders")}<span>Filter</span><span class="mat-badge">1</span></button>
+                        <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn">{I("sort")}<span>Sort</span></button>
+                        <span class="mat-toolbar__spacer"></span>
+                        <span class="mat-toolbar__info" aria-live="polite">13 of 433 invoices</span>
+                      </div>
+
+                      <dialog class="mat-dialog mat-dialog--sm" id="sv-new" aria-labelledby="sv-new-title">
+                        <form class="mat-dialog__form" method="post" action="/api/demo/views" data-validate novalidate>
+                          <div class="mat-dialog__head">{I("plus")}<h2 class="mat-dialog__title" id="sv-new-title">New view</h2><button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close">{I("x")}</button></div>
+                          <div class="mat-dialog__body mat-form">
+                            <div class="mat-field">
+                              <label class="mat-label" for="sv-new-name">Name <span class="mat-req" aria-hidden="true">*</span></label>
+                              <input class="mat-input" type="text" id="sv-new-name" name="name" maxlength="40" required autofocus autocomplete="off" data-msg-required="Please enter a name." aria-describedby="sv-new-name-error" />
+                              <span class="mat-error" id="sv-new-name-error" aria-live="polite"></span>
+                            </div>
+                            <div class="mat-field"><label class="mat-switch"><input type="checkbox" id="sv-new-shared" name="shared" value="true" /><span class="mat-switch__track"></span><span>Visible to everyone</span></label></div>
+                            <div class="mat-field"><label class="mat-switch"><input type="checkbox" id="sv-new-default" name="default" value="true" /><span class="mat-switch__track"></span><span>Open by default</span></label></div>
+                            <input type="hidden" name="status" value="open" />
+                          </div>
+                          <div class="mat-dialog__foot"><div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--primary">{I("save")}<span>Save</span></button><button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button></div></div>
+                        </form>
+                      </dialog>
+
+                      <dialog class="mat-dialog" id="sv-manage" aria-labelledby="sv-manage-title">
+                        <form class="mat-dialog__form" method="post" action="/api/demo/views" data-validate novalidate>
+                          <dialog class="mat-dialog mat-dialog--sm" id="sv-rename-open" aria-labelledby="sv-rename-open-title">
+                            <div class="mat-dialog__form">
+                              <div class="mat-dialog__head">{I("edit")}<h2 class="mat-dialog__title" id="sv-rename-open-title">Rename</h2><button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close">{I("x")}</button></div>
+                              <div class="mat-dialog__body mat-form"><div class="mat-field"><label class="mat-label" for="sv-rename-open-name">Name <span class="mat-req" aria-hidden="true">*</span></label><input class="mat-input" type="text" id="sv-rename-open-name" name="rename[open]" value="Open" maxlength="40" required autofocus autocomplete="off" data-msg-required="Please enter a name." /><span class="mat-error" aria-live="polite"></span></div></div>
+                              <div class="mat-dialog__foot"><div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--primary">{I("save")}<span>Save</span></button><button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button></div></div>
+                            </div>
+                          </dialog>
+                          <dialog class="mat-dialog mat-dialog--sm" id="sv-rename-overdue" aria-labelledby="sv-rename-overdue-title">
+                            <div class="mat-dialog__form">
+                              <div class="mat-dialog__head">{I("edit")}<h2 class="mat-dialog__title" id="sv-rename-overdue-title">Rename</h2><button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close">{I("x")}</button></div>
+                              <div class="mat-dialog__body mat-form"><div class="mat-field"><label class="mat-label" for="sv-rename-overdue-name">Name <span class="mat-req" aria-hidden="true">*</span></label><input class="mat-input" type="text" id="sv-rename-overdue-name" name="rename[overdue]" value="Overdue" maxlength="40" required autofocus autocomplete="off" data-msg-required="Please enter a name." /><span class="mat-error" aria-live="polite"></span></div></div>
+                              <div class="mat-dialog__foot"><div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--primary">{I("save")}<span>Save</span></button><button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button></div></div>
+                            </div>
+                          </dialog>
+                          <div class="mat-dialog__head">{I("settings")}<h2 class="mat-dialog__title" id="sv-manage-title">Views</h2><button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close">{I("x")}</button></div>
+                          <div class="mat-dialog__body">
+                            <ul class="mat-itemlist mat-itemlist--inset" aria-labelledby="sv-manage-title" data-itemlist data-reorder>
+                              <li class="mat-itemlist__group">
+                                <ul class="mat-itemlist__items">
+                                  <li class="mat-item" data-item-key="all"><div class="mat-item__row"><div class="mat-item__main"><span class="mat-item__body"><span class="mat-item__title">All</span></span></div></div></li>
+                                </ul>
+                              </li>
+                              <li class="mat-item" data-item-key="open">
+                                <div class="mat-item__row">
+                                  <button type="button" class="mat-item__handle" aria-label="Move Open" data-tip="Move">{I("menu")}</button>
+                                  <div class="mat-item__main"><span class="mat-item__body"><span class="mat-item__title">Open</span><span class="mat-item__text">Default</span></span></div>
+                                  <input type="hidden" name="order" value="open" />
+                                  <div class="mat-item__aside">
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-dialog-open="sv-rename-open" aria-haspopup="dialog" aria-label="Rename Open" data-tip="Rename">{I("edit")}</button>
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon" name="delete" value="open" formnovalidate aria-label="Delete Open" data-tip="Delete" data-confirm="Delete the view “Open”?" data-confirm-danger data-confirm-ok="Delete">{I("trash")}</button>
+                                  </div>
+                                </div>
+                              </li>
+                              <li class="mat-item" data-item-key="overdue">
+                                <div class="mat-item__row">
+                                  <button type="button" class="mat-item__handle" aria-label="Move Overdue" data-tip="Move">{I("menu")}</button>
+                                  <div class="mat-item__main"><span class="mat-item__body"><span class="mat-item__title">Overdue</span><span class="mat-item__text">for everyone</span></span></div>
+                                  <input type="hidden" name="order" value="overdue" />
+                                  <div class="mat-item__aside">
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-dialog-open="sv-rename-overdue" aria-haspopup="dialog" aria-label="Rename Overdue" data-tip="Rename">{I("edit")}</button>
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon" name="delete" value="overdue" formnovalidate aria-label="Delete Overdue" data-tip="Delete" data-confirm="Delete the view “Overdue”?" data-confirm-danger data-confirm-ok="Delete">{I("trash")}</button>
+                                  </div>
+                                </div>
+                              </li>
+                            </ul>
+                          </div>
+                          <div class="mat-dialog__foot"><div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--primary">{I("check")}<span>Apply</span></button><button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button></div></div>
+                        </form>
+                      </dialog>
+                    </div>
+                    """, "In Razor the partial _MatViews draws this from a SavedViewsModel. The state of the list goes along as hidden fields; the app keeps the views. All belongs to the app, so it has no handle and cannot be renamed or deleted."),
+                new("A view that has been changed", $"""
+                    <div class="mat-list">
+                      <nav class="mat-views" aria-label="Views of the offers" data-views>
+                        <div class="mat-views__list">
+                          <a class="mat-views__item" href="#"><span>All</span> <span class="mat-badge mat-badge--soft">87</span></a>
+                          <a class="mat-views__item is-active is-changed" href="#" aria-current="page"><span>Waiting for an answer</span> <span class="mat-badge mat-badge--soft">9</span> <span class="mat-sr-only">changed</span></a>
+                        </div>
+                        <div class="mat-views__tools">
+                          <form class="mat-views__save" method="post" action="/api/demo/views">
+                            <input type="hidden" name="view" value="waiting" />
+                            <input type="hidden" name="status" value="sent" />
+                            <input type="hidden" name="q" value="Miller" />
+                            <button type="submit" class="mat-btn mat-btn--ghost">{I("save")}<span>Save view</span></button>
+                          </form>
+                        </div>
+                      </nav>
+                      <div class="mat-chips" role="group" aria-label="Applied tools">
+                        <span class="mat-chip">Search: Miller<a class="mat-chip__x" href="#" aria-label="Remove the search">{I("x")}</a></span>
+                      </div>
+                    </div>
+                    """, "The app compares the list with the view and says is-changed: a dot, the word for a screen reader and the button Save view, a form that sends the key of the view and the state of the list."),
+            ],
+            [
+                "The row is the first child of mat-list and stands above the toolbar, whatever the source order is (LIST-05). It is a nav with a name; each view is a link to an ordinary address of the list, so it can be bookmarked and survives a reload.",
+                "The view that is shown has is-active and aria-current=\"page\". It looks like a tab and takes the properties of the tabs (height, padding, line, weight); --mat-views-gap is the space between two views.",
+                "A count is a badge: mat-badge--soft, or --warn and --error for what needs a person. The name beside it says what is counted, never the colour alone (COLOR-04).",
+                "New view asks for a name of 40 characters at most (the focus is in it) and sends name, shared and default with the state of the list. Leave out Visible to everyone when the app has no shared views.",
+                "Views is one form: order comes once per row in the order of the rows, so a row that is moved with its handle (Space and the arrow keys, or the pointer) needs no script; rename[key] is the name, delete the key of the Delete button that was pressed.",
+                "Rename opens a small dialog, never a field in the row (LIST-01). Its Save sends the whole form; a name that was typed and cancelled is put back.",
+                "The views of the app itself stand first in a mat-itemlist__group: they have no handle, no Rename and no Delete, and nothing can be moved above them.",
+                "On a narrow screen the row scrolls in itself, the script brings the current view into sight (MatUi.views.init(root) after a change), and up to 600 px Save view, New view and Views show their icon only, 44 px on a touch screen.",
+                "The script keeps nothing: no view, no choice and no order is stored in the browser.",
+            ]),
+
+        new("columns", "Columns of a table", "Lists and data", "columns",
+            "A button in the toolbar opens a dialog with a row for every column: a check that shows or hides it and a handle that moves it. The choice is a part of the address of the list.",
+            ["LIST-19", "LIST-03", "LIST-15", "DIALOG-02", "TABLE-02", "A11Y-02"],
+            [
+                new("The button and the dialog", $"""
+                    <div class="mat-list">
+                      <div class="mat-toolbar" role="toolbar" aria-label="Customers tools">
+                        <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn">{I("sort")}<span>Sort</span></button>
+                        <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn" data-dialog-open="co-columns" aria-haspopup="dialog">{I("columns")}<span>Columns</span></button>
+                        <span class="mat-toolbar__spacer"></span>
+                        <span class="mat-toolbar__info" aria-live="polite">2 customers</span>
+                      </div>
+                      <div class="mat-table-wrap">
+                        <table class="mat-table">
+                          <caption class="mat-sr-only">Customers</caption>
+                          <thead><tr><th scope="col">Name</th><th scope="col">Town</th><th scope="col" class="mat-num">Open</th></tr></thead>
+                          <tbody>
+                            <tr><td data-label="Name">Miller Ltd</td><td data-label="Town">Leeds</td><td data-label="Open" class="mat-num">1,240.00</td></tr>
+                            <tr><td data-label="Name">Harbour Cafe</td><td data-label="Town">Hull</td><td data-label="Open" class="mat-num">0.00</td></tr>
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <dialog class="mat-dialog mat-dialog--sm" id="co-columns" aria-labelledby="co-columns-title">
+                        <form class="mat-dialog__form" method="get" action="/Components/columns">
+                          <div class="mat-dialog__head">{I("columns")}<h2 class="mat-dialog__title" id="co-columns-title">Columns</h2><button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-dialog__close" data-dialog-close aria-label="Close">{I("x")}</button></div>
+                          <div class="mat-dialog__body">
+                            <ul class="mat-itemlist mat-itemlist--inset" aria-labelledby="co-columns-title" data-itemlist data-reorder>
+                              <li class="mat-item" data-item-key="name">
+                                <div class="mat-item__row">
+                                  <button type="button" class="mat-item__handle" aria-label="Move Name" data-tip="Move">{I("menu")}</button>
+                                  <label class="mat-item__main"><span class="mat-item__lead"><input class="mat-item__check" type="checkbox" id="co-name" checked disabled /></span><span class="mat-item__body"><span class="mat-item__title">Name</span></span><span class="mat-item__end"><span class="mat-item__note">always shown</span></span></label>
+                                  <input type="hidden" name="cols" value="name" />
+                                </div>
+                              </li>
+                              <li class="mat-item" data-item-key="town">
+                                <div class="mat-item__row">
+                                  <button type="button" class="mat-item__handle" aria-label="Move Town" data-tip="Move">{I("menu")}</button>
+                                  <label class="mat-item__main"><span class="mat-item__lead"><input class="mat-item__check" type="checkbox" id="co-town" name="cols" value="town" checked /></span><span class="mat-item__body"><span class="mat-item__title">Town</span></span></label>
+                                </div>
+                              </li>
+                              <li class="mat-item" data-item-key="open">
+                                <div class="mat-item__row">
+                                  <button type="button" class="mat-item__handle" aria-label="Move Open" data-tip="Move">{I("menu")}</button>
+                                  <label class="mat-item__main"><span class="mat-item__lead"><input class="mat-item__check" type="checkbox" id="co-open" name="cols" value="open" checked /></span><span class="mat-item__body"><span class="mat-item__title">Open</span></span></label>
+                                </div>
+                              </li>
+                              <li class="mat-item" data-item-key="last">
+                                <div class="mat-item__row">
+                                  <button type="button" class="mat-item__handle" aria-label="Move Last invoice" data-tip="Move">{I("menu")}</button>
+                                  <label class="mat-item__main"><span class="mat-item__lead"><input class="mat-item__check" type="checkbox" id="co-last" name="cols" value="last" /></span><span class="mat-item__body"><span class="mat-item__title">Last invoice</span></span></label>
+                                </div>
+                              </li>
+                            </ul>
+                          </div>
+                          <div class="mat-dialog__foot"><div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--primary">{I("check")}<span>Apply</span></button><button type="button" class="mat-btn mat-btn--secondary" data-dialog-close>Cancel</button><span class="mat-btn-row__spacer"></span><a class="mat-btn mat-btn--ghost mat-btn--end" href="#">Reset</a></div></div>
+                        </form>
+                      </dialog>
+                    </div>
+                    """, "In Razor the partial _MatColumns draws the dialog from a ColumnsModel, and _MatToolbar the button when its ColumnsDialogId is set."),
+            ],
+            [
+                "The form is a GET. Every ticked check sends cols in the order of the rows, so the address is the choice (cols=name&cols=open&cols=town) and a row that was moved needs no script. ListQuery.Columns reads that form and cols=name,open,town, the shorter one for a link.",
+                "The column that names the row is always there: its check is ticked and disabled, and a hidden field with the same value sends it. It can still be moved.",
+                "A key the list does not know is dropped, and without a known key the list shows its own columns. Reset is the address of the list without cols.",
+                "On a phone, where a row is a card, the choice says which values the card shows and in which order (TABLE-02).",
+                "The rest of the state (search, filters, sort, the saved view) goes along as hidden fields, without the page: a list with other columns starts at its first page.",
+            ]),
+
+        new("split", "List with a preview", "Lists and data", "columns",
+            "A list and beside it a read-only preview of the chosen row. Every row stays a link to its own page: on a wide window a click shows the preview, on a narrow one it opens the page.",
+            ["LIST-20", "LIST-01", "LIST-05", "LIST-09", "TABLE-05", "A11Y-02", "A11Y-08", "MOBILE-01", "SHELL-23"],
+            [
+                new("A table with a preview", $"""
+                    <div class="mat-split" data-split>
+                      <div class="mat-split__list mat-list">
+                        <div class="mat-toolbar" role="toolbar" aria-label="Documents tools">
+                          <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn">{I("sliders")}<span>Filter</span></button>
+                          <span class="mat-toolbar__spacer"></span>
+                          <span class="mat-toolbar__info" aria-live="polite">3 documents</span>
+                        </div>
+                        <div class="mat-table-wrap">
+                          <table class="mat-table">
+                            <caption class="mat-sr-only">Documents</caption>
+                            <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col" class="mat-hide-sm">Date</th></tr></thead>
+                            <tbody>
+                              <tr class="is-selected" aria-current="true" data-split-key="quarterly-report" data-split-url="/api/demo/preview?item=quarterly-report&amp;pane=sp-table">
+                                <td class="mat-table__primary" data-label="Name"><a href="#split">Quarterly report</a></td>
+                                <td data-label="Status"><span class="mat-pill mat-pill--ok">Done</span></td>
+                                <td data-label="Date" class="mat-mono mat-nowrap mat-hide-sm">2026-09-28</td>
+                              </tr>
+                              <tr data-split-key="insurance-policy" data-split-url="/api/demo/preview?item=insurance-policy&amp;pane=sp-table">
+                                <td class="mat-table__primary" data-label="Name"><a href="#split">Insurance policy</a></td>
+                                <td data-label="Status"><span class="mat-pill mat-pill--warn">Review</span></td>
+                                <td data-label="Date" class="mat-mono mat-nowrap mat-hide-sm">2026-09-21</td>
+                              </tr>
+                              <tr data-split-key="tax-return-2025" data-split-url="/api/demo/preview?item=tax-return-2025&amp;pane=sp-table">
+                                <td class="mat-table__primary" data-label="Name"><a href="#split">Tax return 2025</a></td>
+                                <td data-label="Status"><span class="mat-pill mat-pill--error">Failed</span></td>
+                                <td data-label="Date" class="mat-mono mat-nowrap mat-hide-sm">2026-09-09</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                      <aside class="mat-split__pane" id="sp-table" aria-label="Preview">
+                    {Indent(SplitDemo.Fragment(SplitDemo.Find("quarterly-report")!, "#split", "sp-table"), 4)}
+                      </aside>
+                    </div>
+                    """, "Click a row, or walk through the rows with the arrow keys; Enter opens the page, Escape closes the preview. The first preview is in the page as the server draws it for ?sel=quarterly-report. Under 1200 px there is only the list."),
+                new("Rows with a preview", $"""
+                    <div class="mat-split" data-split data-split-param="document">
+                      <div class="mat-split__list mat-list">
+                        <ul class="mat-itemlist mat-itemlist--inset" aria-label="Latest documents">
+                          <li class="mat-item" data-split-key="lease-agreement" data-split-url="/api/demo/preview?item=lease-agreement&amp;pane=sp-rows">
+                            <a class="mat-item__main" href="#split"><span class="mat-item__lead">{I("file-text")}</span><span class="mat-item__body"><span class="mat-item__title">Lease agreement</span><span class="mat-item__text">Contracts, 240 KB</span></span><span class="mat-item__end"><span class="mat-item__note">30 Aug</span></span></a>
+                          </li>
+                          <li class="mat-item is-selected" aria-current="true" data-split-key="meeting-notes" data-split-url="/api/demo/preview?item=meeting-notes&amp;pane=sp-rows">
+                            <a class="mat-item__main" href="#split"><span class="mat-item__lead">{I("file-text")}</span><span class="mat-item__body"><span class="mat-item__title">Meeting notes</span><span class="mat-item__text">Work, 22 KB</span></span><span class="mat-item__end"><span class="mat-item__note">19 Aug</span></span></a>
+                          </li>
+                          <li class="mat-item" data-split-key="warranty-card" data-split-url="/api/demo/preview?item=warranty-card&amp;pane=sp-rows">
+                            <a class="mat-item__main" href="#split"><span class="mat-item__lead">{I("file-text")}</span><span class="mat-item__body"><span class="mat-item__title">Warranty card</span><span class="mat-item__text">Family, 38 KB</span></span><span class="mat-item__end"><span class="mat-item__note">3 Aug</span></span></a>
+                          </li>
+                        </ul>
+                      </div>
+                      <aside class="mat-split__pane" id="sp-rows" aria-label="Preview">
+                    {Indent(SplitDemo.Fragment(SplitDemo.Find("meeting-notes")!, "#split", "sp-rows"), 4)}
+                      </aside>
+                    </div>
+                    """, "data-split-param names the parameter of the address, here ?document=: two lists on one page need two names."),
+                new("Nothing chosen yet", $"""
+                    <div class="mat-split" data-split data-split-param="contract">
+                      <div class="mat-split__list mat-list">
+                        <ul class="mat-itemlist mat-itemlist--inset" aria-label="Contracts">
+                          <li class="mat-item" data-split-key="insurance-policy" data-split-url="/api/demo/preview?item=insurance-policy">
+                            <a class="mat-item__main" href="#split"><span class="mat-item__body"><span class="mat-item__title">Insurance policy</span><span class="mat-item__text">Contracts, 188 KB</span></span></a>
+                          </li>
+                          <li class="mat-item" data-split-key="lease-agreement" data-split-url="/api/demo/preview?item=lease-agreement">
+                            <a class="mat-item__main" href="#split"><span class="mat-item__body"><span class="mat-item__title">Lease agreement</span><span class="mat-item__text">Contracts, 240 KB</span></span></a>
+                          </li>
+                        </ul>
+                      </div>
+                      <aside class="mat-split__pane" id="sample-preview" aria-label="Preview">
+                        <div class="mat-empty">
+                          <span class="mat-empty__icon">{I("file-text")}</span>
+                          <div class="mat-empty__title">Choose a row to see it here.</div>
+                        </div>
+                      </aside>
+                    </div>
+                    """, "Draw the split with is-closed instead when the list should have the whole width until a row is chosen."),
+            ],
+            [
+                "A row is a tr or a li.mat-item with data-split-url (the address of a piece of HTML of the same origin; another origin is refused) and data-split-key. Its link stays the ordinary link to the page of the item, in mat-table__primary or mat-item__main (LIST-09).",
+                "The answer is the header mat-split__head (the title mat-split__title, the link mat-split__open, a button with data-split-close) and what follows it: mat-split__actions (one row of buttons), mat-split__body and mat-split__side (facts: at the right from 1500 px, below the content under that).",
+                "It may also be a whole page with a mat-split__pane in it. An answer without the header, such as the page of a sign-in, is shown as an error with the link to the page.",
+                "The preview is read only (LIST-20): links, buttons that lead to a page and forms with exactly one action, never a field to edit. Editing stays on the page of the item (LIST-01).",
+                "The choice is written into the address (?sel=key). The server reads it, marks the row with is-selected and aria-current=\"true\" and draws the preview into the page, so a reload and a link show the same without the script.",
+                "With the focus on a row the arrow keys choose the row above or below; the preview follows after 120 ms, and an answer that was overtaken is dropped.",
+                "The focus stays in the list, and a live region says that the preview loads and what it shows (A11Y-08). Escape gives the list the whole width.",
+                "A click with Ctrl, Cmd or Shift, the middle button and Enter do what a link does, and so does every other control of the row.",
+                "Straight in mat-page the split is as high as the room under the page head, elsewhere it has a height of its own; the toolbar and the pagination stay while the rows between them scroll.",
+                "mat:split-select is sent before the preview is loaded; preventDefault() means the page fills it itself. mat:split-loaded and mat:split-close follow. MatUi.split.open(split, key), close(split) and current(split) do the same from code.",
             ]),
     ];
 }
