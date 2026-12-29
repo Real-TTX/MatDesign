@@ -280,7 +280,8 @@ line here.
 
 ## 0.5.10
 
-- On Linux a window with its own title bar (`UseOwnTitleBar`) has no second one of the window manager: it draws a line around itself and has edges to drag. Nothing to do for a program but copy the files.
+- On Linux a window with its own title bar (`UseOwnTitleBar`) has no second one of the window manager: it draws a line around itself and has edges to drag. A notification goes to its corner once more after the window manager
+  has placed it. Nothing to do for a program but copy the files.
 - `MatSingleInstance` of 0.5.3, which MatTalk already carries.
 
 ## 0.5.1
