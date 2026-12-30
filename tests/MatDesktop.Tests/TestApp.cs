@@ -108,6 +108,16 @@ internal static class Ui
     }
 
     /// <summary>
+    /// The loop of the dispatcher for a moment, where a program has it all the time: jobs run as they come, timers fire when they are due. <c>RunJobs</c> alone
+    /// looks at the timers only after a job it ran, so in a window at rest none ever fired.
+    /// </summary>
+    public static void RunFor(TimeSpan time)
+    {
+        using var end = new CancellationTokenSource(time);
+        Dispatcher.UIThread.MainLoop(end.Token);
+    }
+
+    /// <summary>
     /// The person goes to another window: what Windows does then is played here (WM_ACTIVATE, WM_KILLFOCUS), because a headless window is told nothing when another one is activated. The way back is
     /// <see cref="WindowBase.Activate"/>, which a headless window plays itself.
     /// </summary>

@@ -18,7 +18,7 @@ public sealed class WindowTests
         for (var i = 0; i < 200 && !condition(); i++)
         {
             Ui.Settle(window);
-            Thread.Sleep(5);
+            Ui.RunFor(TimeSpan.FromMilliseconds(5));
         }
 
         Assert.True(condition(), "the window did not get there");
