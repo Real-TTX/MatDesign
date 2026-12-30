@@ -165,6 +165,17 @@ public static class MatText
         ["form.gradientHint"] = "Click the bar to add a colour.",
         ["form.ready"] = "Templates",
         ["form.nothing"] = "Nothing found.",
+
+        // a chart (MatChart)
+        ["chart.table"] = "Show as table",
+        ["chart.chart"] = "Show as chart",
+        ["chart.partial"] = "in progress",
+        ["chart.empty"] = "No values",
+        ["chart.category"] = "Category",
+        ["chart.keys"] = "The arrow keys go through the values.",
+        ["chart.thousand"] = "{0} k",
+        ["chart.million"] = "{0} m",
+        ["chart.billion"] = "{0} bn",
     };
 
     private static readonly Dictionary<string, string> De = new(StringComparer.Ordinal)
@@ -310,6 +321,16 @@ public static class MatText
         ["form.gradientHint"] = "Klick auf den Balken fügt eine Farbe hinzu.",
         ["form.ready"] = "Vorlagen",
         ["form.nothing"] = "Nichts gefunden.",
+
+        ["chart.table"] = "Als Tabelle zeigen",
+        ["chart.chart"] = "Als Diagramm zeigen",
+        ["chart.partial"] = "laufend",
+        ["chart.empty"] = "Keine Werte",
+        ["chart.category"] = "Kategorie",
+        ["chart.keys"] = "Die Pfeiltasten gehen durch die Werte.",
+        ["chart.thousand"] = "{0} Tsd.",
+        ["chart.million"] = "{0} Mio.",
+        ["chart.billion"] = "{0} Mrd.",
     };
 
     /// <summary>The texts in English, by key.</summary>

@@ -25,7 +25,7 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
 
 - **Copy, do not reference** (`CODE-03`). `node tools/matdesktop-copy.js <folder of the program's project>` writes the files into `<folder>/MatDesktop/`, each with the line
   `// MatDesktop <version> – a copy from MatDesign, do not edit here` (an XML comment in `.axaml`), a manifest `matdesktop.version` with the SHA-256 of each file, and removes the files of an
-  older copy. The version is `MatDesktopVersion` (0.9.5; its README lists what each version brought). **A program of two projects**, a core without a user interface and the program that references it, runs it
+  older copy. The version is `MatDesktopVersion` (0.10.0; its README lists what each version brought). **A program of two projects**, a core without a user interface and the program that references it, runs it
   twice: `<App>.Core --client` (the sign-in, the store of the key and a form as data) and `<App> --no-client` (everything else), so that no type is in both.
 - **Generated from MatUi, never by hand.** `node tools/desktop.js` writes `Tokens/MatTokens.g.cs` from `matui.tokens.css` (the colours of light and dark, the sizes, the type, the motion and
   the rules by which the accent tokens are derived) and `Themes/MatIcons.axaml` from the sprite (every symbol as a geometry `MatIcon.<name>`), and the same icons as plain segments for WinForms (`Tokens/MatIconPaths.g.cs`: MoveTo, LineTo, CubicTo, Close; a test holds them to the geometries). CI runs it and fails on a difference.
@@ -60,6 +60,7 @@ MatDesktop is to a desktop program what MatUi is to a web page: one Avalonia lib
   var content = new MatMasterDetail { Master = page, Detail = pane, IsDetailOpen = settings.ShowsDetails };
   content.DetailOpenChanged += (_, _) => settings.ShowsDetails = content.IsDetailOpen;
   ```
+- **A chart**: `MatChart` draws bars, lines or a ring from the values and the texts the program gives it, in the colours of the web chart; the same numbers are a table one click away.
 - **Signing in to a server** (`DESK-14`): `MatDeviceClient` goes the whole way (the server gives a code and a page, the browser opens, the program polls until the person has decided) and `MatTokenStore` keeps the key
   of this computer (DPAPI, the keychain; on Linux `IsProtected` is false and the program says so). Both need nothing but System, name no program and have no words of their own: every end is an `Outcome`,
   and the program has the sentence. The server has the two addresses `device/start` and `device/poll` under its API path (`BasePath`); an error is read from `code` (problem details) or from `error`.
