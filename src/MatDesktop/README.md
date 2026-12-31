@@ -49,7 +49,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.10.0 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.10.1 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia`, `Avalonia.Themes.Fluent` and `Avalonia.Desktop` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 
@@ -492,6 +492,13 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.10.1
+
+- On macOS and Linux second starts in the same moment all arrive (`MatSingleInstance`). Of two files opened at once one could be lost, and nobody was told: all ends of a pipe share one listening socket there. It closed after
+  each second start, and the others in its queue were gone, although `Knock` had said that they went out. Now the next end is open before the one that was taken closes. Windows never lost any and is as it was.
+
+To take it: copy again.
 
 ## 0.10.0
 
