@@ -18,6 +18,7 @@ rule means in practice. It is not part of the site or its image: this folder is 
 | The page of a program: title, sentence, message, toolbar, content, actions at the left and the pager at the right | `Controls/MatPage.cs`, `MatInfoBar.cs`, `MatActionBar.cs` | `DESK-12`, `FORM-01` |
 | The list: search and filters, the table in a card, the pager, the three joined for a list in memory | `Controls/MatListToolbar.cs`, `MatTable.cs`, `MatPager.cs`, `MatEntryList.cs` | `DESK-12`, `LIST-02`, `LIST-06`, `COLOR-08` |
 | A list with the details of the chosen entry beside it: the two columns, the pane with its head and its sections | `Controls/MatMasterDetail.cs`, `MatDetailPane.cs` | `DESK-15`, `LIST-20` |
+| Bars, lines and a ring with the same numbers as a table | `Controls/MatChart.cs`, `MatChartPlot.cs` | `COLOR-04`, `A11Y-10` |
 | The sign-in at a server in the browser, and the store of the key it gives (DPAPI on Windows, the keychain on macOS) | `Client/MatDeviceClient.cs`, `MatTokenStore.cs` (only System) | `DESK-14` |
 | The fields of a form with the error at its field, on the tab that opens for it | `Controls/MatFormFields.cs` | `DESK-12`, `FORM-03` |
 | What changes something that is being edited: a form as data and the view that draws it (sliders, numbers, choices, tiles, long lists with a search, colours with a wheel and gradients), its small parts for a row of options, pictures and icons that come from elsewhere, and orders to somebody who works slower than one drags | `Forms/MatFormModel.cs`, `MatHsv.cs`, `MatGradient.cs`, `MatOrders.cs` (only System), `Forms/MatFormView.cs`, `MatOptions.cs`, `MatColorPane.cs`, `MatPickList.cs`, `MatPictures.cs`, `MatSprite.cs` and the controls beside them | `DESK-02`, `DESK-08`, `A11Y-01` |
@@ -48,7 +49,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.9.5 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.10.1 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia`, `Avalonia.Themes.Fluent` and `Avalonia.Desktop` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 
@@ -225,6 +226,24 @@ The details are `DetailWidth` wide (420, at least 320) and drawn when the contro
 the menu on its rail (68) one of 1168. In less room `IsDetailAvailable` is false and the list is alone; `IsDetailOpen` keeps the choice, so the details are back in a wide window, and `DetailOpenChanged` does not come for it.
 A double click or Enter in the list opens the page at every width. F6 goes between the list and the details, Escape closes them (the next Escape is the window's), and the focus that was in them goes back to the
 chosen row. There is no splitter to drag, and nothing is edited in the details.
+
+### A chart
+
+`MatChart` is the content of a card. It draws what it is given: a value per label for the drawing, and the same value as the program writes it for everything a person reads. It adds nothing up and formats
+no value; only the marks of its axis are its own.
+
+```csharp
+var chart = new MatChart("Revenue per month")                                            // the name for a screen reader; the title belongs to the card
+{
+    Data = new MatChartData(MatChartKind.Bar, ["Jan", "Feb", "Mar"],
+        [new MatChartSeries("2026", [18400, 16900, 4200], ["18,400.00 €", "16,900.00 €", "4,200.00 €"]),
+         new MatChartSeries("2025", [15900, 17200, 18800], ["15,900.00 €", "17,200.00 €", "18,800.00 €"], IsComparison: true)]) { Partial = 2, Category = "Month" },
+};
+```
+
+The button at its foot shows the numbers as a table in the same place (`IsTable`). The pointer or the arrow keys choose a category, and the line at the foot says its values. A ring has one series, its legend has the
+texts, and its middle the `Total` the program gives it. More than four series, more than six parts and a ring with a part below zero cannot be told apart any more: they are the table alone. Before the first `Data` it is
+blank, without values it says so. The height is `PlotHeight` (220).
 
 ### Signing in to a server (DESK-14)
 
@@ -466,13 +485,26 @@ static void DrawIcon(Graphics g, string name, RectangleF box, Color colour)
 program "Matmon Agent", the computer `ANNA-PC`, version 1.4.2), in light and dark: the site shows them on the pages of Desktop and services (`matdesktop-*.png`). The window of a
 document program is the sample word processor "Writer" in German: `matdesktop-ribbon`, `-ribbon-narrow` (the groups shrunk), `-ribbon-keytips`, `-ribbon-insert` (with the contextual tab),
 `-ribbon-collapsed` and `matdesktop-backstage`, each `-light` and `-dark`. The pages are a made-up program "Example": `matdesktop-pages-list`, `-pages-form` (an error at its field),
-`-pages-today` (tiles, a message, an empty state), `-pages-narrow` (the list in a window of 880), `-pages-form-narrow` (the form at 390), `matdesktop-master-detail` (the list with its details in a window of 1360) and
+`-pages-today` (tiles, a message, an empty state), `-pages-narrow` (the list in a window of 880), `-pages-form-narrow` (the form at 390), `matdesktop-charts` (bars, lines, a ring, the table), `matdesktop-master-detail` (the list with its details in a window of 1360) and
 `-master-detail-narrow` (the same at 1180: the list alone), `-nav-groups` (the menu alone) and `-nav-rail`.
 
 ## Versions
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.10.1
+
+- On macOS and Linux second starts in the same moment all arrive (`MatSingleInstance`). Of two files opened at once one could be lost, and nobody was told: all ends of a pipe share one listening socket there. It closed after
+  each second start, and the others in its queue were gone, although `Knock` had said that they went out. Now the next end is open before the one that was taken closes. Windows never lost any and is as it was.
+
+To take it: copy again.
+
+## 0.10.0
+
+- `MatChart`: bars, lines and a ring in the content of a card, in the colours of MatUi's `mat-chart`, with the same numbers as a table one click away. `MatText` has its words (`chart.*`).
+
+Nothing of before changed. To take it: copy again.
 
 ## 0.9.5
 

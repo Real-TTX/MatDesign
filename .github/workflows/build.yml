@@ -98,7 +98,8 @@ jobs:
 
       - name: Test
         # The GitHubActions logger shows every failed test as an annotation of the run (and in the summary of a pull request).
-        run: dotnet test MatDesign.slnx -c Release --no-build --verbosity normal --logger GitHubActions
+        timeout-minutes: 25
+        run: dotnet test MatDesign.slnx -c Release --no-build --verbosity normal --logger GitHubActions --blame-hang-timeout 8m
 
       # The behaviour of the toolkit in a real browser (Chrome is on the runner): the drawer, the full-screen dialogs, the button order, the theme button.
       # Development mode so that the static assets of the MatUi class library are found by `dotnet run`.

@@ -159,6 +159,49 @@ public sealed class GalleryTests
         static MatNav Menu() => new() { AppName = PageSample.App, Version = Version, Channel = MatVersion.Release, Model = PageSample.Menu(), CurrentKey = "invoices", HorizontalAlignment = HorizontalAlignment.Left };
     }
 
+    /// <summary>The charts from made-up numbers (<see cref="ChartSample"/>): bars with the year before, lines, a ring, values below zero, long names and the table, in light and dark.</summary>
+    [AvaloniaFact]
+    public void The_charts_are_drawn_in_light_and_dark()
+    {
+        if (Folder is null)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(Folder);
+        foreach (var dark in new[] { false, true })
+        {
+            Ui.Theme(dark);
+            var chosen = new MatChart("Revenue per month") { Data = ChartSample.Months };
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), Margin = new Thickness(16) };
+            Control[] cards =
+            [
+                Card("Revenue per month", chosen), Card("The same as lines", new MatChart("Lines") { Data = ChartSample.Months with { Kind = MatChartKind.Line } }),
+                Card("Revenue by kind", new MatChart("Ring") { Data = ChartSample.Ring }), Card("Result per quarter", new MatChart("Result") { Data = ChartSample.Negative }),
+                Card("Long names", new MatChart("Customers") { Data = ChartSample.LongNames }), Card("The table", new MatChart("Table") { Data = ChartSample.Months, IsTable = true }),
+            ];
+            for (var at = 0; at < cards.Length; at++)
+            {
+                Grid.SetRow(cards[at], at / 2);
+                Grid.SetColumn(cards[at], at % 2);
+                grid.Children.Add(cards[at]);
+            }
+
+            var window = Ui.Show(new MatWindow { Width = 1100, Height = 1040, Content = grid });
+            chosen.Selected = 6;
+            Save(Ui.Frame(window), $"matdesktop-charts-{(dark ? "dark" : "light")}.png");
+            window.Close();
+        }
+
+        Ui.Theme(false);
+
+        static Border Card(string title, MatChart chart) => new Border
+        {
+            Margin = new Thickness(8), Padding = new Thickness(20, 16),
+            Child = new StackPanel { Spacing = 12, Children = { new TextBlock { Text = title }.Themed("MatText.SectionTitle"), chart } },
+        }.Themed("MatCard");
+    }
+
     private static void DrawRibbons()
     {
         foreach (var dark in new[] { false, true })

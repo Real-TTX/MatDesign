@@ -33,7 +33,8 @@ jobs:
           global-json-file: global.json
 
       - name: Test the Razor helpers
-        run: dotnet test tests/MatDesign.Tests -c Release --filter "FullyQualifiedName~RazorKitTests" --logger GitHubActions
+        timeout-minutes: 25
+        run: dotnet test tests/MatDesign.Tests -c Release --filter "FullyQualifiedName~RazorKitTests" --logger GitHubActions --blame-hang-timeout 8m
 
       - name: Version
         id: ver
