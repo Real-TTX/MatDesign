@@ -1,14 +1,105 @@
+using System.Collections.Concurrent;
+using System.IO.Pipes;
+
 namespace MatDesktop.Tests;
 
 /// <summary>DESK-05: the first start takes the instance, a second start hands its arguments to it and ends.</summary>
 public sealed class SingleInstanceTests
 {
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
     [Fact]
     public void A_second_start_hands_its_arguments_to_the_first_and_is_told_to_end()
     {
         var product = "MatDesktopTest" + Guid.NewGuid().ToString("N")[..8];
         using var first = new MatSingleInstance(product);
         AssertSecondStartArrives(first, () => new MatSingleInstance(product));
+    }
+
+    // Of two second starts in the same moment on a Mac one was lost (2026-12-31, 25 of 50): the socket closed after each one with the others in its queue, and their Knock had said that they went out.
+    [Fact]
+    public async Task Second_starts_in_the_same_moment_all_arrive()
+    {
+        var files = Enumerable.Range(1, 8).Select(number => $"file {number}.txt").ToArray();
+        var product = "MatDesktopTest" + Guid.NewGuid().ToString("N")[..8];
+        using var first = new MatSingleInstance(product);
+        using var second = new MatSingleInstance(product);
+        using var knocked = new CountdownEvent(files.Length);
+        var arrived = new ConcurrentQueue<string>();
+        first.SecondStart += (_, args) =>
+        {
+            // the first one is held until all have knocked, so that the others are in the queue for certain; on Windows there is none, each waits for its turn
+            if (!OperatingSystem.IsWindows())
+            {
+                knocked.Wait(Patience);
+            }
+
+            arrived.Enqueue(string.Join('|', args));
+        };
+        Assert.True(first.TryClaim([]));
+
+        var wentOut = await Task.WhenAll(files.Select(file => Task.Factory.StartNew(
+            () =>
+            {
+                var isOut = second.Knock([file], Patience);
+                knocked.Signal();
+                return isOut;
+            },
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default)));
+
+        Assert.All(wentOut, isOut => Assert.True(isOut));
+        SpinWait.SpinUntil(() => arrived.Count >= files.Length, Patience);
+        Assert.Equal(files, arrived.Order());
+    }
+
+    [Fact]
+    public void A_second_start_that_breaks_off_takes_none_of_the_others_with_it()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var product = "MatDesktopTest" + Guid.NewGuid().ToString("N")[..8];
+        using var first = new MatSingleInstance(product);
+        using var second = new MatSingleInstance(product);
+        using var knocked = new ManualResetEventSlim();
+        var arrived = new ConcurrentQueue<string>();
+        first.SecondStart += (_, args) =>
+        {
+            knocked.Wait(Patience);
+            arrived.Enqueue(string.Join('|', args));
+        };
+        Assert.True(first.TryClaim([]));
+
+        Assert.True(second.Knock(["before"], Patience));
+        using (var broken = new NamedPipeClientStream(".", first.PipeName, PipeDirection.Out))
+        {
+            broken.Connect(Patience);
+        }
+
+        Assert.True(second.Knock(["after"], Patience));
+        Assert.True(second.Knock(["last"], Patience));
+        knocked.Set();
+
+        SpinWait.SpinUntil(() => arrived.Count >= 3, Patience);
+        Assert.Equal(["before", "after", "last"], arrived);
+    }
+
+    // a program that a second start asks to end (an update): nobody may knock at a pipe that no one listens to any more
+    [Fact]
+    public void An_instance_that_ends_while_it_hears_a_second_start_takes_its_pipe_with_it()
+    {
+        var product = "MatDesktopTest" + Guid.NewGuid().ToString("N")[..8];
+        using var first = new MatSingleInstance(product);
+        using var second = new MatSingleInstance(product);
+        first.SecondStart += (_, _) => first.Dispose();
+        Assert.True(first.TryClaim([]));
+
+        Assert.True(second.Knock(["--exit"], Patience));
+        Assert.True(SpinWait.SpinUntil(() => !second.Knock(["--show"], TimeSpan.FromMilliseconds(50)), Patience), "the pipe is still there");
     }
 
     [Fact]

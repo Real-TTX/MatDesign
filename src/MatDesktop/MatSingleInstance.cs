@@ -197,37 +197,25 @@ public sealed class MatSingleInstance : IDisposable
     private static string SessionFolder() =>
         OperatingSystem.IsLinux() && Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR") is { Length: > 0 } session && Directory.Exists(session) ? session : Path.GetTempPath();
 
+    // One second start after the other. On macOS and Linux all ends of the pipe share one listening socket, which closes with the last of them and drops the second starts in its queue, though Knock has said that they went
+    // out: there the next end opens before the one that was taken is served and closes. On Windows there is one end at a time, and who knocks meanwhile waits for the next.
     private void Listen()
     {
         var token = _stop.Token;
-        while (!token.IsCancellationRequested)
+        var waiting = OpenEnd(token);
+        while (waiting is { } server)
         {
-            NamedPipeServerStream server;
-            try
-            {
-                server = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-            }
-            catch (Exception exception) when (exception is ArgumentException or SocketException or UnauthorizedAccessException or PlatformNotSupportedException)
-            {
-                // no socket (a path too long, a folder that is not ours): the program runs on, a second start only finds no one to knock at; never end the process for it
-                ListenFailure = exception;
-                return;
-            }
-            catch (IOException)
-            {
-                if (token.WaitHandle.WaitOne(500))
-                {
-                    return;
-                }
-
-                continue;
-            }
-
+            waiting = null;
             try
             {
                 using (server)
                 {
                     server.WaitForConnectionAsync(token).GetAwaiter().GetResult();
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        waiting = OpenEnd(token);
+                    }
+
                     var length = new byte[4];
                     server.ReadExactly(length);
                     var data = new byte[Math.Clamp(BitConverter.ToInt32(length), 0, 1 << 20)];
@@ -238,16 +226,40 @@ public sealed class MatSingleInstance : IDisposable
             }
             catch (OperationCanceledException)
             {
+                waiting?.Dispose();
                 return;
             }
             catch (Exception exception) when (exception is IOException or ObjectDisposedException or EndOfStreamException)
             {
-                if (token.WaitHandle.WaitOne(500))
-                {
-                    return;
-                }
+                token.WaitHandle.WaitOne(500);
+            }
+
+            waiting ??= OpenEnd(token);
+        }
+    }
+
+    // An end of the pipe; null once this stops, or when there can be none (ListenFailure says why).
+    private NamedPipeServerStream? OpenEnd(CancellationToken token)
+    {
+        while (!token.IsCancellationRequested)
+        {
+            try
+            {
+                return new NamedPipeServerStream(PipeName, PipeDirection.In, OperatingSystem.IsWindows() ? 1 : NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            }
+            catch (Exception exception) when (exception is ArgumentException or SocketException or UnauthorizedAccessException or PlatformNotSupportedException)
+            {
+                // no socket (a path too long, a folder that is not ours): the program runs on, a second start only finds no one to knock at; never end the process for it
+                ListenFailure = exception;
+                return null;
+            }
+            catch (IOException)
+            {
+                token.WaitHandle.WaitOne(500);
             }
         }
+
+        return null;
     }
 
     // 0700 and the user's: chmod works only for the owner, and a link is never followed (someone else's folder in a shared /tmp)
