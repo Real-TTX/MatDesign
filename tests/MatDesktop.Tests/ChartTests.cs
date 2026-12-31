@@ -59,6 +59,73 @@ public sealed class ChartTests
     }
 
     [AvaloniaFact]
+    public void New_values_leave_the_keyboard_and_the_chosen_category()
+    {
+        var (window, chart) = Show(ChartSample.Months);
+        chart.Plot.Focus(NavigationMethod.Tab);
+        window.KeyPressQwerty(PhysicalKey.Home, RawInputModifiers.None);
+        chart.Data = ChartSample.Months with { Series = [ChartSample.Months.Series[1]] };
+        Ui.Settle(window);
+        Assert.Equal((true, 0, "Jan: 15,900.00 €"), (chart.Plot.IsFocused, chart.Selected, chart.Readout));
+        chart.Data = ChartSample.Negative; // other categories: none of them is chosen
+        Ui.Settle(window);
+        Assert.Equal((true, null, ""), (chart.Plot.IsFocused, chart.Selected, chart.Readout));
+
+        // from the table back to the drawing
+        chart.IsTable = true;
+        Ui.Settle(window);
+        chart.Table!.FocusChosen(NavigationMethod.Tab);
+        chart.IsTable = false;
+        Ui.Settle(window);
+        Assert.True(chart.Plot.IsFocused);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void One_series_is_named_only_beside_a_category_that_still_runs()
+    {
+        var one = ChartSample.Months with { Series = [ChartSample.Months.Series[0]] };
+        var (window, chart) = Show(one);
+        Assert.Equal(["2026", "in progress"], chart.LegendTexts);
+        chart.Data = one with { Partial = null };
+        Assert.Empty(chart.LegendTexts);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_page_with_a_table_of_its_own_has_no_button_for_one()
+    {
+        var (window, chart) = Show(ChartSample.Months);
+        Assert.True(chart.TableButton.IsVisible);
+        chart.OffersTable = false;
+        chart.Data = ChartSample.Months with { Kind = MatChartKind.Line }; // it stays away with new values
+        Assert.False(chart.TableButton.IsVisible);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_ring_counts_only_the_values_with_a_name()
+    {
+        var (window, chart) = Show(new MatChartData(MatChartKind.Ring, ["A"], [new MatChartSeries("Parts", [0, 5], ["0", "5"])]));
+        Assert.False(chart.CanDraw);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_sum_never_lies_across_a_small_ring()
+    {
+        var data = new MatChartData(MatChartKind.Ring, ["A", "B", "C", "D", "E", "F"], [new MatChartSeries("Parts", [.. Enumerable.Repeat(1m, 6)], [.. Enumerable.Repeat("1", 6)])]) { Total = "1,234,567.00 €", TotalLabel = "Revenue" };
+        var (window, chart) = Show(data, 300);
+        var inner = ((Math.Min(chart.Plot.Bounds.Width, chart.Plot.Bounds.Height) / 2) - 5) * 0.68;
+        Assert.All(chart.Plot.Words, word => Assert.InRange(word.Place.Width, 0, inner * 2));
+        chart.PlotHeight = 420;
+        Ui.Settle(window);
+        Ui.Frame(window);
+        Assert.Contains(chart.Plot.Words, word => word.Text == data.Total);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void The_pointer_chooses_the_category_below_it()
     {
         var (window, chart) = Show(ChartSample.Months);
@@ -176,8 +243,9 @@ public sealed class ChartTests
             chart.Data = ChartSample.LongNames with { Kind = MatChartKind.Ring, Series = [ChartSample.LongNames.Series[0]], Total = "1,234,567,890.00 €", TotalLabel = "Everything that was sold in this year" };
             Ui.Settle(window);
             Ui.Frame(window);
-            var sum = chart.Plot.Words.Single(word => word.Text.StartsWith("1,234", StringComparison.Ordinal)).Place;
-            Assert.InRange(sum.Width, 1, (Math.Min(chart.Plot.Bounds.Width, chart.Plot.Bounds.Height) - 10) * 0.68);
+            var inner = (Math.Min(chart.Plot.Bounds.Width, chart.Plot.Bounds.Height) - 10) * 0.68;
+            Assert.All(chart.Plot.Words, word => Assert.InRange(word.Place.Width, 1, inner));
+            Assert.Equal(width == 720, chart.Plot.Words.Exists(word => word.Text.StartsWith("1,234", StringComparison.Ordinal))); // in the small ring there is no room for it
             window.Close();
         }
     }
@@ -219,23 +287,39 @@ public sealed class ChartTests
         }
     }
 
-    [AvaloniaFact]
-    public void No_two_parts_of_a_ring_look_the_same()
+    [AvaloniaTheory]
+    [InlineData("#295cff")] // blue, like the ink of a notice
+    [InlineData("#C34F00")] // orange, like the one of a warning
+    [InlineData("#f59e0b")]
+    public void No_two_parts_of_a_ring_look_the_same(string accent)
     {
-        var (window, chart) = Show(new MatChartData(MatChartKind.Ring, ["A", "B", "C", "D", "E", "F"], [new MatChartSeries("Parts", [.. Enumerable.Repeat(1m, 6)], [.. Enumerable.Repeat("1", 6)])]));
-        var frame = Ui.Frame(window);
-        var plot = chart.Plot.Bounds;
-        var radius = ((Math.Min(plot.Width, plot.Height) / 2) - 5) * 0.84;
-        var colours = Enumerable.Range(0, 6).Select(at => (at + 0.5) / 6 * 2 * Math.PI).Select(turn => PixelAt(frame, chart, new Point((plot.Width / 2) + (radius * Math.Sin(turn)), (plot.Height / 2) - (radius * Math.Cos(turn))))).ToList();
-        for (var at = 0; at < 6; at++)
+        try
         {
-            for (var other = at + 1; other < 6; other++)
+            foreach (var dark in new[] { false, true })
             {
-                Assert.True(Math.Abs(colours[at].R - colours[other].R) + Math.Abs(colours[at].G - colours[other].G) + Math.Abs(colours[at].B - colours[other].B) > 60, $"{at} and {other} are {colours[at]} and {colours[other]}");
+                Ui.Theme(dark);
+                var (window, chart) = Show(new MatChartData(MatChartKind.Ring, ["A", "B", "C", "D", "E", "F"], [new MatChartSeries("Parts", [.. Enumerable.Repeat(1m, 6)], [.. Enumerable.Repeat("1", 6)])]));
+                window.Resources.MergedDictionaries.Add(MatTheme.Colors(MatPalette.For(accent, dark: false), MatPalette.For(accent, dark: true)));
+                var frame = Ui.Frame(window);
+                var plot = chart.Plot.Bounds;
+                var radius = ((Math.Min(plot.Width, plot.Height) / 2) - 5) * 0.84;
+                var colours = Enumerable.Range(0, 6).Select(at => (at + 0.5) / 6 * 2 * Math.PI).Select(turn => PixelAt(frame, chart, new Point((plot.Width / 2) + (radius * Math.Sin(turn)), (plot.Height / 2) - (radius * Math.Cos(turn))))).ToList();
+                AssertNear(ColourOf(window, "Mat.Accent"), colours[0]);
+                for (var at = 0; at < 6; at++)
+                {
+                    for (var other = at + 1; other < 6; other++)
+                    {
+                        Assert.True(Math.Abs(colours[at].R - colours[other].R) + Math.Abs(colours[at].G - colours[other].G) + Math.Abs(colours[at].B - colours[other].B) > 60, $"{(dark ? "dark" : "light")}: {at} and {other} are {colours[at]} and {colours[other]}");
+                    }
+                }
+
+                window.Close();
             }
         }
-
-        window.Close();
+        finally
+        {
+            Ui.Theme(false);
+        }
     }
 
     [Theory]

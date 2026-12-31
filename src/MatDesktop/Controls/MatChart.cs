@@ -81,6 +81,7 @@ public sealed class MatChart : Border
     private MatTable<MatChartRow>? _table;
     private MatChartData? _data;
     private bool _isTable;
+    private bool _offersTable = true;
 
     /// <summary>An empty chart; <paramref name="name"/> is what a screen reader calls it ("Revenue per month").</summary>
     public MatChart(string name)
@@ -113,8 +114,12 @@ public sealed class MatChart : Border
         get => _data;
         set
         {
+            if (_data is null || value is null || !_data.Labels.SequenceEqual(value.Labels))
+            {
+                _plot.Selected = null; // fresh values of the same categories leave the chosen one
+            }
+
             _data = value;
-            _plot.Selected = null;
             Refresh();
         }
     }
@@ -126,6 +131,17 @@ public sealed class MatChart : Border
         set
         {
             _isTable = value;
+            Refresh();
+        }
+    }
+
+    /// <summary>False where the page shows the same numbers as a table of its own: then there is no <see cref="TableButton"/>.</summary>
+    public bool OffersTable
+    {
+        get => _offersTable;
+        set
+        {
+            _offersTable = value;
             Refresh();
         }
     }
@@ -151,7 +167,7 @@ public sealed class MatChart : Border
 
     /// <summary>True when there are values and they can be drawn.</summary>
     public bool CanDraw => _data is { } data && HasValues(data) && (data.Kind == MatChartKind.Ring
-        ? data.Series.Count == 1 && data.Labels.Count <= MostParts && data.Series[0].Values.Count >= data.Labels.Count && data.Series[0].Values.All(value => value >= 0) && data.Series[0].Values.Any(value => value > 0)
+        ? data.Series.Count == 1 && data.Labels.Count <= MostParts && data.Series[0].Values.Count >= data.Labels.Count && data.Series[0].Values.Take(data.Labels.Count).All(value => value >= 0) && data.Series[0].Values.Take(data.Labels.Count).Any(value => value > 0)
         : data.Series.Count <= MostSeries);
 
     /// <summary>The drawing (tests).</summary>
@@ -169,11 +185,17 @@ public sealed class MatChart : Border
     private void Refresh()
     {
         var focus = _body.FocusWithin();
-        _body.Children.Clear();
-        _table = null;
         var hasValues = _data is not null && HasValues(_data);
         _foot.IsVisible = hasValues;
         _plot.Data = CanDraw ? _data : null;
+        var isTable = hasValues && (_isTable || !CanDraw);
+        var isDrawn = _body.Children.Contains(_drawing);
+        if (!hasValues || isTable || !isDrawn) // a drawing that stays keeps the keyboard
+        {
+            _body.Children.Clear();
+        }
+
+        _table = null;
         if (_data is null)
         {
             return;
@@ -185,8 +207,7 @@ public sealed class MatChart : Border
             return;
         }
 
-        var isTable = _isTable || !CanDraw;
-        TableButton.IsVisible = CanDraw;
+        TableButton.IsVisible = CanDraw && _offersTable;
         TableButton.Content = new MatIcon { Icon = isTable ? "bar-chart" : "table", Size = 16 };
         var word = MatText.Get(isTable ? "chart.chart" : "chart.table");
         AutomationProperties.SetName(TableButton, word);
@@ -203,7 +224,15 @@ public sealed class MatChart : Border
         {
             ShowLegend(_data);
             PlaceParts();
-            _body.Children.Add(_drawing);
+            if (!isDrawn)
+            {
+                _body.Children.Add(_drawing);
+                if (focus is { } method)
+                {
+                    _plot.Focus(method);
+                }
+            }
+
             AutomationProperties.SetName(_plot, _name);
             AutomationProperties.SetHelpText(_plot, Spoken());
         }
@@ -248,7 +277,7 @@ public sealed class MatChart : Border
         }
         else
         {
-            if (data.Series.Count > 1)
+            if (data.Series.Count > 1 || (data.Partial is not null && data.Series[0].Name.Length > 0)) // "in progress" alone would say nothing about the other bars
             {
                 var inks = MatChartPlot.InksOf(data);
                 for (var at = 0; at < data.Series.Count; at++)

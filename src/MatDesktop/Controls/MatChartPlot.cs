@@ -32,7 +32,8 @@ internal abstract class MatChartInk : Control
 
     /// <summary>
     /// The ink of a series or a part: the accent, the quiet one of a comparison, the one of a notice, the one of a warning, and two tints of the accent. What is still running
-    /// (<paramref name="isPartial"/>) is its tint. A program whose accent looks like the ink of a notice (blue) gets a dark accent in its place: two parts of a ring never look the same.
+    /// (<paramref name="isPartial"/>) is its tint. A program whose accent looks like the ink of a notice (blue) or of a warning (orange) gets a dark accent in its place: two parts of
+    /// a ring never look the same. An accent cannot look like both of them.
     /// </summary>
     protected IBrush InkOf(int ink, bool isPartial = false)
     {
@@ -45,14 +46,15 @@ internal abstract class MatChartInk : Control
         }
 
         var accent = Over(GetValue(AccentProperty));
+        MatRgba Apart(IBrush? brush) => Over(brush) is var own && !LooksLike(own, accent) ? own : MatColor.Mix(accent, Over(GetValue(TextProperty)), 0.5);
         var colour = ink switch
         {
             0 => accent,
             1 => Over(GetValue(QuietProperty)),
-            2 => Over(GetValue(InfoProperty)) is var info && !LooksLike(info, accent) ? info : MatColor.Mix(accent, Over(GetValue(TextProperty)), 0.5),
-            3 => Over(GetValue(WarningProperty)),
+            2 => Apart(GetValue(InfoProperty)),
+            3 => Apart(GetValue(WarningProperty)),
             4 => MatColor.Mix(accent, surface, 0.55),
-            _ => MatColor.Mix(accent, surface, 0.28),
+            _ => MatColor.Mix(accent, surface, 0.28) is var pale && !LooksLike(pale, Over(GetValue(QuietProperty)), 70) ? pale : MatColor.Mix(Over(GetValue(TextProperty)), surface, 0.8), // on dark a pale tint is grey
         };
         if (isPartial)
         {
@@ -64,7 +66,7 @@ internal abstract class MatChartInk : Control
 
     private static MatRgba ColourOf(IBrush? brush) => brush is ISolidColorBrush { Color: var colour } ? new MatRgba(colour.R, colour.G, colour.B, colour.A / 255d) : new MatRgba(0, 0, 0, 0);
 
-    private static bool LooksLike(MatRgba one, MatRgba other) => Math.Abs(one.R8 - other.R8) + Math.Abs(one.G8 - other.G8) + Math.Abs(one.B8 - other.B8) < 150;
+    private static bool LooksLike(MatRgba one, MatRgba other, int below = 150) => Math.Abs(one.R8 - other.R8) + Math.Abs(one.G8 - other.G8) + Math.Abs(one.B8 - other.B8) < below;
 }
 
 /// <summary>The square of a series in the legend.</summary>
@@ -566,6 +568,11 @@ internal sealed class MatChartPlot : MatChartInk
         if (sum.Width > inner * 1.6)
         {
             sum = Text(total, Math.Max(8, size * inner * 1.6 / sum.Width), GetValue(StrongProperty), isStrong: true); // a long sum is written smaller, never cut
+        }
+
+        if (sum.Width > inner * 1.8)
+        {
+            return; // the ring is too small for it: it would lie across the parts
         }
 
         var top = middle.Y - (((word?.Height ?? 0) + sum.Height) / 2);
