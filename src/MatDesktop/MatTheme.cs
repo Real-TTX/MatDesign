@@ -1,7 +1,10 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
+using Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
@@ -88,6 +91,11 @@ public static class MatTheme
             Setters = { new Setter(TextBox.VerticalContentAlignmentProperty, VerticalAlignment.Center) },
         });
 
+        if (OperatingSystem.IsMacOS())
+        {
+            app.Styles.Add(WholeLetters());
+        }
+
         // the menu of the program on macOS without Avalonia's "About Avalonia" and "Hide Avalonia Application" (MatAppMenu.Install adds About and the settings)
         if (NativeMenu.GetMenu(app) is null)
         {
@@ -105,6 +113,27 @@ public static class MatTheme
 
         SetAppearance(options.Appearance);
     }
+
+    /// <summary>
+    /// The line of the Mac's own font (<see cref="UiFont"/>) is lower than a bold "Ö", and a text of Avalonia cuts off what stands out of its line: "Öffnen" read "Offnen". With this style every text,
+    /// the one of a button too, is cut off at its left and right end only, so one that is too long for its field still does not run into what stands beside it. A text that sets
+    /// <see cref="Visual.ClipToBounds"/> itself keeps what it set.
+    /// </summary>
+    internal static Style WholeLetters() => new(x => x.Is<TextBlock>())
+    {
+        Setters =
+        {
+            new Setter(Visual.ClipToBoundsProperty, false),
+            new Setter(Visual.ClipProperty, new CompiledBindingExtension(OwnBounds) { Converter = Sides }),
+        },
+    };
+
+    // compiled: a program that is trimmed (PublishTrimmed) gets a warning for a binding by name
+    private static readonly CompiledBindingPath OwnBounds =
+        new CompiledBindingPathBuilder().Self().Property(Visual.BoundsProperty, PropertyInfoAccessorFactory.CreateAvaloniaPropertyAccessor).Build();
+
+    /// <summary>The field of a text, with room above and below for the letters that stand out of the line.</summary>
+    private static readonly FuncValueConverter<Rect, Geometry?> Sides = new(field => new RectangleGeometry(new Rect(0, -field.Height, field.Width, 3 * field.Height)));
 
     /// <summary>Switches between System, Light and Dark (DESK-02): System follows the operating system and changes with it.</summary>
     public static void SetAppearance(MatAppearance appearance)

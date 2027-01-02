@@ -49,7 +49,7 @@ spacing of the tokens. A desktop window is used with a mouse; the touch sizes of
 ## Use it in a program
 
 1. Copy it: `node tools/matdesktop-copy.js <folder of the program's project>` (in MatDesign). Every file gets the first line
-   `// MatDesktop 0.10.1 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
+   `// MatDesktop 0.10.2 – a copy from MatDesign, do not edit here` (an XML comment in an `.axaml` file), `MatDesktop/matdesktop.version` lists the SHA-256 of each file,
    and the files of an older copy that the package no longer has are removed. The project needs `Avalonia`, `Avalonia.Themes.Fluent` and `Avalonia.Desktop` (the tool says so when they
    are missing) and `ImplicitUsings`. Never edit a copy: change MatDesktop here and copy again.
 
@@ -492,6 +492,13 @@ document program is the sample word processor "Writer" in German: `matdesktop-ri
 
 The version is `MatDesktopVersion` in `MatDesktop.csproj` and `MatDesktopInfo.Version` (a test holds them equal). A change that a program can see raises it and gets a
 line here.
+
+## 0.10.2
+
+- On macOS the dots of a bold "Ö" are there again ("Öffnen" read "Offnen"). The line of the Mac's own font is lower than the letter, and a `TextBlock` of Avalonia cuts off what stands out of its line.
+  `MatTheme.Install` adds a style there that cuts a text off at its left and right end only, so one that is too long for its field still does not run into what stands beside it. Windows and Linux are as they were.
+
+To take it: copy again. A style of a program's own for it can go. A text with `ClipToBounds="True"` is cut off at its line as before.
 
 ## 0.10.1
 
